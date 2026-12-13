@@ -179,7 +179,7 @@ def build():
     M['road_gutter'] = pbr('Road_Gutter', 'asphalt_04', tint=(0.72, 0.71, 0.69), uv=1.5)
     M['road_curb'] = pbr('Road_Curb', 'granite_tile', tint=(1.0, 1.0, 1.0), uv=0.9)
     M['sidewalk'] = pbr('Sidewalk_Tiles', 'concrete_tiles', tint=(0.95, 0.95, 0.97), uv=2.4)
-    M['setts'] = pbr('Granite_Setts', 'square_cobblestone', tint=(0.95, 0.95, 0.97), uv=1.4)
+    M['setts'] = pbr('Granite_Setts', 'square_cobblestone', tint=(1.06, 1.0, 0.9), uv=1.4, rough_mul=1.15)
     M['grass'] = pbr('Grass', 'leafy_grass', uv=3.0)
     M['dirt'] = pbr('Ground_Dirt', 'park_dirt', tint=(0.85, 0.8, 0.75), uv=4.0)
     M['paint'] = flat('Road_Paint', (0.78, 0.78, 0.76), 0.65)

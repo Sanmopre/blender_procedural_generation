@@ -35,7 +35,9 @@ def _mode(nd, prop, value, sock=None):
     return nd
 
 
-def build(M, uv_tree, MATLIST):
+def build(M, uv_tree, MATLIST, present=None):
+    """present: names of the surface classes that have polygons in this region (None = all). A Boolean
+    INTERSECT with an empty prism returns the whole terrain solid, so missing classes must be skipped."""
     t = Tree('SB_Site',
              ins=[('Geometry', 'GEO'), ('Terrain', 'OBJ'), ('Areas', 'OBJ'), ('Lines', 'OBJ'), ('Crossings', 'OBJ'),
                   ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Context', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'),
@@ -100,6 +102,9 @@ def build(M, uv_tree, MATLIST):
     areas = obj('Areas')
     surf = {}
     for ci, (name, dz, mk) in enumerate(CLASSES):
+        if present is not None and name not in present:
+            surf[name] = t.join()                                     # empty geometry
+            continue
         loops = t.separate(areas, A('cls').eq(float(ci)), 'POINT')[0]
         crv = t.n('GeometryNodeMeshToCurve', {'Mesh': loops})[0]
         fl = _mode(t.n('GeometryNodeFillCurve', {'Curve': crv}), 'mode', 'TRIANGLES')[0]

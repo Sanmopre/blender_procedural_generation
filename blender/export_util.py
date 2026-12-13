@@ -1,0 +1,115 @@
+"""Turn the GN kit instances of the building objects into ordinary linked-duplicate objects for the glTF export.
+
+Why: the glTF exporter (Blender 5.3, export_gn_mesh) fails with "StructRNA of type Mesh has been removed" when
+several objects that share one node group output instances. Converting them also lets identical kit meshes be
+shared across buildings (GN instances are per object), so every kit is stored once in the whole GLB.
+
+Each `B_<ref>_kits_LOD<n>` GN object becomes an empty of the same name (parented like the original) with one
+child object per instance; the children of one kit share one mesh datablock. Godot's import script
+(godot/procedural_buildings_import.gd) then merges them into MultiMeshInstance3D nodes.
+"""
+import hashlib
+import bpy
+import numpy as np
+
+
+def _mesh_key(m):
+    nv, nl, npo = len(m.vertices), len(m.loops), len(m.polygons)
+    co = np.empty(nv * 3, np.float32); m.vertices.foreach_get('co', co)
+    h = hashlib.blake2b(np.round(co, 4).tobytes(), digest_size=16)
+    lv = np.empty(nl, np.int32); m.loops.foreach_get('vertex_index', lv); h.update(lv.tobytes())
+    mi = np.empty(npo, np.int32); m.polygons.foreach_get('material_index', mi); h.update(mi.tobytes())
+    if m.uv_layers.active is not None:
+        uv = np.empty(nl * 2, np.float32); m.uv_layers.active.data.foreach_get('uv', uv)
+        h.update(np.round(uv, 4).tobytes())
+    h.update('|'.join(mt.name if mt else '' for mt in m.materials).encode())
+    return h.hexdigest()
+
+
+def _grab(m):
+    """raw arrays of an evaluated mesh (copied: the depsgraph owns m)"""
+    nv, nl, npo = len(m.vertices), len(m.loops), len(m.polygons)
+    d = {'co': np.empty(nv * 3, np.float32), 'lv': np.empty(nl, np.int32), 'ls': np.empty(npo, np.int32),
+         'lt': np.empty(npo, np.int32), 'mi': np.empty(npo, np.int32), 'sm': np.empty(npo, bool),
+         'mats': [mt for mt in m.materials]}
+    m.vertices.foreach_get('co', d['co'])
+    m.loops.foreach_get('vertex_index', d['lv'])
+    m.polygons.foreach_get('loop_start', d['ls'])
+    m.polygons.foreach_get('loop_total', d['lt'])
+    m.polygons.foreach_get('material_index', d['mi'])
+    m.polygons.foreach_get('use_smooth', d['sm'])
+    if m.uv_layers.active is not None:
+        d['uv'] = np.empty(nl * 2, np.float32)
+        m.uv_layers.active.data.foreach_get('uv', d['uv'])
+    return d
+
+
+def _build(name, d):
+    me = bpy.data.meshes.new(name)
+    nv, nl, npo = len(d['co']) // 3, len(d['lv']), len(d['ls'])
+    me.vertices.add(nv); me.vertices.foreach_set('co', d['co'])
+    me.loops.add(nl); me.loops.foreach_set('vertex_index', d['lv'])
+    me.polygons.add(npo)
+    me.polygons.foreach_set('loop_start', d['ls'])
+    me.polygons.foreach_set('loop_total', d['lt'])
+    for mt in d['mats']:
+        me.materials.append(mt)
+    me.polygons.foreach_set('material_index', d['mi'])
+    me.polygons.foreach_set('use_smooth', d['sm'])
+    if 'uv' in d:
+        me.uv_layers.new(name='UVMap').data.foreach_set('uv', d['uv'])
+    me.update(calc_edges=True)
+    me.validate(clean_customdata=False)
+    return me
+
+
+def instances_to_objects(kit_objs, coll, log=print):
+    """returns (holders, created objects); kit_objs are hidden from the export selection by the caller"""
+    names = {o.name for o in kit_objs}
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    data, inst = {}, []                       # key -> arrays ; (src name, key, matrix)
+    seen_ptr = {}
+    for di in dg.object_instances:
+        if not di.is_instance or di.parent is None or di.parent.original.name not in names:
+            continue
+        if di.object.type != 'MESH':
+            continue
+        m = di.object.data
+        p = m.as_pointer()
+        key = seen_ptr.get(p)
+        if key is None:
+            key = seen_ptr[p] = _mesh_key(m)
+            if key not in data:
+                data[key] = _grab(m)
+        inst.append((di.parent.original.name, key, di.matrix_world.copy()))
+    meshes = {k: _build(f'Kit_{i:03d}', d) for i, (k, d) in enumerate(data.items())}
+    holders, created, hw_inv = {}, [], {}
+    for src in kit_objs:
+        e = bpy.data.objects.new(src.name + '_tmp', None)
+        coll.objects.link(e)
+        e.parent = src.parent
+        e.matrix_parent_inverse = src.matrix_parent_inverse.copy()
+        e.matrix_basis = src.matrix_basis.copy()
+        for k in src.keys():
+            e[k] = src[k]
+        holders[src.name] = e
+        hw_inv[src.name] = src.matrix_world.inverted()       # holder world == GN object world
+    for sname, key, mw in inst:
+        o = bpy.data.objects.new(f'{sname}_{meshes[key].name}', meshes[key])
+        coll.objects.link(o)
+        o.parent = holders[sname]
+        o.matrix_basis = hw_inv[sname] @ mw
+        created.append(o)
+    log('kit instances -> objects:', len(created), 'unique kit meshes:', len(meshes),
+        'tris', sum(sum(len(p.vertices) - 2 for p in me.polygons) for me in meshes.values()))
+    return holders, created
+
+
+def swap_names(kit_objs, holders):
+    """give the export holders the GN objects' names (and back afterwards)"""
+    for src in kit_objs:
+        h = holders[src.name]
+        n = src.name
+        src.name = n + '_gn'
+        h.name = n

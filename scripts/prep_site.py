@@ -149,7 +149,7 @@ def parking_extent(tags, side):
     return {'parallel': 2.2, 'diagonal': 4.4, 'perpendicular': 4.8}.get(ori, 2.2)
 
 
-roads, ped_lines, crossing_ways, ped_areas, green_areas = [], [], [], [], []
+roads, ped_lines, crossing_ways, ped_areas, green_areas, tree_plazas = [], [], [], [], [], []
 node_use = {}
 for w in osm['ways']:
     t = w['tags']; hw = t.get('highway')
@@ -186,7 +186,12 @@ for w in osm['ways']:
         crossing_ways.append(LineString(pts))
     elif t.get('leisure') in ('park', 'garden') or t.get('landuse') in ('grass', 'village_green'):
         if pts[0] == pts[-1] and len(pts) >= 4:
-            green_areas.append(Polygon(pts).buffer(0))
+            # Spanish "plazas" tagged as parks are paved squares with tree beds, not lawns
+            if t.get('name', '').lower().startswith(('plaza', 'plazuela', 'placeta')) and t.get('leisure') == 'park':
+                ped_areas.append(Polygon(pts).buffer(0))
+                tree_plazas.append(Polygon(pts).buffer(0))
+            else:
+                green_areas.append(Polygon(pts).buffer(0))
     elif t.get('area:highway') in ('pedestrian', 'footway') or (t.get('place') == 'square' and pts[0] == pts[-1]):
         if pts[0] == pts[-1] and len(pts) >= 4:
             ped_areas.append(Polygon(pts).buffer(0))
@@ -267,6 +272,20 @@ small = [g for g in (left_over.geoms if hasattr(left_over, 'geoms') else [left_o
          if g.area < 25 and g.intersects(side_touch)]
 if small:
     side = unary_union([side] + small)
+    public = unary_union([asphalt, gutter, curb, side, ped, green])
+# open squares: large leftovers that are mostly open to pedestrian space (not private yards enclosed by
+# buildings) are paved plazas, e.g. Plaza de las Monjas in Huelva (an OSM relation, not a way)
+left_over = FREE.difference(public)
+ped_touch = ped.buffer(0.6)
+plazas = []
+for g in (left_over.geoms if hasattr(left_over, 'geoms') else [left_over]):
+    if g.geom_type != 'Polygon' or g.area < 150 or g.exterior.length == 0:
+        continue
+    if g.exterior.intersection(ped_touch).length / g.exterior.length >= 0.3:
+        plazas.append(g)
+if plazas:
+    print('plazas', len(plazas), round(sum(g.area for g in plazas)), 'm2')
+    ped = unary_union([ped] + plazas).buffer(0.02).buffer(-0.02)
     public = unary_union([asphalt, gutter, curb, side, ped, green])
 ground = BIG.difference(public)
 
@@ -457,7 +476,7 @@ for r in roads:
             except Exception:
                 pass
 park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
-props = Planner({'side': side, 'curb': curb, 'ped': ped, 'green': green, 'yard': yard.intersection(BOX), 'carr': carr,
+props = Planner({'side': side, 'curb': curb, 'ped': ped, 'green': green, 'tree_plazas': tree_plazas, 'yard': yard.intersection(BOX), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
                  'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],

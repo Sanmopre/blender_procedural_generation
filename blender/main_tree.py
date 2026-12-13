@@ -38,7 +38,8 @@ def build(M, K, uv_tree, MATLIST):
     MID = {m.name: float(i) for i, m in enumerate(MATLIST)}
     t = Tree('SB_Generate',
              ins=[('Geometry', 'GEO'), ('Footprints', 'OBJ'), ('Segments', 'OBJ'), ('Building ID', 'INT', -1),
-                  ('Plants', 'COLL'), ('Detail Props', 'BOOL', True), ('LOD', 'INT', 0)],
+                  ('Plants', 'COLL'), ('Detail Props', 'BOOL', True), ('LOD', 'INT', 0),
+                  ('Kits', 'BOOL', False)],
              outs=[('Geometry', 'GEO')])
     A = t.attr
     fp_all = t.n('GeometryNodeObjectInfo', {'Object': t.inp('Footprints')}, transform_space='ORIGINAL')['Geometry']
@@ -166,8 +167,11 @@ def build(M, K, uv_tree, MATLIST):
     sx_el = t.switch('FLOAT', typ.eq(4), 1.0, t.clamp((bayw - 0.7) / KT.SHOP_W, 0.6, 1.8))
     el_scale = t.vec(sx_el, 1.0, 1.0)
 
-    elements = t.pick_instance(ep, [t.group(g)[0] for g in K['facade']], kidx, rot=rot, scale=el_scale)
-    elements_l1 = t.pick_instance(ep, [t.group(g)[0] for g in K['facade_l1']], kidx, rot=rot, scale=el_scale)
+    # repeated kit pieces stay INSTANCES (UV-mapped once in kit space): the glTF exporter (export_gn_mesh) writes
+    # each kit mesh once per building and Godot's import script turns them into MultiMeshes
+    U = lambda geo: t.group(uv_tree, {'Geometry': t.realize(geo)})[0]     # (nested instances break the glTF export)
+    elements = t.pick_instance(ep, [U(t.group(g)[0]) for g in K['facade']], kidx, rot=rot, scale=el_scale)
+    elements_l1 = t.pick_instance(ep, [U(t.group(g)[0]) for g in K['facade_l1']], kidx, rot=rot, scale=el_scale)
     # LOD2 window / door decals: flat quads 1.5 cm in front of the wall (+Y is outward)
     decal_geo = []
     for k in range(6):
@@ -189,7 +193,7 @@ def build(M, K, uv_tree, MATLIST):
     # open wooden shutters on older buildings (replace the persiana on that window)
     shut_sel = (typ.eq(0)) & f.ge(1) & A('shutters').gt(0.5) & bayw.ge(2.75) & \
         t.rand(0, 1, id=col_id, seed=24).lt(0.8)
-    shutters_w = t.pick_instance(ep, [t.group(g)[0] for g in K['shutters']], A('scheme'), sel=shut_sel, rot=rot)
+    shutters_w = t.pick_instance(ep, [U(t.group(g)[0]) for g in K['shutters']], A('scheme'), sel=shut_sel, rot=rot)
     has_blind = (typ.eq(0) & (~shut_sel)) | typ.eq(1) | typ.eq(2)
     rb = t.rand(0, 1, id=idx, seed=21)
     frac = t.clamp(t.rand(-0.15, 1.25, id=idx, seed=23), 0.06, 1.0)
@@ -197,21 +201,28 @@ def build(M, K, uv_tree, MATLIST):
     top = t.switch('FLOAT', is_bd, KT.WIN_SILL + KT.WIN_H, KT.BD_H)
     hgt = t.switch('FLOAT', is_bd, KT.WIN_H, KT.BD_H)
     bl_pts = t.set_pos(ep, offset=t.vec(0, 0, top))
-    blinds = t.pick_instance(bl_pts, [t.group(g)[0] for g in K['blinds']],
-                        A('blind_color') * 2.0 + t.switch('FLOAT', is_bd, 0.0, 1.0), sel=has_blind & rb.gt(0.22), rot=rot,
-                        scale=t.vec(1, 1, frac * hgt))
+    # 4 pre-scaled roll-down heights per blind (scaling an instance would squash the slat texture)
+    LEVELS = (0.12, 0.38, 0.68, 1.0)
+    bl_geo = []
+    for gi, g in enumerate(K['blinds']):
+        h = KT.WIN_H if gi % 2 == 0 else KT.BD_H        # index = color*2 + (0 window / 1 balcony door)
+        for lv in LEVELS:
+            bl_geo.append(U(t.xform(t.group(g)[0], s=(1, 1, lv * h))))
+    lvl = t.switch('FLOAT', frac.lt(0.25), t.switch('FLOAT', frac.lt(0.53), t.switch('FLOAT', frac.lt(0.84), 3.0, 2.0), 1.0), 0.0)
+    blinds = t.pick_instance(bl_pts, bl_geo, (A('blind_color') * 2.0 + t.switch('FLOAT', is_bd, 0.0, 1.0)) * 4.0 + lvl,
+                             sel=has_blind & rb.gt(0.22), rot=rot)
     # awnings (toldos)
     raw = t.rand(0, 1, id=col_id, seed=31)
     aw_sel = street & (typ.eq(1) | ((typ.eq(0) | typ.eq(5)) & f.ge(1))) & raw.lt(A('awning_p'))
     aw_top = t.switch('FLOAT', is_bd, KT.WIN_SILL + KT.WIN_H + 0.08, KT.BD_H + 0.08)
     aw_pts = t.set_pos(ep, offset=t.vec(0, 0, aw_top))
-    awnings = t.pick_instance(aw_pts, [t.group(g)[0] for g in K['awnings']],
+    awnings = t.pick_instance(aw_pts, [U(t.group(g)[0]) for g in K['awnings']],
                          t.floor(t.rand(0, 2.999, id=A('bid'), seed=32)), sel=aw_sel, rot=rot,
                          scale=t.vec(t.switch('FLOAT', is_bd, 1.0, KT.BD_W / KT.WIN_W + 0.1), 1, 1))
     # AC units under windows
     ac_sel = typ.eq(0) & f.ge(1) & t.rand(0, 1, id=idx, seed=41).lt(A('ac_p'))
     ac_pts = t.set_pos(ep, offset=t.vec(0, 0, 0.22))
-    acs = t.instance(ac_pts, t.group(K['ac'])[0], sel=ac_sel, rot=rot)
+    acs = t.instance(ac_pts, U(t.group(K['ac'])[0]), sel=ac_sel, rot=rot)
     # shop shutters
     sh_pts = t.set_pos(ep, offset=t.vec(0, 0, KT.SHOP_H - 0.32))
     sh_frac = t.clamp(t.rand(-0.7, 1.15, id=idx, seed=51), 0.03, 1.0)
@@ -221,7 +232,7 @@ def build(M, K, uv_tree, MATLIST):
     txt_pts = t.set_pos(ep, offset=t.n('FunctionNodeRotateVector', {'Vector': t.vec(0, 0.085, KT.SHOP_H + 0.37),
                                                                      'Rotation': rot})[0])
     ts = t.minf(sx_el, 1.0) * 0.95
-    sign_text = t.pick_instance(txt_pts, [t.group(g)[0] for g in K['sign_text']],
+    sign_text = t.pick_instance(txt_pts, [U(t.group(g)[0]) for g in K['sign_text']],
                                 t.floor(t.rand(0, len(K['sign_text']) - 0.001, id=idx, seed=55)),
                                 sel=typ.eq(4), rot=rot, scale=t.vec(ts, 1, ts))
     # plants on balconies (CC0 Poly Haven models)
@@ -245,7 +256,7 @@ def build(M, K, uv_tree, MATLIST):
     nb_s = t.maxf(t.floor((L - 0.4) / bay_w), 1.0)
     la_sel = street & exposed_from_ground & nb_s.ge(2) & t.rand(0, 1, id=seg, seed=92).lt(0.6) & A('floors').ge(2)
     la_pts = t.set_pos(sp, pos=start + dvec * (L / nb_s) + t.vec(0, 0, A('ground_h') - 0.35))
-    lanterns = t.instance(la_pts, t.group(K['lantern'])[0], sel=la_sel, rot=rot)
+    lanterns = t.instance(la_pts, U(t.group(K['lantern'])[0]), sel=la_sel, rot=rot)
 
     # ------------------------------------------------------------ exterior services: gas pipes + cables
     def tube(r, mat, axis='x', res=8):
@@ -371,7 +382,7 @@ def build(M, K, uv_tree, MATLIST):
     rp = t.store(rp, 'edge_d', prox, 'FLOAT', 'POINT')
     rp = t.delete(rp, A('edge_d').lt(1.3), 'POINT')
     rr = t.rand(0, 1, id=t.index(), seed=81)
-    rprops = t.pick_instance(rp, [t.group(g)[0] for g in K['roof_props']],
+    rprops = t.pick_instance(rp, [U(t.group(g)[0]) for g in K['roof_props']],
                              t.floor(t.rand(0, len(K['roof_props']) - 0.001, id=t.index(), seed=82)),
                              sel=rr.lt(0.4), rot=t.euler(0, 0, t.rand(0, 6.28, id=t.index(), seed=83)))
     stairs = t.pick_instance(rp, [t.group(g)[0] for g in K['stairs']], A('wallmat'),
@@ -387,13 +398,13 @@ def build(M, K, uv_tree, MATLIST):
     # (sidewalks, curbs and roads are generated by the site tree from OSM, see site_tree.py)
     # ------------------------------------------------------------ levels of detail (Switch is lazy: only the
     # requested level is evaluated, LOD2 never runs the booleans)
-    detail = t.realize(t.join(shell, ridges, parapet, coping, sign_text, pipes, lanterns, services, shutters_w, roofs, elements, blinds, awnings, acs, shutters,
-                              rprops, stairs, chimneys))
-    lod0 = t.join(t.group(uv_tree, {'Geometry': detail})[0], t.realize(plants))
+    detail = t.realize(t.join(shell, ridges, parapet, coping, pipes, services, roofs, shutters, stairs, chimneys))
+    lod0 = t.join(U(detail), t.realize(plants))
+    lod0_kits = t.join(elements, blinds, awnings, acs, sign_text, lanterns, shutters_w, rprops)
     # LOD1 (~70-260 m): no plants, ACs, pipes, cables, gas risers, lanterns, antennas; lighter railings
-    d1 = t.realize(t.join(shell, ridges, parapet, coping, sign_text, shutters_w, roofs, elements_l1, blinds, awnings,
-                          shutters, stairs, chimneys))
-    lod1 = t.group(uv_tree, {'Geometry': d1})[0]
+    d1 = t.realize(t.join(shell, ridges, parapet, coping, roofs, shutters, stairs, chimneys))
+    lod1 = U(d1)
+    lod1_kits = t.join(elements_l1, blinds, awnings, sign_text, shutters_w)
     # LOD2 (> 260 m): massing without booleans + trims + roofs + flat window decals
     m2 = mass
     for m in walls + [M['roof_flat'], M['concrete'], M['medianera']]:
@@ -401,7 +412,12 @@ def build(M, K, uv_tree, MATLIST):
     d2 = t.realize(t.join(m2, plinth, bands, shopband, corn[2], corn[3], parapet, coping, roofs, decals))
     lod2 = t.group(uv_tree, {'Geometry': d2})[0]
     lod = t.inp('LOD')
-    result = t.switch('GEOMETRY', lod.ge(1), lod0, t.switch('GEOMETRY', lod.ge(2), lod1, lod2))
+    # Kits = True: only the instanced kit pieces of that level (a separate object: the glTF exporter fails on
+    # objects that output a mesh and instances together)
+    kits = t.inp('Kits')
+    result = t.switch('GEOMETRY', kits,
+                      t.switch('GEOMETRY', lod.ge(1), lod0, t.switch('GEOMETRY', lod.ge(2), lod1, lod2)),
+                      t.switch('GEOMETRY', lod.ge(1), lod0_kits, lod1_kits))
     t.out(Geometry=result)
     return t.tree
 

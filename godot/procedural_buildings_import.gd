@@ -7,6 +7,11 @@ extends EditorScenePostImport
 ## (Godot keeps them as node metadata "extras"). This script turns them into visibility ranges, so
 ## each building / prop category switches level by camera distance with no extra runtime code.
 ## The table below mirrors blender/lod.py (used when the extras are missing).
+##
+## Facade kit pieces (windows, balconies, blinds, ...) come as one node per piece under
+## B_<ref>_kits_LOD<n>; the children sharing a mesh are merged into one MultiMeshInstance3D
+## (one draw call per kit and building instead of one per window). Same for the street props
+## under Props_<Category>_LOD<n>.
 
 const RANGES := {
 	"Buildings": [[0, 70], [70, 260], [260, 4000]],
@@ -19,11 +24,49 @@ const FADE_MARGIN := 4.0   # metres of cross-fade between levels (dithered, no e
 
 
 func _post_import(scene: Node) -> Object:
+	var merged := 0
+	var holder_re := RegEx.new()
+	holder_re.compile("(_kits_LOD\\d|^Props_[A-Za-z]+_LOD\\d)$")
+	for holder in scene.find_children("*_LOD*", "", true, false):
+		if is_instance_valid(holder) and holder_re.search(holder.name) != null:
+			merged += _to_multimesh(holder)
 	var n := 0
 	for node in scene.find_children("*_LOD*", "", true, false):
-		n += _apply(node)
-	print("procedural_buildings_import: LOD ranges on %d nodes" % n)
+		if is_instance_valid(node):
+			n += _apply(node)
+	print("procedural_buildings_import: %d kit nodes merged into MultiMeshes, LOD ranges on %d nodes" % [merged, n])
 	return scene
+
+
+func _to_multimesh(holder: Node) -> int:
+	var by_mesh := {}
+	for c in holder.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			var mi := c as MeshInstance3D
+			if not by_mesh.has(mi.mesh):
+				by_mesh[mi.mesh] = []
+			by_mesh[mi.mesh].append(mi)
+	var count := 0
+	var k := 0
+	for mesh in by_mesh:
+		var list: Array = by_mesh[mesh]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, (list[i] as MeshInstance3D).transform)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "%s_mm%d" % [holder.name, k]
+		mmi.multimesh = mm
+		holder.add_child(mmi)
+		mmi.owner = holder.owner if holder.owner != null else holder
+		for n in list:
+			holder.remove_child(n)
+			n.free()
+		count += list.size()
+		k += 1
+	return count
 
 
 func _apply(node: Node) -> int:

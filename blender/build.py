@@ -9,7 +9,7 @@ import bpy, sys, os, json, math, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'props_kits', 'props_tree', 'lod', 'site_build', 'render'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util'):
     sys.modules.pop(m, None)
 import materials, kits, main_tree, site_build, lod
 
@@ -168,9 +168,10 @@ for bid, st in sorted(B.items()):
     for k in ('ref', 'year', 'use'):
         par[f'catastro_{k}'] = st[k]
     parents[bid] = par
-    for lv in range(3):
-        me = bpy.data.meshes.new(f'B_{st["ref"]}_LOD{lv}')
-        ob = bpy.data.objects.new(f'B_{st["ref"]}_LOD{lv}', me)
+    for lv, kits in ((0, False), (0, True), (1, False), (1, True), (2, False)):
+        name = f'B_{st["ref"]}_kits_LOD{lv}' if kits else f'B_{st["ref"]}_LOD{lv}'
+        me = bpy.data.meshes.new(name)
+        ob = bpy.data.objects.new(name, me)
         c_out.objects.link(ob)
         ob.parent = par
         mod = ob.modifiers.new('SpanishBuilding', 'NODES')
@@ -182,6 +183,7 @@ for bid, st in sorted(B.items()):
         getattr(mi, ids['Building ID']).value = bid
         getattr(mi, ids['Plants']).value = c_pl
         getattr(mi, ids['LOD']).value = lv
+        getattr(mi, ids['Kits']).value = kits
         lod.tag(ob, 'Buildings', lv)
         objs.append(ob)
 
@@ -220,28 +222,38 @@ except Exception:
 for ob in list(parents.values()) + objs + site_objs:
     ob['origin_utm_epsg25830'] = origin
 
-# evaluate once for stats (triangles; instanced props counted per instance and per unique mesh)
+# evaluate once for stats (triangles; instanced kits / props counted per instance and per unique mesh)
 dg = bpy.context.evaluated_depsgraph_get()
-tris = {}
-uniq = {}
+keep = set(o.name for o in objs + site_objs)
+
+
+def group_of(name):
+    if name.startswith('B_'):
+        return ('BuildingKits_LOD' if '_kits_' in name else 'Buildings_LOD') + name[-1]
+    return name
+
+
+tris, uniq, ntri, ninst = {}, {}, {}, {}
 for inst in dg.object_instances:
     src = inst.parent.original if inst.is_instance and inst.parent else inst.object.original
-    if src not in objs and src not in site_objs:
+    if src.name not in keep or inst.object.type != 'MESH':
         continue
-    o = inst.object
-    if o.type != 'MESH':
-        continue
-    m = o.data
-    n = sum(len(p.vertices) - 2 for p in m.polygons)
-    tris[src.name] = tris.get(src.name, 0) + n
+    m = inst.object.data
     if inst.is_instance:
-        uniq.setdefault(src.name, {})[m.name] = n
-groups = {}
-for name, n in tris.items():
-    key = 'Buildings_LOD' + name[-1] if name.startswith('B_') else name
-    groups[key] = groups.get(key, 0) + n
+        mk = m.as_pointer()
+        if mk not in ntri:
+            ntri[mk] = sum(len(p.vertices) - 2 for p in m.polygons)
+        n = ntri[mk]
+        g = group_of(src.name)
+        uniq.setdefault(g, {})[mk] = n
+        ninst[g] = ninst.get(g, 0) + 1
+    else:
+        n = sum(len(p.vertices) - 2 for p in m.polygons)
+    g = group_of(src.name)
+    tris[g] = tris.get(g, 0) + n
+groups = tris
 for key in sorted(groups):
-    extra = f"  (unique meshes {sum(uniq[key].values())} tris)" if key in uniq else ''
+    extra = f"  ({ninst[key]} instances, unique meshes {sum(uniq[key].values())} tris)" if key in uniq else ''
     log(f'{key:24s} tris {groups[key]:9d}{extra}')
 log('LOD0 view (buildings LOD0 + site + props LOD0) tris',
     sum(v for k, v in groups.items() if k.endswith('LOD0') or k.startswith('Site_')))
@@ -250,8 +262,16 @@ bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 log('saved blend')
 
 if EXPORT:
+    import export_util
+    kit_objs = [o for o in objs if '_kits_' in o.name]
+    holders, kit_copies = export_util.instances_to_objects(kit_objs, c_out, log)
+    export_util.swap_names(kit_objs, holders)
+    for o in kit_objs:                    # not exported: skip their (heavy) evaluation during the export
+        o.modifiers[0].show_viewport = False
+    bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')
-    for ob in list(parents.values()) + objs + site_objs:
+    for ob in list(parents.values()) + [o for o in objs if o not in kit_objs] + site_objs + \
+            list(holders.values()) + kit_copies:
         ob.select_set(True)
     kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=True, export_extras=True,
               export_yup=True, export_gn_mesh=True, export_copyright=CREDIT)
@@ -259,6 +279,12 @@ if EXPORT:
         kw.update(export_image_format='WEBP', export_image_quality=88)
     bpy.ops.export_scene.gltf(**kw)
     log('exported', OUT + '.glb', os.path.getsize(OUT + '.glb') // 1024, 'KB')
+    for o in kit_copies + list(holders.values()):       # back to the GN objects for the previews
+        bpy.data.objects.remove(o)
+    for o in kit_objs:
+        o.name = o.name[:-3] if o.name.endswith('_gn') else o.name
+        o.modifiers[0].show_viewport = True
+    bpy.context.view_layer.update()
 
 if RENDER:
     import render

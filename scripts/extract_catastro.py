@@ -1,12 +1,28 @@
 """Extract catastro INSPIRE buildings + building parts inside a bbox (EPSG:25830)
 straight from the raw zip, streaming (the Madrid file is ~2.6 GB uncompressed).
+Provinces delivered in another UTM zone (e.g. Huelva, EPSG:25829) are reprojected to EPSG:25830,
+the CRS of the tileset, the DEM and the OSM extraction.
 
 Usage: python extract_catastro.py <zip> <cx> <cy> <half_size_m> <out.json>
 """
-import sys, re, json, zipfile, io
+import sys, os, re, json, zipfile, io
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from utm import zone_to_zone
 
 ZIP, CX, CY, HALF, OUT = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]), sys.argv[5]
+ZONE = 30            # source UTM zone, from the GML srsName (EPSG:258zz)
 X0, X1, Y0, Y1 = CX - HALF, CX + HALF, CY - HALF, CY + HALF
+
+
+def set_source_zone(zone):
+    """bbox test in the source CRS: the target box (25830) mapped to the source zone, with a margin"""
+    global ZONE, X0, X1, Y0, Y1
+    ZONE = zone
+    if zone == 30:
+        return
+    cs = [zone_to_zone(CX + sx * HALF, CY + sy * HALF, 30, zone) for sx in (-1, 1) for sy in (-1, 1)]
+    X0, X1 = min(c[0] for c in cs) - 5, max(c[0] for c in cs) + 5
+    Y0, Y1 = min(c[1] for c in cs) - 5, max(c[1] for c in cs) + 5
 
 RE_POS = re.compile(r'<gml:posList[^>]*>([^<]+)</gml:posList>')
 RE_EXT = re.compile(r'<gml:exterior>(.*?)</gml:exterior>', re.S)
@@ -23,6 +39,8 @@ def tag(txt, name):
 def parse_ring(s):
     v = [float(t) for t in s.split()]
     pts = list(zip(v[0::2], v[1::2]))
+    if ZONE != 30:
+        pts = [tuple(round(c, 3) for c in zone_to_zone(x, y, ZONE, 30)) for x, y in pts]
     if len(pts) > 1 and pts[0] == pts[-1]:
         pts = pts[:-1]
     return pts
@@ -68,6 +86,12 @@ zf = zipfile.ZipFile(ZIP)
 names = zf.namelist()
 bname = [n for n in names if n.endswith('.building.gml')][0]
 pname = [n for n in names if n.endswith('.buildingpart.gml')][0]
+
+with zf.open(bname) as fh:
+    m = re.search(rb'srsName="[^"]*?(\d{5})"', fh.read(200000))
+epsg = int(m.group(1)) if m else 25830
+set_source_zone(epsg - 25800)
+print('source CRS EPSG:%d' % epsg, '(reprojected to EPSG:25830)' if epsg != 25830 else '', flush=True)
 
 buildings = {}
 print('scanning buildings...', flush=True)

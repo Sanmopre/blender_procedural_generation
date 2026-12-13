@@ -363,10 +363,45 @@ Non-foliage kits get smooth shading with sharp edges > 35°.
 * No openly licensed Madrid "farola fernandina" model downloadable without login → Poly Haven
   Victorian post (similar silhouette).
 
+## Revision 5: Huelva city centre (a bigger region) + kit instancing
+
+### Region
+* Workspace `C:\Repos\spain_tileset_generator\ws\huelva` (catastro `21900.zip` = Huelva city, OSM
+  `andalucia-latest.osm.pbf`, DEM `norm/dem_orthometric.tif`). Centre: Plaza de las Monjas /
+  Plaza de la Constitución (37.2568 N, 6.9505 W → EPSG:25830 149611, 4130680), radius 100 m
+  → **48 buildings, 274 parts, 1079 facade segments** (≈ 3.5× the Barajas block), site 283 × 275 m.
+* `.\run.ps1 -Region huelva -Radius 100 -ExtractHalf 250 -OsmHalf 400` runs the whole thing.
+
+### Problems found and fixed
+* **Catastro of Huelva is in EPSG:25829** (UTM zone 29) while the tileset, DEM and OSM extraction use
+  EPSG:25830. `extract_catastro.py` now reads the srsName and reprojects (inverse + forward UTM
+  in `scripts/utm.py`, mm round-trip); verified against the PNOA orthophoto of the workspace.
+* The centre is pedestrian (no car roads in OSM inside the box). With no asphalt / curb / sidewalk
+  polygons, the site tree's **Boolean INTERSECT with an empty prism returned the whole terrain solid**
+  → a terrain copy at curb height covered everything with the curb material. Empty classes are now
+  skipped (`site_tree.build(present=...)`).
+* **Plaza de las Monjas** is an OSM `leisure=park` named "Plaza …" → paved square with tree pits and
+  benches instead of a lawn (Spanish plazas tagged as parks). Large leftover areas mostly open to
+  pedestrian space are paved plazas, not private yards (no tapias around them).
+* No litter bins in a fully pedestrian centre → bins along pedestrian-street facades; no yard trees in
+  small light wells (< 150 m²); per-region caps (benches, container groups…) scale with the site area.
+* **GLB size**: realized facade kits made Huelva 539 MB. Facade kits (windows, balconies, blinds — 4
+  pre-scaled roll heights —, awnings, shutters, ACs, lanterns, antennas, shop signs) now stay GN
+  instances. The Blender 5.3 glTF exporter fails ("StructRNA of type Mesh has been removed") when
+  several objects sharing one node group output instances, so before the export
+  `blender/export_util.py` converts them into ordinary objects sharing one mesh per kit — which also
+  dedups identical kits **across buildings**: Huelva 11 669 kit pieces → 69 meshes (61 k tris).
+  Godot's import script turns them into MultiMeshInstance3D nodes (tested headless with Godot 4.7.2:
+  Barajas 2 342 kit/prop nodes → 388 MultiMeshes, ranges applied).
+* Sizes: Barajas main 118 → 58 MB; Huelva 539 → ~127 MB.
+* Blender crashed once (depsgraph rebuild) right after creating ~12 k objects for the export; the GN
+  kit objects are now disabled during the export and the depsgraph is updated explicitly.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)
 .\run.ps1 -OffsetX 90 -OffsetY -80 -Radius 40 -Name barajas_oldtown
+.\run.ps1 -Region huelva -Radius 100 -ExtractHalf 250 -OsmHalf 400   # Huelva centre (48 buildings)
 .\run.ps1 -NoRender                                         # skip the Cycles previews
 ```
 Steps inside: `scripts/assets.py` (downloads missing CC0 assets, writes CREDITS.md) →

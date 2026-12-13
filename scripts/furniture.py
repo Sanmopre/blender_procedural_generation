@@ -44,6 +44,7 @@ class Planner:
         self.ped_p = prep(c['ped'].buffer(0.02))
         self.build_p = prep(c['BUILD'])
         self.box_p = prep(c['BOX'].buffer(-0.6))
+        self.capf = max(1.0, c['BOX'].area / 40000.0)      # caps are per 200 x 200 m
         self.cross = [LineString([x['a'], x['b']]) for x in c['crossings']]
         self.cross_zone = unary_union([l.buffer(x['w'] / 2 + 0.9, cap_style='flat').union(
             LineString(l.coords).buffer(0.6)) for l, x in zip(self.cross, c['crossings'])]) if self.cross else None
@@ -78,7 +79,7 @@ class Planner:
             if not self.free(x, y, k):
                 return False
             cap = CAP.get(k)
-            if cap is not None and self.count.get(k, 0) >= cap:
+            if cap is not None and self.count.get(k, 0) >= int(cap * self.capf):
                 return False
         if z is None:
             z = self.c['surface_z'](x, y)
@@ -317,10 +318,10 @@ class Planner:
         """waste container groups in the parking lane (Madrid style), max CAP groups"""
         groups = 0
         for line in self.lines:
-            if groups >= CAP['cgroups']:
+            if groups >= int(CAP['cgroups'] * self.capf):
                 break
             s = self.rnd.uniform(10, 40)
-            while s < line['L'].length - 6 and groups < CAP['cgroups']:
+            while s < line['L'].length - 6 and groups < int(CAP['cgroups'] * self.capf):
                 qs = [self.sample_at(line, s + o) for o in range(-4, 5)]
                 if all(q['park'] and not q['corner'] for q in qs):
                     q = qs[4]
@@ -365,7 +366,7 @@ class Planner:
                 self.add(9, x, y, q['yaw'], v=1)
 
     def ped_streets(self):
-        """pedestrian / living streets: wall lanterns alternating on both facades, planters where wide"""
+        """pedestrian / living streets: wall lanterns alternating on both facades, litter bins, planters / benches where wide"""
         for li, L in enumerate(self.c['ped_lines']):
             L = L.intersection(self.c['BOX'].buffer(-1))
             for g in (getattr(L, 'geoms', None) or [L]):
@@ -391,6 +392,11 @@ class Planner:
                         x, y = p.x + nx * (d - 0.03), p.y + ny * (d - 0.03)
                         z = self.c['surface_z'](p.x + nx * (d - 0.4), p.y + ny * (d - 0.4)) + 3.6
                         self.add(6, x, y, math.atan2(-ny, -nx), z=z)
+                        # litter bin against the same facade, 3 m further on (bins keep 32 m apart)
+                        q = g.interpolate(min(s + 3.0, g.length))
+                        bx, by = q.x + nx * (d - 0.45), q.y + ny * (d - 0.45)
+                        if d >= 2.2 and self.ped_p.contains(Point(bx, by)):
+                            self.add(2, bx, by, math.atan2(-ny, -nx))
                     width = sum(h[0] for h in hits if h[0] is not None)
                     if all(h[0] is not None for h in hits) and width >= 7.5 and self.rnd.random() < 0.5:
                         d2, nx2, ny2 = hits[1 if side > 0 else 0]
@@ -432,14 +438,29 @@ class Planner:
             self.add(k, x, y, self.rnd.uniform(0, 6.28), v=sp * 2 + self.rnd.randint(0, 1), s=self.rnd.uniform(*scale))
 
     def yard_trees(self):
-        """a few trees in private yards (patios de manzana), away from facades and walls"""
-        self._scatter(self.c['yard'], 4.0, 0.28, 11, 3.2, 2.0, (0.6, 0.95))
+        """a few trees in private yards (patios de manzana), away from facades and walls; none in small
+        light wells (patios de luces)"""
+        y = self.c['yard']
+        big = unary_union([g for g in (y.geoms if hasattr(y, 'geoms') else [y]) if g.area >= 150])
+        self._scatter(big, 4.0, 0.28, 11, 3.2, 2.0, (0.6, 0.95))
+
+    def plaza_trees(self):
+        """paved squares tagged as parks (Plaza de las Monjas...): trees in tree pits on a loose grid, benches"""
+        for pz in self.c.get('tree_plazas', []):
+            area = pz.intersection(self.c['ped']).intersection(self.c['BOX'])
+            n0 = len(self.props)
+            self._scatter(area, 7.0, 0.8, 0, 3.5, 1.5, (0.9, 1.15), species=(0, 0, 1))
+            trees = self.props[n0:]
+            for t in trees[::3]:                     # a bench next to every third tree, facing away from it
+                a = t['yaw']
+                self.add(1, t['x'] + math.cos(a) * 1.9, t['y'] + math.sin(a) * 1.9, a + math.pi / 2)
 
     def park_trees(self):
         self._scatter(self.c['green'].intersection(self.c['BOX']), 4.0, 0.55, 11, 3.0, 1.5, (0.85, 1.1), species=(0, 0, 1))
 
     def run(self):
         self.osm_points()
+        self.plaza_trees()
         self.crossings()
         self.ped_entrances()
         self.lamps()

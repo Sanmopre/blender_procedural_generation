@@ -110,7 +110,7 @@ def build_props(coll):
     models[5] = [_decimated(post, f'Prop_LampPost_L{i}', r, coll) for i, r in enumerate((0.3, 0.06, 0.02))]
     wl = _import_model('street_lamp_02', coll)
     _orient_wall_lantern(wl)
-    models[6] = [_decimated(wl, f'Prop_WallLantern_L{i}', r, coll) for i, r in enumerate((0.5, 0.1, 0.03))]
+    models[6] = [_decimated(wl, f'Prop_WallLantern_L{i}', r, coll) for i, r in enumerate((0.25, 0.08, 0.03))]
     for o in (post, wl):
         bpy.data.objects.remove(o)
     man = _import_model('water_manhole_cover', coll, ratio=0.35)
@@ -125,7 +125,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print):
     import props_kits, props_tree, lod
     K = props_kits.build_all(M, uv_tree)
     models, manhole = build_props(c_in)
-    tree = site_tree.build(M, uv_tree, MATS)
+    tree = site_tree.build(M, uv_tree, MATS, present={k for k, v in site['areas'].items() if v['polys']})
 
     # terrain grid
     T = site['terrain']
