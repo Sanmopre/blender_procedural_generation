@@ -262,8 +262,9 @@ green = unary_union(green_areas).intersection(FREE).difference(road_all).differe
 public = unary_union([asphalt, gutter, curb, side, ped, green])
 # small leftovers touching the sidewalk become sidewalk
 left_over = FREE.difference(public)
+side_touch = side.buffer(0.1)          # (once: buffering inside the loop cost ~150 s on big regions)
 small = [g for g in (left_over.geoms if hasattr(left_over, 'geoms') else [left_over])
-         if g.area < 25 and g.intersects(side.buffer(0.1))]
+         if g.area < 25 and g.intersects(side_touch)]
 if small:
     side = unary_union([side] + small)
     public = unary_union([asphalt, gutter, curb, side, ped, green])
@@ -431,14 +432,49 @@ for n in osm['nodes']:
     if k is not None and not BUILD.contains(Point(p)):
         pts.append({'xy': [round(p[0], 3), round(p[1], 3)], 'kind': k})
 
+# ------------------------------------------------------------------ street furniture plan (scripts/furniture.py)
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+from furniture import Planner
+from shapely.prepared import prep as _prep
+_cls = [(_prep(curb.buffer(0.01)), 0.16), (_prep(side.buffer(0.01)), 0.15), (_prep(green), 0.04), (_prep(ped), 0.03)]
+
+
+def surface_z(x, y):
+    pt = Point(x, y)
+    for g, dz in _cls:
+        if g.contains(pt):
+            return terrain(x, y) + dz
+    return terrain(x, y)
+
+
+park_zone = []
+for r in roads:
+    half = r['lanes'] * r['lw'] / 2
+    for sgn, park in ((1, r['pl']), (-1, r['pr'])):
+        if park > 0:
+            try:
+                park_zone.append(r['line'].offset_curve(sgn * (half + park / 2)).buffer(park / 2, cap_style='flat'))
+            except Exception:
+                pass
+park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
+props = Planner({'side': side, 'curb': curb, 'ped': ped, 'green': green, 'yard': yard.intersection(BOX), 'carr': carr,
+                 'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
+                 'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
+                 'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
+                 'seed': int(abs(CX * 7 + CY * 3)) % 100000}).run()
+_kc = {}
+for p_ in props:
+    _kc[p_['k']] = _kc.get(p_['k'], 0) + 1
+
 out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
        'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
        'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
-       'axes': axes, 'points': pts, 'walls': walls}
+       'axes': axes, 'points': pts, 'walls': walls, 'props': props}
 json.dump(out, open(OUT, 'w'))
 print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),
       'curb lines', len(curb_lines), 'walls', len(walls), 'stops', len(stops), 'points', len(pts), 'context', len(context))
+print('props', len(props), 'by kind', dict(sorted(_kc.items())))
 print('bases', bases)
 print({k: (len(v['polys']), round(AREAS[k][0].intersection(BOX).area)) for k, v in areas_out.items()})

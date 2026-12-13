@@ -4,6 +4,22 @@ import bpy, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEX = os.path.join(ROOT, 'textures')
+LOW = os.path.join(TEX, '1k')
+GEN = os.path.join(TEX, 'generated')
+# texture budget: colour maps at 2k only on large surfaces (walls, roofs, streets); everything else and all
+# roughness / normal maps use the 1k copies made by scripts/make_textures.py
+BIG = {'beige_wall_001', 'plastered_wall_02', 'large_red_bricks', 'brick_wall_02', 'clay_roof_tiles',
+       'clay_roof_tiles_02', 'terracotta_floor_tiles', 'concrete_floor_02', 'asphalt_02', 'concrete_tiles',
+       'square_cobblestone'}
+
+
+def _tex(tex, key):
+    """path of a texture map honouring the budget"""
+    full = os.path.join(TEX, f'{tex}_{key}.jpg')
+    low = os.path.join(LOW, f'{tex}_{key}.jpg')
+    if key == 'diff' and tex in BIG:
+        return full
+    return low if os.path.exists(low) else full
 
 # meters covered by one UV unit, per material (used by the GN UV pass)
 UV_SCALE = {}
@@ -25,7 +41,7 @@ def pbr(name, tex, tint=None, uv=2.0, rough_mul=None, metal=0.0):
     out = nt.nodes.new('ShaderNodeOutputMaterial'); out.location = (600, 0)
     bs = nt.nodes.new('ShaderNodeBsdfPrincipled'); bs.location = (300, 0)
     nt.links.new(bs.outputs[0], out.inputs[0])
-    d = nt.nodes.new('ShaderNodeTexImage'); d.image = _img(os.path.join(TEX, f'{tex}_diff.jpg')); d.location = (-500, 300)
+    d = nt.nodes.new('ShaderNodeTexImage'); d.image = _img(_tex(tex, 'diff')); d.location = (-500, 300)
     col = d.outputs['Color']
     if tint:
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.location = (-150, 300)
@@ -34,11 +50,11 @@ def pbr(name, tex, tint=None, uv=2.0, rough_mul=None, metal=0.0):
         mx.inputs[7].default_value = (*tint, 1.0)
         col = mx.outputs[2]
     nt.links.new(col, bs.inputs['Base Color'])
-    rp = os.path.join(TEX, f'{tex}_rough.jpg')
+    rp = _tex(tex, 'rough')
     if os.path.exists(rp):
         r = nt.nodes.new('ShaderNodeTexImage'); r.image = _img(rp, True); r.location = (-500, 0)
         nt.links.new(r.outputs['Color'], bs.inputs['Roughness'])
-    np_ = os.path.join(TEX, f'{tex}_nor.jpg')
+    np_ = _tex(tex, 'nor')
     if os.path.exists(np_):
         n = nt.nodes.new('ShaderNodeTexImage'); n.image = _img(np_, True); n.location = (-500, -300)
         nm = nt.nodes.new('ShaderNodeNormalMap'); nm.location = (-150, -300)
@@ -46,6 +62,36 @@ def pbr(name, tex, tint=None, uv=2.0, rough_mul=None, metal=0.0):
         nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
     bs.inputs['Metallic'].default_value = metal
     UV_SCALE[name] = uv
+    return m
+
+
+def cutout(name, path, rough=0.6, double=True, clip=True, spec=0.35, tint=None):
+    """image with alpha -> base colour + alpha clip (exported as glTF alphaMode MASK, cutoff 0.5)"""
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); out.location = (600, 0)
+    bs = nt.nodes.new('ShaderNodeBsdfPrincipled'); bs.location = (300, 0)
+    nt.links.new(bs.outputs[0], out.inputs[0])
+    d = nt.nodes.new('ShaderNodeTexImage'); d.image = _img(path); d.location = (-500, 200)
+    col = d.outputs['Color']
+    if tint:
+        mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.location = (-150, 250)
+        mx.inputs['Factor'].default_value = 1.0
+        nt.links.new(col, mx.inputs[6])
+        mx.inputs[7].default_value = (*tint, 1.0)
+        col = mx.outputs[2]
+    nt.links.new(col, bs.inputs['Base Color'])
+    if clip:
+        r = nt.nodes.new('ShaderNodeMath'); r.operation = 'ROUND'; r.location = (-150, 0)
+        nt.links.new(d.outputs['Alpha'], r.inputs[0])
+        nt.links.new(r.outputs[0], bs.inputs['Alpha'])
+    bs.inputs['Roughness'].default_value = rough
+    if 'Specular IOR Level' in bs.inputs:
+        bs.inputs['Specular IOR Level'].default_value = spec
+    m.use_backface_culling = not double
+    UV_SCALE[name] = 1.0
     return m
 
 
@@ -142,8 +188,27 @@ def build():
     M['bench_wood'] = pbr('Bench_Wood', 'brown_planks_03', uv=1.0)
     M['bin'] = flat('Bin_Green', (0.06, 0.16, 0.1), 0.5, 0.4)
     M['fountain'] = flat('Fountain_Green', (0.05, 0.18, 0.12), 0.45, 0.6)
-    M['bark'] = pbr('Bark', 'brown_planks_03', tint=(0.55, 0.5, 0.45), uv=0.8)
-    M['leaves'] = pbr('Leaves', 'leafy_grass', tint=(0.45, 0.75, 0.3), uv=1.5)
+    # ---- street props (blender/props_kits.py)
+    M['bark_sp'] = [pbr('Bark_Plane', 'bark_platanus', uv=1.0), pbr('Bark_Sophora', 'tree_bark_03', tint=(0.85, 0.82, 0.78), uv=1.0),
+                    pbr('Bark_Privet', 'chinese_hackberry_bark', uv=1.0)]
+    M['foliage'] = [cutout(f'Foliage_{n}', os.path.join(GEN, f'foliage_{f}.png'), tint=tn) for n, f, tn in
+                    (('Plane', 'plane', (0.9, 1.0, 0.85)), ('Sophora', 'sophora', (0.78, 0.98, 0.7)),
+                     ('Privet', 'privet', (1.0, 1.0, 1.0)))]
+    M['igloo'] = [flat('Igloo_Glass_Green', (0.08, 0.3, 0.12), 0.45), flat('Igloo_Paper_Blue', (0.04, 0.16, 0.45), 0.45)]
+    M['cont_base'] = flat('Container_Base', (0.12, 0.12, 0.12), 0.7)
+    M['cont_hole'] = flat('Container_Opening', (0.01, 0.01, 0.01), 0.9)
+    M['cont_body'] = flat('Container_Body', (0.045, 0.06, 0.05), 0.55)
+    M['cont_lid'] = [flat('Lid_Yellow', (0.85, 0.62, 0.03), 0.45), flat('Lid_Brown', (0.32, 0.17, 0.06), 0.5),
+                     flat('Lid_Grey', (0.3, 0.33, 0.31), 0.5)]
+    M['cont_label'] = [flat('Label_Yellow', (0.9, 0.7, 0.05), 0.5), flat('Label_Brown', (0.45, 0.25, 0.08), 0.5),
+                       flat('Label_Grey', (0.55, 0.57, 0.55), 0.5)]
+    M['rubber'] = flat('Rubber', (0.02, 0.02, 0.02), 0.85)
+    M['steel'] = flat('Galvanised_Steel', (0.56, 0.57, 0.58), 0.38, 0.9)
+    M['sign_face'] = [cutout('Sign_S13', os.path.join(GEN, 'sign_s13.png'), rough=0.35, double=False, clip=False),
+                      cutout('Sign_R308', os.path.join(GEN, 'sign_r308.png'), rough=0.35, double=False)]
+    M['sign_back'] = flat('Sign_Back', (0.5, 0.51, 0.52), 0.45, 0.8)
+    M['meter'] = flat('Parking_Meter', (0.16, 0.18, 0.21), 0.45, 0.4)
+    M['meter_top'] = flat('Parking_Meter_Top', (0.05, 0.24, 0.55), 0.4)
     M['context'] = pbr('Context_Plaster', 'beige_wall_001', tint=(0.95, 0.94, 0.92), uv=3.0)
     M['context_roof'] = pbr('Context_Roof', 'concrete_floor_02', tint=(0.75, 0.74, 0.72), uv=4.0)
     stripes_image('awning_green', (0.08, 0.32, 0.15), (0.92, 0.9, 0.85))

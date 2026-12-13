@@ -7,11 +7,10 @@ Data objects (built by build.py from data/site_*.json):
   Crossings 2-point edges (zebra crossings), attr w
   Curbs     carriageway boundary polylines, road on the LEFT of the direction of travel
   Axes      road centre lines clipped to the asphalt (manholes)
-  Points    OSM point features, attr kind (0 tree, 1 bench, 2 bin, 3 bollard, 4 fountain, 5 lamp)
   Context   footprints of neighbouring (not generated) buildings, face attrs height, base
-  Buildings footprints of the generated buildings (clearance tests)
 
-Layer input: 0 = ground surfaces + markings + road fixtures, 1 = street furniture, 2 = context massing.
+Layer input: 0 = ground surfaces + markings + road fixtures, 2 = context massing.
+Street furniture is planned in scripts/furniture.py and instanced by blender/props_tree.py.
 Every surface is the boolean INTERSECT of the terrain solid (shifted by the class height) with a vertical
 prism of the class polygons, so all surfaces follow the DEM and raised classes get real curb faces.
 """
@@ -36,11 +35,11 @@ def _mode(nd, prop, value, sock=None):
     return nd
 
 
-def build(M, K, uv_tree, MATLIST, lamp_h=3.87):
+def build(M, uv_tree, MATLIST):
     t = Tree('SB_Site',
              ins=[('Geometry', 'GEO'), ('Terrain', 'OBJ'), ('Areas', 'OBJ'), ('Lines', 'OBJ'), ('Crossings', 'OBJ'),
-                  ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Points', 'OBJ'), ('Context', 'OBJ'), ('Buildings', 'OBJ'),
-                  ('Lamp', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'), ('Layer', 'INT', 0)],
+                  ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Context', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'),
+                  ('Layer', 'INT', 0)],
              outs=[('Geometry', 'GEO')])
     A = t.attr
 
@@ -208,58 +207,7 @@ def build(M, K, uv_tree, MATLIST, lamp_h=3.87):
     layer0 = t.realize(t.join(ground_all, paint, patches, drains, manholes, walls, coping))
     layer0 = t.group(uv_tree, {'Geometry': layer0})[0]
 
-    # ------------------------------------------------------------ street furniture (layer 1)
-    bfp = t.join(obj('Buildings'), obj('Context'))
-    walk_all = t.join(walk, road, surf['ground'], surf['grass'])
-    right_of = lambda rot: t.n('FunctionNodeRotateVector', {'Vector': (0, -1, 0), 'Rotation': rot})[0]
-
-    def clearance(pts):
-        pts = t.store(pts, 'db', t.n('GeometryNodeProximity', {'Geometry': bfp, 'Sample Position': t.pos()},
-                                       target_element='EDGES')['Distance'], 'FLOAT', 'POINT')
-        pts = t.store(pts, 'inb', t.n('GeometryNodeProximity', {'Geometry': bfp, 'Sample Position': t.pos()},
-                                        target_element='FACES')['Distance'].lt(0.01), 'BOOLEAN', 'POINT')
-        pts = t.store(pts, 'dc', dist_to(crossings_m), 'FLOAT', 'POINT')
-        return drape_pts(pts, walk_all)
-
-    # lamp posts (farolas) every 21 m at 0.65 m from the curb, where the sidewalk is wide enough
-    lpc = curve_points(curbs, 21.0)
-    lamp_pts = t.set_pos(lpc['Points'], offset=right_of(lpc['Rotation']) * 0.65)
-    lamp_pts = clearance(lamp_pts)
-    lamp_sel = A('db').gt(1.05) & (~A('inb', 'BOOLEAN')) & A('dc').gt(2.8)
-    lamp_geo = t.join(obj('Lamp', True), t.xform(t.group(K['lamp_head'])[0], t=(0, 0, lamp_h - 0.06)))
-    lamps = t.instance(lamp_pts, lamp_geo, sel=lamp_sel, rot=lpc['Rotation'])
-    # bollards (bolardos) along the curb on both sides of each zebra crossing
-    bpc = curve_points(curbs, 1.6)
-    bol_pts = t.set_pos(bpc['Points'], offset=right_of(bpc['Rotation']) * 0.42)
-    bol_pts = clearance(bol_pts)
-    bol_sel = A('dc').gt(2.5) & A('dc').lt(7.5) & A('db').gt(0.8) & (~A('inb', 'BOOLEAN'))
-    bollards = t.instance(bol_pts, t.group(K['bollard'])[0], sel=bol_sel)
-    # OSM point features
-    P = drape_pts(obj('Points'), walk_all)
-    pk = A('kind')
-    trees = t.instance(P, t.group(K['tree'])[0], sel=pk.eq(0),
-                       rot=t.euler(0, 0, t.rand(0, 6.28, id=t.index(), seed=311)),
-                       scale=t.rand(0.85, 1.15, id=t.index(), seed=312))
-    benches = t.instance(P, t.group(K['bench'])[0], sel=pk.eq(1), rot=t.euler(0, 0, t.rand(0, 6.28, id=t.index(), seed=313)))
-    bins_ = t.instance(P, t.group(K['bin'])[0], sel=pk.eq(2))
-    osm_bol = t.instance(P, t.group(K['bollard'])[0], sel=pk.eq(3))
-    fountains = t.instance(P, t.group(K['fountain'])[0], sel=pk.eq(4))
-    osm_lamps = t.instance(P, lamp_geo, sel=pk.eq(5))
-    # a litter bin next to some lamp posts
-    bin_pts = t.set_pos(lamp_pts, offset=t.n('FunctionNodeRotateVector', {'Vector': (1.0, 0, 0), 'Rotation': lpc['Rotation']})[0])
-    bins2 = t.instance(bin_pts, t.group(K['bin'])[0], sel=lamp_sel & t.rand(0, 1, id=t.index(), seed=314).lt(0.45),
-                       rot=lpc['Rotation'])
-    # trees in private yards (behind the tapias), away from facades and walls
-    yp = t.n('GeometryNodeDistributePointsOnFaces', {'Mesh': surf['ground'], 'Distance Min': 6.0, 'Density Max': 0.03,
-                                                     'Seed': 9}, distribute_method='POISSON')['Points']
-    yp = clearance(yp)
-    yp = t.store(yp, 'dw', t.n('GeometryNodeProximity', {'Geometry': obj('Walls'), 'Sample Position': t.pos()},
-                                 target_element='EDGES')['Distance'], 'FLOAT', 'POINT')
-    ysel = A('db').gt(3.0) & (~A('inb', 'BOOLEAN')) & A('dw').gt(2.0) & t.rand(0, 1, id=t.index(), seed=331).lt(0.55)
-    ytrees = t.instance(yp, t.group(K['tree'])[0], sel=ysel, rot=t.euler(0, 0, t.rand(0, 6.28, id=t.index(), seed=332)),
-                        scale=t.rand(0.55, 1.0, id=t.index(), seed=333))
-    furn = t.realize(t.join(lamps, bollards, trees, ytrees, benches, bins_, bins2, osm_bol, fountains, osm_lamps))
-    layer1 = t.group(uv_tree, {'Geometry': furn})[0]
+    # (street furniture: planned in scripts/furniture.py, instanced by blender/props_tree.py)
 
     # ------------------------------------------------------------ context massing (layer 2)
     C = obj('Context')
@@ -271,6 +219,6 @@ def build(M, K, uv_tree, MATLIST, lamp_h=3.87):
     layer2 = t.group(uv_tree, {'Geometry': cm})[0]
 
     lay = t.inp('Layer')
-    out = t.switch('GEOMETRY', lay.eq(1), t.switch('GEOMETRY', lay.eq(2), layer0, layer2), layer1)
+    out = t.switch('GEOMETRY', lay.eq(2), layer0, layer2)
     t.out(Geometry=out)
     return t.tree

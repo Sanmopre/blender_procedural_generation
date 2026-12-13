@@ -1,0 +1,50 @@
+{
+  "_doc": "Every third-party asset used by the generator. scripts/assets.py downloads what is missing and writes assets/credits.json + CREDITS.md. Only list assets that end up in the outputs.",
+  "polyhaven_textures": {
+    "res": "2k",
+    "items": {
+      "beige_wall_001": "plaster facades, cornices, context massing",
+      "plastered_wall_02": "salmon plaster facades, party walls (medianeras)",
+      "large_red_bricks": "red brick facades",
+      "brick_wall_02": "Madrid brick facades, yard walls",
+      "granite_wall": "granite plinths (zocalos)",
+      "large_sandstone_blocks": "stone trims, balconies, wall coping",
+      "clay_roof_tiles": "pitched roofs",
+      "clay_roof_tiles_02": "pitched roofs (old tiles), ridge caps",
+      "terracotta_floor_tiles": "flat roofs (azoteas)",
+      "concrete_floor_02": "concrete roofs, planters, context roofs",
+      "granite_tile": "curbs (bordillos)",
+      "asphalt_02": "road asphalt",
+      "asphalt_04": "gutters (rigolas)",
+      "worn_asphalt": "road repair patches",
+      "concrete_tiles": "sidewalk tiles",
+      "square_cobblestone": "granite setts (plataforma unica)",
+      "leafy_grass": "grass areas",
+      "park_dirt": "yards, tree pits",
+      "painted_metal_shutter": "shop shutters, garage doors",
+      "brown_planks_03": "wooden doors, benches",
+      "bark_platanus": "plane tree bark (platano de sombra)",
+      "tree_bark_03": "sophora tree bark (acacia del Japon)",
+      "chinese_hackberry_bark": "privet tree bark (aligustre)"
+    }
+  },
+  "polyhaven_models": {
+    "res": "1k",
+    "items": {
+      "street_lamp_01": "cast-iron lamp posts (farolas)",
+      "street_lamp_02": "wall-mounted lanterns (farol de brazo) on narrow streets",
+      "water_manhole_cover": "manhole covers",
+      "planter_box_01": "balcony planters",
+      "planter_box_02": "balcony planters",
+      "potted_plant_04": "balcony pot plants"
+    }
+  },
+  "polyhaven_model_maps": {
+    "res": "2k",
+    "items": {
+      "jacaranda_tree": {"maps": ["leaves_diff", "leaves_alpha"], "use": "scanned pinnate leaves -> sophora foliage cards"},
+      "tree_small_02": {"maps": ["leaves_diff", "leaves_alpha"], "use": "scanned elliptic leaves -> privet foliage cards"},
+      "island_tree_02": {"maps": ["leaves_diff", "leaves_alpha"], "use": "scanned leaf texture -> plane tree foliage cards (palmate cut-outs)"}
+    }
+  }
+}

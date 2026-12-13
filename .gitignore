@@ -2,7 +2,7 @@
 out/*.glb
 out/*.blend
 out/*.blend1
-# CC0 assets, re-downloaded by scripts/fetch_textures.py and scripts/fetch_models.py
+# CC0 assets, re-downloaded by scripts/assets.py (assets/manifest.json); derived ones by scripts/make_textures.py
 textures/
 models/
 __pycache__/

@@ -76,7 +76,7 @@ def make_validator(scene, data):
         o = Vector(cam); d = Vector(tgt) - o
         dist = d.length
         hit, loc, nrm, idx, ob, mat = scene.ray_cast(dg, o, d.normalized(), distance=dist + 2.0)
-        return bool(hit) and ob is not None and ob.name == f'B_{refs[bid]}' and (loc - o).length > dist * 0.6
+        return bool(hit) and ob is not None and ob.name.startswith(f'B_{refs[bid]}') and (loc - o).length > dist * 0.6
     return ok
 
 
@@ -167,4 +167,28 @@ def road_views(site, ground, n=3):
         views[f'road_{len(views)}'] = ((c[0], c[1], gc + 1.6), (tgt[0], tgt[1], gt + 1.2), 22)
         if len(views) >= n:
             break
+    return views
+
+
+def prop_views(site, ground=None, kinds=(0, 7, 5, 6, 1, 8, 9, 11)):
+    """close-ups of the planned street props: one per kind, eye-height camera on the open side of the prop
+    (cameras that would sit inside a building - ground ray hits something else first - are skipped)"""
+    views = {}
+    P = site.get('props', [])
+    for k in kinds:
+        cand = [p for p in P if p['k'] == k]
+        cand = cand[len(cand) // 2:] + cand[:len(cand) // 2]
+        d = {0: 8.0, 11: 10.0, 7: 7.5, 5: 7.0, 6: 6.0}.get(k, 5.0)
+        for p in cand:
+            for turn in ((0.0, math.pi / 2) if k == 6 else (math.pi / 2, -math.pi / 2, 0.0, math.pi)):
+                yaw = p['yaw'] + turn
+                cx, cy = p['x'] + math.cos(yaw) * d, p['y'] + math.sin(yaw) * d
+                gz = ground(cx, cy) if ground else p['z']
+                if gz is None:
+                    continue
+                tz = p['z'] + {0: 3.5, 11: 3.0, 5: 2.2, 6: 0.5, 7: 0.8}.get(k, 0.7)
+                views[f'prop_{k}'] = ((cx, cy, gz + 1.7), (p['x'], p['y'], tz), 24)
+                break
+            if f'prop_{k}' in views:
+                break
     return views

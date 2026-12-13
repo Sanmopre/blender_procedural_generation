@@ -77,24 +77,55 @@ def _floor_origin(ob):
     return max(zs) - z0
 
 
+def _decimated(src, name, ratio, coll):
+    ob = src.copy()
+    ob.data = src.data.copy()
+    ob.name = name
+    bpy.context.scene.collection.objects.link(ob)      # must be in the view layer to apply the modifier
+    if ratio < 0.999:
+        d = ob.modifiers.new('dec', 'DECIMATE')
+        d.ratio = ratio
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.select_all(action='DESELECT')
+        ob.select_set(True)
+        bpy.ops.object.modifier_apply(modifier='dec')
+    return ob
+
+
+def _orient_wall_lantern(ob):
+    """Poly Haven street_lamp_02: wall plate at y = 0 (max Y), the arm and lantern towards -Y. Rotate +90 deg about Z
+    so the lantern points to +X (the props' yaw points from the wall into the street), plate at x = 0, bottom at z = 0."""
+    import math, mathutils
+    ob.data.transform(mathutils.Matrix.Rotation(math.pi / 2, 4, 'Z'))
+    vs = ob.data.vertices
+    xs = [v.co.x for v in vs]; ys = [v.co.y for v in vs]; zs = [v.co.z for v in vs]
+    ob.data.transform(mathutils.Matrix.Translation((-min(xs), -(min(ys) + max(ys)) / 2, -min(zs))))
+
+
 def build_props(coll):
-    """cast-iron lamp post (Poly Haven street_lamp_01, decimated; the lantern head is a GN kit) + manhole cover"""
-    post = _import_model('street_lamp_01', coll, ratio=0.2)
-    hp = _floor_origin(post)
-    post.name = 'Prop_LampPost'
-    post['height'] = hp
+    """imported CC0 models (Poly Haven) with their LOD meshes: cast-iron lamp post, wall lantern, manhole cover"""
+    models = {}
+    post = _import_model('street_lamp_01', coll)
+    _floor_origin(post)
+    models[5] = [_decimated(post, f'Prop_LampPost_L{i}', r, coll) for i, r in enumerate((0.3, 0.06, 0.02))]
+    wl = _import_model('street_lamp_02', coll)
+    _orient_wall_lantern(wl)
+    models[6] = [_decimated(wl, f'Prop_WallLantern_L{i}', r, coll) for i, r in enumerate((0.5, 0.1, 0.03))]
+    for o in (post, wl):
+        bpy.data.objects.remove(o)
     man = _import_model('water_manhole_cover', coll, ratio=0.35)
     _floor_origin(man)
     man.name = 'Prop_Manhole'
-    _move(post, coll); _move(man, coll)
-    return post, man
+    for o in models[5] + models[6] + [man]:
+        _move(o, coll)
+    return models, man
 
 
 def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print):
-    import site_kits
-    K = site_kits.build_all(M)
-    lamp, manhole = build_props(c_in)
-    tree = site_tree.build(M, K, uv_tree, MATS, lamp_h=lamp['height'])
+    import props_kits, props_tree, lod
+    K = props_kits.build_all(M, uv_tree)
+    models, manhole = build_props(c_in)
+    tree = site_tree.build(M, uv_tree, MATS)
 
     # terrain grid
     T = site['terrain']
@@ -119,10 +150,6 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print):
     curbs = _polylines('SB_Curbs', site['curb_lines'], {}, c_in)
     axes = _polylines('SB_Axes', site['axes'], {}, c_in)
     walls = _polylines('SB_Walls', site.get('walls', []), {'wid': list(range(len(site.get('walls', []))))}, c_in)
-    pts = site['points']
-    me = bpy.data.meshes.new('SB_Points'); me.from_pydata([(p['xy'][0], p['xy'][1], 0.0) for p in pts], [], [])
-    _add_attr(me, 'kind', 'POINT', [float(p['kind']) for p in pts])
-    points = _obj('SB_Points', me, c_in)
     # context buildings
     v, f, h, b = [], [], [], []
     for c in site['context']:
@@ -133,11 +160,17 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print):
     me = bpy.data.meshes.new('SB_Context'); me.from_pydata(v, [], f)
     _add_attr(me, 'height', 'FACE', h); _add_attr(me, 'base', 'FACE', b)
     context = _obj('SB_Context', me, c_in)
+    # planned street props (scripts/furniture.py)
+    P = site.get('props', [])
+    me = bpy.data.meshes.new('SB_Props'); me.from_pydata([(p['x'], p['y'], p['z']) for p in P], [], [])
+    for key in ('k', 'v', 'yaw', 's'):
+        _add_attr(me, key, 'POINT', [float(p[key]) for p in P])
+    props = _obj('SB_Props', me, c_in)
     log('site inputs: terrain', nx, 'x', ny, 'loops', len(loops), 'lines', len(L), 'crossings', len(C),
-        'context', len(site['context']))
+        'context', len(site['context']), 'props', len(P))
 
     objs = []
-    for layer, name in enumerate(('Site_Ground', 'Site_Furniture', 'Site_Context')):
+    for layer, name in ((0, 'Site_Ground'), (2, 'Site_Context')):
         me = bpy.data.meshes.new(name)
         ob = _obj(name, me, c_out)
         mod = ob.modifiers.new('Site', 'NODES')
@@ -145,9 +178,22 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print):
         ids = {s.name: s.identifier for s in tree.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
         mi = mod.properties.inputs
         for k, o in (('Terrain', terrain), ('Areas', areas), ('Lines', lines), ('Crossings', crossings),
-                     ('Curbs', curbs), ('Axes', axes), ('Points', points), ('Context', context),
-                     ('Buildings', fp_ob), ('Lamp', lamp), ('Manhole', manhole), ('Walls', walls)):
+                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls)):
             getattr(mi, ids[k]).value = o
         getattr(mi, ids['Layer']).value = layer
         objs.append(ob)
+
+    # street props: one object per category and level of detail, output = instances
+    for cat in props_kits.CATEGORIES:
+        for lv in range(3):
+            g = props_tree.build(K, models, cat, lv)
+            if g is None:
+                continue
+            ob = _obj(f'Props_{cat}_LOD{lv}', bpy.data.meshes.new(f'Props_{cat}_LOD{lv}'), c_out)
+            mod = ob.modifiers.new('Props', 'NODES')
+            mod.node_group = g
+            ids = {s.name: s.identifier for s in g.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
+            getattr(mod.properties.inputs, ids['Points']).value = props
+            lod.tag(ob, cat, lv)
+            objs.append(ob)
     return objs

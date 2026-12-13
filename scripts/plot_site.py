@@ -22,3 +22,13 @@ for l in s['curb_lines']:
 for l in s.get("walls", []):
     d.line([P(*p) for p in l], fill=(255, 0, 0), width=4)
 img.save(sys.argv[2])
+# planned props (scripts/furniture.py): coloured dots by kind, wall lanterns as triangles
+PCOL = {0: (0, 140, 0), 1: (150, 80, 20), 2: (0, 90, 40), 3: (0, 0, 0), 4: (0, 160, 200), 5: (255, 200, 0),
+        6: (255, 120, 0), 7: (0, 60, 220), 8: (160, 160, 160), 9: (220, 0, 0), 10: (120, 200, 60), 11: (60, 100, 30),
+        12: (90, 0, 160)}
+img = Image.open(sys.argv[2]); d = ImageDraw.Draw(img)
+for p in s.get('props', []):
+    x, y = P(p['x'], p['y'])
+    r = {0: 9, 11: 9, 7: 5, 3: 2}.get(p['k'], 4)
+    d.ellipse([x - r, y - r, x + r, y + r], fill=PCOL[p['k']], outline=(255, 255, 255))
+img.save(sys.argv[2])

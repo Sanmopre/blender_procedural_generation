@@ -1,0 +1,456 @@
+"""Street furniture planner (2D, shapely). Called by prep_site.py.
+
+Every prop is placed by explicit rules so streets look furnished but never cluttered:
+  * sidewalk furniture only where a free walking path stays clear (CLEAR, cf. Orden VIV/561/2010 itinerario
+    peatonal accesible: 1.8 m new / 1.5 m existing streets) between the item and the facades;
+  * minimum distance between footprints of different props (GAP) and per kind (SAME), plus pair rules
+    (tree <-> lamp crowns);
+  * per-region caps for the "accent" items (benches, containers, bike racks, signs, meters, planters);
+  * nothing inside zebra crossings, curb corners, junction mouths or building footprints;
+  * one tree species per street (chosen by sidewalk width), lamps staggered by a random phase per curb;
+  * narrow sidewalks / pedestrian streets get wall-mounted lanterns on the facades instead of posts.
+
+Output: list of {k, v, x, y, z, yaw, s} (kind, variant, position, heading, scale). yaw: the local +X axis of the
+prop (curb items: along the curb; wall lanterns: pointing from the wall out into the street).
+kinds: 0 street tree, 1 bench, 2 litter bin, 3 bollard, 4 fountain, 5 lamp post, 6 wall lantern,
+       7 waste container, 8 bike rack, 9 traffic sign, 10 planter, 11 yard tree, 12 parking meter
+"""
+import math, random
+from shapely.geometry import Point, LineString
+from shapely.ops import unary_union
+from shapely.prepared import prep
+
+R = {0: 0.68, 1: 1.0, 2: 0.3, 3: 0.1, 4: 0.45, 5: 0.22, 6: 0.0, 7: 0.85, 8: 1.7, 9: 0.1, 10: 0.7, 11: 1.4, 12: 0.22}
+SAME = {0: 6.5, 1: 28.0, 2: 32.0, 3: 1.2, 4: 40.0, 5: 16.0, 6: 11.0, 7: 0.0, 8: 60.0, 9: 10.0, 10: 7.0, 11: 8.5, 12: 45.0}
+PAIR = {(0, 5): 3.6, (0, 6): 2.5, (0, 9): 2.0, (0, 11): 5.0, (5, 6): 6.0, (1, 2): 1.2}
+GAP = 0.6
+CLEAR = 1.5
+CURB_W = 0.18
+CAP = {1: 4, 8: 2, 9: 6, 10: 6, 12: 3, 'cgroups': 3}
+LAMP_EVERY, TREE_EVERY = 22.0, 8.0
+
+
+class Planner:
+    def __init__(self, c):
+        """c: dict with side, curb, ped, green, yard, carr, BUILD, BOX, curb_lines, crossings, roads,
+        ped_lines, walls, junctions (points), osm_points, surface_z (fn), seed"""
+        self.c = c
+        self.rnd = random.Random(c.get('seed', 1))
+        self.props = []
+        self.count = {}
+        self.walk = c['side'].union(c['curb'])
+        self.walk_p = prep(self.walk.buffer(0.02))
+        self.side_p = prep(c['side'].buffer(0.02))
+        self.ped_p = prep(c['ped'].buffer(0.02))
+        self.build_p = prep(c['BUILD'])
+        self.box_p = prep(c['BOX'].buffer(-0.6))
+        self.cross = [LineString([x['a'], x['b']]) for x in c['crossings']]
+        self.cross_zone = unary_union([l.buffer(x['w'] / 2 + 0.9, cap_style='flat').union(
+            LineString(l.coords).buffer(0.6)) for l, x in zip(self.cross, c['crossings'])]) if self.cross else None
+        self.cross_zone_p = prep(self.cross_zone) if self.cross_zone is not None else None
+        self.junc = c['junctions']
+        self.park_p = prep(c['park_zone']) if c.get('park_zone') is not None and not c['park_zone'].is_empty else None
+        self.bedge = c['BUILD'].boundary
+        self.near_facade_p = prep(c['BUILD'].buffer(0.35))
+        self._sample_curbs()
+
+    # ------------------------------------------------------------------ helpers
+    def free(self, x, y, k):
+        for p in self.props:
+            d = math.hypot(p['x'] - x, p['y'] - y)
+            pk = p['k']
+            if k == pk and d < SAME[k]:
+                return False
+            if k == pk and k in (3, 7):              # bollard rows / container groups stand close together
+                if d < (1.0 if k == 3 else 1.6):
+                    return False
+                continue
+            need = R[k] + R[pk] + GAP
+            need = max(need, PAIR.get((min(k, pk), max(k, pk)), 0.0))
+            if d < need:
+                return False
+        return True
+
+    def add(self, k, x, y, yaw, v=0, s=1.0, z=None, check=True):
+        if check:
+            if not self.box_p.contains(Point(x, y)) or self.build_p.contains(Point(x, y)):
+                return False
+            if not self.free(x, y, k):
+                return False
+            cap = CAP.get(k)
+            if cap is not None and self.count.get(k, 0) >= cap:
+                return False
+        if z is None:
+            z = self.c['surface_z'](x, y)
+        self.props.append({'k': k, 'v': v, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3),
+                           'yaw': round(yaw, 4), 's': round(s, 3)})
+        self.count[k] = self.count.get(k, 0) + 1
+        return True
+
+    def in_cross(self, x, y, pad=0.0):
+        if self.cross_zone_p is None:
+            return False
+        if pad == 0:
+            return self.cross_zone_p.contains(Point(x, y))
+        return self.cross_zone.distance(Point(x, y)) < pad
+
+    def near_junction(self, x, y, d):
+        return any(math.hypot(x - jx, y - jy) < d for jx, jy in self.junc)
+
+    # ------------------------------------------------------------------ curb sampling (1 m)
+    def _sample_curbs(self):
+        """for every curb line (road on the LEFT): samples with position, tangent, right normal (sidewalk side),
+        usable sidewalk width from the road edge, whether the sidewalk ends at a facade, corner flag, parking flag"""
+        self.lines = []
+        for li, pts in enumerate(self.c['curb_lines']):
+            L = LineString(pts)
+            if L.length < 3:
+                continue
+            S = []
+            n = int(L.length)
+            for i in range(n + 1):
+                s = min(i + 0.5, L.length)
+                p = L.interpolate(s)
+                a, b = L.interpolate(max(s - 0.6, 0)), L.interpolate(min(s + 0.6, L.length))
+                tx, ty = b.x - a.x, b.y - a.y
+                ln = math.hypot(tx, ty) or 1.0
+                tx, ty = tx / ln, ty / ln
+                nx, ny = ty, -tx                                   # right of travel = sidewalk side
+                # tangent change over +-3 m -> corner
+                a2, b2 = L.interpolate(max(s - 3.0, 0)), L.interpolate(min(s + 3.0, L.length))
+                t1 = (p.x - a2.x, p.y - a2.y); t2 = (b2.x - p.x, b2.y - p.y)
+                l1, l2 = math.hypot(*t1) or 1, math.hypot(*t2) or 1
+                corner = (t1[0] * t2[0] + t1[1] * t2[1]) / (l1 * l2) < 0.93
+                # sidewalk width: march outward until we leave the walkable band (or hit a facade)
+                W, facade = 0.0, False
+                d = 0.1
+                while d < 10.0:
+                    q = Point(p.x + nx * d, p.y + ny * d)
+                    if self.build_p.contains(q):
+                        facade = True
+                        break
+                    if not self.walk_p.contains(q):
+                        break
+                    W = d
+                    d += 0.15
+                if not facade and W > 0.5:
+                    facade = self.near_facade_p.contains(Point(p.x + nx * W, p.y + ny * W))
+                park = False
+                if self.park_p is not None:
+                    park = self.park_p.contains(Point(p.x - nx * 1.1, p.y - ny * 1.1))
+                S.append(dict(s=s, x=p.x, y=p.y, tx=tx, ty=ty, nx=nx, ny=ny, W=W, facade=facade, corner=corner,
+                              park=park, yaw=math.atan2(ty, tx)))
+            self.lines.append({'L': L, 'S': S, 'i': li, 'phase': self.rnd.uniform(0, LAMP_EVERY)})
+
+    def sample_at(self, line, s):
+        S = line['S']
+        i = int(min(max(s - 0.5, 0), len(S) - 1))
+        return S[i]
+
+    def sweep(self, line, every, phase, ok, window=3):
+        """yield samples every `every` metres (searching +-window m for one that passes `ok`)"""
+        S = line['S']
+        s = phase
+        while s < line['L'].length:
+            for off in [0] + [o * sg for o in range(1, window + 1) for sg in (1, -1)]:
+                q = self.sample_at(line, s + off)
+                if ok(q):
+                    yield q
+                    break
+            s += every
+
+    def at(self, q, off):
+        """point at distance `off` from the road edge, into the sidewalk"""
+        return q['x'] + q['nx'] * off, q['y'] + q['ny'] * off
+
+    def street_ok(self, q, need):
+        x, y = self.at(q, need[0])
+        return (not q['corner']) and q['W'] >= need[1] and self.walk_p.contains(Point(x, y)) and not self.in_cross(x, y, 0.8)
+
+    # ------------------------------------------------------------------ passes
+    def osm_points(self):
+        mp = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
+        for p in self.c['osm_points']:
+            k = mp.get(p['kind'])
+            if k is None:
+                continue
+            x, y = p['xy']
+            yaw = self.nearest_yaw(x, y)
+            v = 0
+            if k == 0:
+                v = self.species_for(self.local_width(x, y)) * 2 + self.rnd.randint(0, 1)
+            self.add(k, x, y, yaw, v=v, s=self.rnd.uniform(0.9, 1.1) if k == 0 else 1.0)
+
+    def nearest_yaw(self, x, y):
+        best, by = 1e9, 0.0
+        for line in self.lines:
+            for q in line['S'][::2]:
+                d = (q['x'] - x) ** 2 + (q['y'] - y) ** 2
+                if d < best:
+                    best, by = d, q['yaw']
+        return by
+
+    def local_width(self, x, y):
+        best, w = 1e9, 3.0
+        for line in self.lines:
+            for q in line['S']:
+                d = (q['x'] - x) ** 2 + (q['y'] - y) ** 2
+                if d < best:
+                    best, w = d, q['W']
+        return w
+
+    @staticmethod
+    def species_for(W):
+        return 0 if W >= 5.2 else 1 if W >= 3.9 else 2
+
+    def crossings(self):
+        """bollards (2 each side of every zebra end) + one S-13 sign per crossing"""
+        for c, cw in zip(self.c['crossings'], self.cross):
+            half = c['w'] / 2
+            signed = False
+            for end in (c['a'], c['b']):
+                for line in self.lines:
+                    if line['L'].distance(Point(end)) > 1.2:
+                        continue
+                    s0 = line['L'].project(Point(end))
+                    for sg in (1, -1):
+                        for d in (half + 0.6, half + 2.0):
+                            q = self.sample_at(line, s0 + sg * d)
+                            if q['W'] < 1.4 or q['corner']:
+                                continue
+                            x, y = self.at(q, CURB_W + 0.28)
+                            if self.walk_p.contains(Point(x, y)):
+                                self.add(3, x, y, q['yaw'])
+                    if not signed:
+                        q = self.sample_at(line, s0 + half + 1.2)
+                        if q['W'] >= 1.9:
+                            x, y = self.at(q, CURB_W + 0.22)
+                            signed = self.add(9, x, y, q['yaw'], v=0)
+
+    def ped_entrances(self):
+        """bollards across the mouth of pedestrian / living streets"""
+        ped, road = self.c['ped'], self.c['carr'].union(self.c['curb'])
+        if ped.is_empty:
+            return
+        mouth = ped.boundary.intersection(road.buffer(0.3))
+        for g in (getattr(mouth, 'geoms', None) or [mouth]):
+            if g.geom_type != 'LineString' or not (1.8 < g.length < 14):
+                continue
+            n = max(1, int(g.length / 1.6))
+            for i in range(n + 1):
+                p = g.interpolate(0.4 + (g.length - 0.8) * i / max(n, 1))
+                a, b = g.interpolate(max(g.project(p) - 0.3, 0)), g.interpolate(min(g.project(p) + 0.3, g.length))
+                tx, ty = b.x - a.x, b.y - a.y
+                ln = math.hypot(tx, ty) or 1
+                for sg in (1, -1):
+                    x, y = p.x - ty / ln * 0.55 * sg, p.y + tx / ln * 0.55 * sg
+                    if self.ped_p.contains(Point(x, y)):
+                        self.add(3, x, y, math.atan2(ty, tx))
+                        break
+
+    def lamps(self):
+        """lamp posts every ~22 m (random phase per curb); wall lanterns where the sidewalk is too narrow"""
+        for line in self.lines:
+            s = line['phase']
+            while s < line['L'].length:
+                placed = False
+                for off in (0, 1, -1, 2, -2, 3, -3):
+                    q = self.sample_at(line, s + off)
+                    if q['corner']:
+                        continue
+                    if q['W'] >= CURB_W + 0.45 + 0.2 + CLEAR:
+                        x, y = self.at(q, CURB_W + 0.45)
+                        if not self.in_cross(x, y, 0.5) and self.add(5, x, y, q['yaw']):
+                            placed = True
+                            break
+                    elif q['facade'] and q['W'] > 0.4:
+                        x, y = self.at(q, q['W'] + 0.05)       # on the facade
+                        if self.add(6, x, y, q['yaw'] + math.pi / 2, z=self.c['surface_z'](*self.at(q, max(q['W'] - 0.3, 0.1))) + 3.6):
+                            placed = True
+                            break
+                s += LAMP_EVERY
+
+    def trees(self):
+        """street trees in alcorques, one species per curb line, only on wide sidewalks"""
+        for line in self.lines:
+            Ws = sorted(q['W'] for q in line['S'] if not q['corner'])
+            if len(Ws) < 8:
+                continue
+            Wm = Ws[len(Ws) // 2]
+            if Wm < 3.0 or self.rnd.random() < 0.25:            # some streets simply have no trees
+                continue
+            sp = self.species_for(Wm)
+            every = TREE_EVERY + (1.5 if sp == 0 else 0.0)
+            need = (CURB_W + 0.72, CURB_W + 0.72 + 0.68 + CLEAR)
+            for q in self.sweep(line, every, self.rnd.uniform(2, every), lambda q: self.street_ok(q, need)):
+                x, y = self.at(q, need[0])
+                if self.near_junction(x, y, 6.0):
+                    continue
+                self.add(0, x, y, self.rnd.uniform(0, 6.28), v=sp * 2 + self.rnd.randint(0, 1), s=self.rnd.uniform(0.88, 1.08))
+
+    def bins(self):
+        """papeleras: next to a crossing end first, then every ~45 m"""
+        need = (CURB_W + 0.4, CURB_W + 0.4 + 0.35 + CLEAR)
+        for c, cw in zip(self.c['crossings'], self.cross):
+            for line in self.lines:
+                if line['L'].distance(Point(c['a'])) > 1.2 and line['L'].distance(Point(c['b'])) > 1.2:
+                    continue
+                end = c['a'] if line['L'].distance(Point(c['a'])) <= 1.2 else c['b']
+                q = self.sample_at(line, line['L'].project(Point(end)) - c['w'] / 2 - 3.5)
+                if self.street_ok(q, need):
+                    x, y = self.at(q, need[0])
+                    self.add(2, x, y, q['yaw'])
+        for line in self.lines:
+            for q in self.sweep(line, 45.0, self.rnd.uniform(5, 40), lambda q: self.street_ok(q, need)):
+                x, y = self.at(q, need[0])
+                self.add(2, x, y, q['yaw'])
+
+    def benches(self):
+        need = (CURB_W + 0.95, CURB_W + 0.95 + 0.5 + CLEAR + 0.3)
+        for line in self.lines:
+            for q in self.sweep(line, 50.0, self.rnd.uniform(8, 40), lambda q: self.street_ok(q, need)):
+                x, y = self.at(q, need[0])
+                if not self.near_junction(x, y, 10):
+                    self.add(1, x, y, q['yaw'])                  # backrest to the road
+
+    def containers(self):
+        """waste container groups in the parking lane (Madrid style), max CAP groups"""
+        groups = 0
+        for line in self.lines:
+            if groups >= CAP['cgroups']:
+                break
+            s = self.rnd.uniform(10, 40)
+            while s < line['L'].length - 6 and groups < CAP['cgroups']:
+                qs = [self.sample_at(line, s + o) for o in range(-4, 5)]
+                if all(q['park'] and not q['corner'] for q in qs):
+                    q = qs[4]
+                    if not self.in_cross(q['x'], q['y'], 8.0) and not self.near_junction(q['x'], q['y'], 12.0):
+                        n = self.rnd.choice((3, 4, 5))
+                        kinds = [2, 4] + self.rnd.sample([0, 1, 3], n - 2)
+                        self.rnd.shuffle(kinds)
+                        ok = 0
+                        for i, v in enumerate(kinds):
+                            o = (i - (n - 1) / 2) * 1.75
+                            qq = self.sample_at(line, s + o)
+                            x, y = qq['x'] - qq['nx'] * 1.0, qq['y'] - qq['ny'] * 1.0      # into the parking lane
+                            ok += self.add(7, x, y, qq['yaw'], v=v, z=self.c['surface_z'](x, y))
+                        if ok:
+                            groups += 1
+                            s += 110
+                            continue
+                s += 6
+
+    def meters(self):
+        need = (CURB_W + 0.4, CURB_W + 0.4 + 0.3 + CLEAR)
+        for line in self.lines:
+            for q in self.sweep(line, 70.0, self.rnd.uniform(10, 50), lambda q: q['park'] and self.street_ok(q, need)):
+                x, y = self.at(q, need[0])
+                self.add(12, x, y, q['yaw'])
+
+    def bike_racks(self):
+        need = (CURB_W + 0.75, CURB_W + 0.75 + 0.45 + CLEAR + 0.2)
+        for line in self.lines:
+            for q in self.sweep(line, 30.0, 6.0, lambda q: self.street_ok(q, need)):
+                x, y = self.at(q, need[0])
+                if any(cw.distance(Point(x, y)) < 25 for cw in self.cross) and self.add(8, x, y, q['yaw']):
+                    break
+
+    def no_parking(self):
+        need = (CURB_W + 0.22, CURB_W + 0.22 + 0.1 + CLEAR)
+        for line in self.lines:
+            if line['L'].length < 40 or any(q['park'] for q in line['S']):
+                continue
+            for q in self.sweep(line, 60.0, line['L'].length * 0.45, lambda q: self.street_ok(q, need), window=6):
+                x, y = self.at(q, need[0])
+                self.add(9, x, y, q['yaw'], v=1)
+
+    def ped_streets(self):
+        """pedestrian / living streets: wall lanterns alternating on both facades, planters where wide"""
+        for li, L in enumerate(self.c['ped_lines']):
+            L = L.intersection(self.c['BOX'].buffer(-1))
+            for g in (getattr(L, 'geoms', None) or [L]):
+                if g.geom_type != 'LineString' or g.length < 6:
+                    continue
+                side = 1
+                s = self.rnd.uniform(3, 9)
+                while s < g.length:
+                    p = g.interpolate(s)
+                    a, b = g.interpolate(max(s - 0.5, 0)), g.interpolate(min(s + 0.5, g.length))
+                    tx, ty = b.x - a.x, b.y - a.y
+                    ln = math.hypot(tx, ty) or 1
+                    tx, ty = tx / ln, ty / ln
+                    hits = []
+                    for sg in (1, -1):
+                        nx, ny = -ty * sg, tx * sg
+                        ray = LineString([(p.x, p.y), (p.x + nx * 9, p.y + ny * 9)])
+                        h = ray.intersection(self.bedge)
+                        d = p.distance(h) if not h.is_empty else None
+                        hits.append((d, nx, ny))
+                    d, nx, ny = hits[0 if side > 0 else 1]
+                    if d is not None and self.ped_p.contains(Point(p.x + nx * (d - 0.5), p.y + ny * (d - 0.5))):
+                        x, y = p.x + nx * (d - 0.03), p.y + ny * (d - 0.03)
+                        z = self.c['surface_z'](p.x + nx * (d - 0.4), p.y + ny * (d - 0.4)) + 3.6
+                        self.add(6, x, y, math.atan2(-ny, -nx), z=z)
+                    width = sum(h[0] for h in hits if h[0] is not None)
+                    if all(h[0] is not None for h in hits) and width >= 7.5 and self.rnd.random() < 0.5:
+                        d2, nx2, ny2 = hits[1 if side > 0 else 0]
+                        x, y = p.x + nx2 * (d2 - 0.75), p.y + ny2 * (d2 - 0.75)
+                        if self.ped_p.contains(Point(x, y)):
+                            if width >= 9.0 and self.rnd.random() < 0.5:
+                                bx, by = p.x + nx2 * (d2 - 0.9), p.y + ny2 * (d2 - 0.9)
+                                # backrest to the wall: local +Y (backrest side) points to the wall
+                                self.add(1, bx, by, math.atan2(ny2, nx2) - math.pi / 2)
+                            else:
+                                self.add(10, x, y, math.atan2(ty, tx))
+                    side = -side
+                    s += 14.0
+
+    def _scatter(self, area, step, keep, k, spacing_build, spacing_wall, scale, species=(0, 1, 1, 2, 2)):
+        if area.is_empty:
+            return
+        ap = prep(area)
+        near_b = prep(self.c['BUILD'].buffer(spacing_build))
+        walls = unary_union([LineString(w) for w in self.c['walls']]) if self.c['walls'] else None
+        near_w = prep(walls.buffer(spacing_wall)) if walls is not None else None
+        minx, miny, maxx, maxy = area.bounds
+        cand = []
+        y = miny
+        while y < maxy:
+            x = minx
+            while x < maxx:
+                cand.append((x + self.rnd.uniform(-0.45, 0.45) * step, y + self.rnd.uniform(-0.45, 0.45) * step))
+                x += step
+            y += step
+        self.rnd.shuffle(cand)
+        for x, y in cand:
+            P = Point(x, y)
+            if not ap.contains(P) or near_b.contains(P) or (near_w is not None and near_w.contains(P)):
+                continue
+            if self.rnd.random() > keep:
+                continue
+            sp = self.rnd.choice(species)
+            self.add(k, x, y, self.rnd.uniform(0, 6.28), v=sp * 2 + self.rnd.randint(0, 1), s=self.rnd.uniform(*scale))
+
+    def yard_trees(self):
+        """a few trees in private yards (patios de manzana), away from facades and walls"""
+        self._scatter(self.c['yard'], 4.0, 0.28, 11, 3.2, 2.0, (0.6, 0.95))
+
+    def park_trees(self):
+        self._scatter(self.c['green'].intersection(self.c['BOX']), 4.0, 0.55, 11, 3.0, 1.5, (0.85, 1.1), species=(0, 0, 1))
+
+    def run(self):
+        self.osm_points()
+        self.crossings()
+        self.ped_entrances()
+        self.lamps()
+        self.ped_streets()
+        self.trees()
+        self.containers()
+        self.bins()
+        self.benches()
+        self.meters()
+        self.bike_racks()
+        self.no_parking()
+        self.park_trees()
+        self.yard_trees()
+        return self.props

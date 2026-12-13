@@ -65,13 +65,15 @@ Edges mostly exposed are flagged as **eaves** for the pitched roof generator.
 * ≥ 1992: plaster or brick, white aluminium, more flat roofs (azoteas).
 * retail/office use (or random for ≥3 floors) → ground floor shops with metal roller shutters.
 
-## Assets (all CC0, Poly Haven)
-Textures (2k): beige_wall_001, painted_plaster_wall, plastered_wall_02, large_red_bricks,
-brick_wall_02, clay_roof_tiles, clay_roof_tiles_02, granite_wall, large_sandstone_blocks,
-granite_tile, painted_metal_shutter, brown_planks_03, concrete_floor_02, patterned_paving.
-Models (1k glTF): planter_box_01, planter_box_02, potted_plant_04, planter_pot_clay, shrub_sorrel_01.
-Downloaded with `scripts/fetch_textures.py` / `scripts/fetch_models.py` (needs a User-Agent
-header, Poly Haven API returns 403 otherwise).
+## Assets (all CC0, Poly Haven) and credits
+`assets/manifest.json` is the single list of third-party assets (textures, models, model texture
+maps), each with what it is used for. `scripts/assets.py` downloads what is missing (generic
+User-Agent, the Poly Haven API returns 403 without one), asks the Poly Haven API for the authors
+and writes `assets/credits.json` and **`CREDITS.md`**: name, source URL, authors, licence and use
+of every asset, plus the derived assets (foliage atlases, signs) and the data sources
+(Catastro, OpenStreetMap ODbL, MDT05 CNIG CC BY 4.0). The CC0 legal text is in
+`LICENSES/CC0-1.0.txt`. The GLB carries the same credit in `asset.copyright`, and the scene
+extras list every asset (`third_party_assets`).
 
 ## Log
 * Extracted region, downloaded textures/models, wrote prep step.
@@ -247,10 +249,10 @@ More roadblocks:
 * **Context massing** (layer 2): neighbouring catastro buildings as plain light extrusions (floors ×
   3 m) on their own terrain base, so the streets are framed (the full generator only runs on
   the selected buildings).
-* Furniture kits (site_kits.py, GN groups): bollard, bench, papelera, fountain, tree (trunk, forks,
-  displaced icosphere canopy, square tree pit with curb), lantern head.
-* Output objects: `Site_Ground` (surfaces, markings, drains, manholes, walls), `Site_Furniture`,
-  `Site_Context`; same node group with a `Layer` input.
+* (Superseded in revision 4: the furniture layer and site_kits.py were replaced by the planned,
+  instanced props of props_kits.py / props_tree.py.)
+* Output objects: `Site_Ground` (surfaces, markings, drains, manholes, walls) and `Site_Context`;
+  same node group with a `Layer` input.
 * New CC0 textures: asphalt_02 (road), worn_asphalt (patches), asphalt_04 (gutter), granite_tile
   (curb), concrete_tiles (sidewalk), square_cobblestone (setts), leafy_grass, park_dirt.
 
@@ -270,24 +272,119 @@ More roadblocks:
 * The excluded input collection is not in the view layer, so imported models must be joined
   before moving them there.
 
+## Revision 4: realistic trees, street furniture plan, LODs, first optimisation
+
+### Trees (blender/props_kits.py `kit_tree`, scripts/make_textures.py)
+* Poly Haven tree models are 2–4 M triangles, so the trees stay procedural, but now with **real leaf
+  textures**: `make_textures.py` cuts the leaf sprites out of the Poly Haven `jacaranda_tree`,
+  `island_tree_02` leaf textures (alpha connected components, PCA-oriented), builds a 2×2 atlas
+  per species of *twig clusters* (twig + leaves, colour-jittered) and bleeds the colours into
+  the transparent pixels (no dark fringes with mipmaps). The plane-tree leaf (palmate, 5 lobes)
+  is cut from a leaf texture with a polar silhouette.
+* Three Madrid street species: **plátano de sombra** (Plane, wide sidewalks, ≥ 5.2 m),
+  **acacia del Japón** (Sophora, ≥ 3.9 m), **aligustre** (Privet, narrow streets / yards). Each has
+  its own bark texture (bark_platanus, tree_bark_03, chinese_hackberry_bark).
+* Skeleton in GN: noisy tapered trunk with a flared base; scaffold branches sampled along the
+  trunk (Sample Curve) with golden-angle azimuths, elevation/length by height, droop and noise
+  bends, aligned with Align Rotation to Vector; secondary branches from Curve to Points; tubes
+  with a Curve Arc profile, radius-driven, UV-mapped along the branch.
+* Foliage: alpha-tested cards (glTF MASK) on the branch tips plus a crown envelope (points on a
+  noisy ellipsoid shell, 62–100 % depth). **Normals of the cards point out of the crown
+  ellipsoid** (Set Mesh Normal, free) → the crown shades like a volume, no flat-card look.
+* 2 variants per species and 3 LODs (≈4.5 k / 1.6 k / 0.65 k tris): LOD1 has fewer bigger
+  cards and no secondary branches, LOD2 is the trunk + a few big crown cards.
+
+### Street furniture plan (scripts/furniture.py, run by prep_site.py)
+Placement is done in Python (2D shapely, exact clearances), the geometry in GN. The curbs are
+sampled every metre (sidewalk width, facade behind, corner, parking lane), then passes place:
+* zebra crossings: a pair of bollards each side of every crossing end + an S-13 sign;
+  bollards across pedestrian street mouths;
+* lamp posts every ~22 m 0.45 m from the curb where the sidewalk leaves 1.5 m free, otherwise
+  **wall lanterns** on the facade at 3.6 m (narrow old-town streets); wall lanterns alternating
+  sides in pedestrian streets;
+* street trees with tree pits every ~8 m on wide sidewalks (species by width; 25 % of streets
+  stay without trees), park trees, a few yard trees (Poisson, kept away from walls);
+* container groups (glass igloo, paper igloo, rear loaders: rest / packaging / organic) in the
+  parking lane, bins, benches, bike racks, parking meters, no-parking signs, planters + benches
+  in wide pedestrian streets, OSM benches/bins/fountains/bollards.
+* **Not overcrowded**: every kind has a footprint radius, a same-kind spacing (bins 32 m,
+  benches 28 m, …), pair spacings (tree↔lamp 3.6 m …), a 1.5 m free walking strip, caps per
+  region, nothing on crossings / corners / doors. Result: ~100 props for the main block,
+  ~80 for the old town.
+* Output: `props` in data/site_input_*.json = kind, variant, x, y, z (on the surface), yaw, scale.
+  `scripts/plot_site.py` draws them for checking.
+
+### Street lamps
+The old lamp was a decimated post with a procedural head. Now the **full Poly Haven
+`street_lamp_01`** (Victorian cast-iron lantern post, 30 k tris) is used, with decimated LODs
+(30 % / 6 % / 2 %), and **`street_lamp_02`** (wall-bracket lantern) for the facade lanterns,
+re-oriented so its arm points away from the wall.
+
+### Props in GN (blender/props_tree.py)
+One node group per category and LOD (`SB_Props_<Cat>_L<n>`) instances the kit of each prop
+(kind/variant selection) on the `SB_Props` points, **without realizing**: the glTF exporter
+(`export_gn_mesh`) then writes each kit once and one node per prop, and Godot shares the mesh.
+Non-foliage kits get smooth shading with sharp edges > 35°.
+
+### Level of detail
+* Distances in `blender/lod.py` (metres): Buildings 0–70 / 70–260 / 260–4000, Trees 0–45 /
+  45–170 / 170–900, Lamps 0–35 / 35–140 / 140–450, Medium props 0–35 / 35–110 / 110–300,
+  Small props 0–25 / 25–70 (then culled).
+* Buildings: empty `B_<ref>` (catastro extras) with `B_<ref>_LOD0/1/2` children, same GN tree
+  with an `LOD` input (Switch is lazy, only the requested level is evaluated):
+  * LOD1: no plants, ACs, pipes/cables, gas risers, lanterns, antennas; facade kits rebuilt with
+    sparser railing bars and no forged rings (`kits.build_facade(M, lod=1)`), ≈ 45 % of LOD0;
+  * LOD2: massing without booleans + plinth, bands, cornices, parapets, pitched roofs and flat
+    window/door decal quads, ≈ 1.5 % of LOD0.
+* Props: `Props_<Trees|Lamps|Medium|Small>_LOD<n>`.
+* Every LOD object has glTF extras `lod_group`, `lod`, `lod_range`.
+  **`godot/procedural_buildings_import.gd`** (EditorScenePostImport) sets
+  `visibility_range_begin/end` (+ dithered fade margins) from them and turns shadows off on far
+  levels.
+
+### Optimisation (first pass)
+* Props instanced (above). Textures: 2k colour only for large surfaces (walls, roofs, ground),
+  1k for everything else and all normal/roughness maps (`textures/1k/`, made by make_textures).
+* GLB textures as **WebP** (`EXT_texture_webp`, supported by Godot 4): 94 images, 28 MB.
+* Main block GLB: **118 MB with three building LODs and all props**, was ~300 MB with one LOD
+  and no props. LOD0 view 1.59 M tris, LOD1 0.67 M, LOD2 0.21 M.
+  Remaining size is LOD0 building geometry (flat-shaded vertices: positions + normals + UVs).
+* Godot supports neither Draco nor meshopt compression in glTF, so they are not used.
+* prep_site.py: a shapely `buffer` of the whole sidewalk inside a loop took 154 s on the main
+  block; hoisted → whole prep 3 s.
+
+### Roadblocks (revision 4)
+* **Blender 5.x Curve to Mesh no longer scales the profile by the curve radius** (the trees were
+  giant boxes); the `Scale` input must be fed the Radius field.
+* Palmate leaves composited on black gave dark patches → composite over the mean leaf colour.
+* Same-kind spacing rejected container groups and bollard pairs → explicit pair exemptions.
+* The wall-lantern orientation could not be guessed from the bbox (the lantern is taller than the
+  wall plate) → fixed orientation for that model.
+* No openly licensed Madrid "farola fernandina" model downloadable without login → Poly Haven
+  Victorian post (similar silhouette).
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)
 .\run.ps1 -OffsetX 90 -OffsetY -80 -Radius 40 -Name barajas_oldtown
 .\run.ps1 -NoRender                                         # skip the Cycles previews
 ```
-Steps inside: `scripts/extract_catastro.py` (only if `data/barajas_center.json` is missing;
+Steps inside: `scripts/assets.py` (downloads missing CC0 assets, writes CREDITS.md) →
+`scripts/make_textures.py` (foliage atlases, signs, 1k copies) → `scripts/extract_catastro.py` (only if `data/barajas_center.json` is missing;
 takes ~1–2 min streaming the 2.6 GB Madrid zip) → `scripts/extract_osm.py` (only if
 `data/osm_barajas.json` is missing, ~1 min) → `scripts/prep.py --osm` → `scripts/prep_site.py`
-(DEM + streets, ~10 s) → Blender `blender/build.py` (≈20 s build, ≈20 s export, ≈1.5 min previews).
+(DEM + streets + furniture plan, ~3 s) → Blender `blender/build.py` (≈30 s build, ≈50 s export,
+≈3 min previews incl. prop close-ups). `blender/verify_glb.py <glb> <input> <out> [lod]` renders the
+exported GLB at one level of detail.
 `-NoSite` builds the buildings alone on a flat ground plane (old behaviour).
 First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt`.
 
 ## Outputs (out/)
-* `barajas_buildings.glb` – main deliverable: 13 buildings (one mesh each, `B_<catastro ref>`)
-  + `Site_Ground` (terrain, roads, sidewalks, markings, walls) + `Site_Furniture` + `Site_Context`;
-  ~0.93 M faces, ~300 MB (2k textures embedded, no optimisation).
-* `barajas_oldtown.glb` – second test region (9 buildings), ~0.65 M faces.
+* `barajas_buildings.glb` – main deliverable: 13 buildings (`B_<catastro ref>` with
+  `_LOD0/1/2` meshes) + `Site_Ground` (terrain, roads, sidewalks, markings, walls) + instanced
+  `Props_<Cat>_LOD<n>` + `Site_Context`; 118 MB, LOD0 view 1.59 M tris.
+* `barajas_oldtown.glb` – second test region (9 buildings), 87 MB, LOD0 view 1.13 M tris.
+* `*_prop_<kind>.png` – close-ups of the street props.
 * `*_road_N.png` – previews standing on the road axes.
 * `*.blend` – scene with the node groups (`SB_Generate`, `SB_PlanarUV`, all `K_*` kits);
   open it and tweak node values, every building updates live.
@@ -302,6 +399,9 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 * Materials are plain metallic-roughness PBR (base colour × factor, roughness texture,
   OpenGL normal maps) – they import as StandardMaterial3D without changes.
 * Glass is opaque, dark and reflective (no transmission) – cheap and reads well.
+* Set `godot/procedural_buildings_import.gd` as the GLB's *Import Script* to get the LOD
+  visibility ranges (also disable Godot's automatic mesh LOD generation for these files if you
+  prefer only the explicit levels). Foliage uses alpha scissor (MASK), double-sided.
 * Lamp glass has a weak emission so lanterns read at night.
 * Heights: local z = orthometric height − z0 (`origin_utm_epsg25830[2]`), from the same DEM
   as the tileset, so the block drops onto the Godot terrain at y_world = z0 + local_y.
@@ -317,17 +417,16 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
   walls are not generated, so party walls show as medianeras) – correct for a full city run.
 * Floor heights are generic (3.3 / 3.9 m ground floor, 2.95 m upper floors); catastro has
   no heights.
-* GLB is big: 2k textures + realized geometry (plants are realized per instance).
+* LOD0 building meshes are large (flat-shaded, booleans); props and trees are instanced.
 
 ## Ideas / next steps
-* **Trees**: bake leaf cards from the Poly Haven jacaranda (render the leaves to an alpha atlas)
-  and use them on the procedural trees; street trees in wide sidewalks (alcorques every 8 m).
 * Lowered curbs (vados) at crossings, give-way/stop lines and lane arrows at junctions, SER
   parking bay colours, parked cars, traffic signs from OSM `traffic_sign`.
 * Steeper sites: step the ground floor per facade run instead of one base per building.
-* **Godot optimisation** when needed: export plants/kits as GN instances
-  (`export_gn_mesh`) → MultiMesh, 1k textures / KTX2, merge per tile, LODs (drop
-  balusters/rings/blinds beyond ~150 m), atlas the flat-colour materials.
+* **More optimisation**: facade plants as instances too, merge flat-colour materials into an
+  atlas, KTX2/Basis textures once Godot supports them in glTF, MultiMesh conversion of the
+  prop instances in the import script, per-tile merging of LOD2 buildings, impostors for trees
+  beyond 400 m.
 * Use `cat_dwellings` / `cat_units` to estimate bay widths and number of doors.
 * Read OSM `building:levels`, `roof:shape`, shop tags (OSM shop names → sign text).
 * Miradores (glazed bay windows), corner chamfers (chaflanes) in Ensanche-style blocks,

@@ -1,4 +1,5 @@
-# Full pipeline: catastro + OSM + DEM -> region json -> GN buildings + terrain/streets -> GLB (+ preview renders)
+# Full pipeline: assets -> catastro + OSM + DEM -> region json (+ street furniture plan) -> GN buildings (3 LODs),
+# terrain/streets, instanced props -> GLB with WebP textures (+ preview renders)
 # Usage:  .\run.ps1                       (Barajas test block)
 #         .\run.ps1 -OffsetX 90 -OffsetY -80 -Name barajas_oldtown -Radius 40
 # The OSM / site steps use the project venv:  python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
@@ -18,6 +19,11 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force data, out | Out-Null
 $Py = ".venv\Scripts\python.exe"
+
+# third-party CC0 assets (Poly Haven) listed in assets/manifest.json -> textures/, models/, CREDITS.md
+& $Py -I scripts\assets.py
+# derived textures: foliage atlases, traffic signs, 1k texture copies (skips what exists; -Force to redo)
+& $Py -I scripts\make_textures.py
 
 if (-not (Test-Path data\barajas_center.json)) {
     python scripts\extract_catastro.py "$Ws\raw\catastro\28900.zip" $CenterX $CenterY $ExtractHalf data\barajas_center.json

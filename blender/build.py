@@ -1,20 +1,24 @@
 """Run inside Blender 5.3:
-  blender -b --factory-startup --python blender/build.py -- data/input.json out/barajas_buildings [--render] [--no-export]
+  blender -b --factory-startup --python blender/build.py -- data/input.json out/barajas_buildings [--render] [--no-export] [--no-webp]
+
+Every building is an empty B_<ref> (catastro extras) with three meshes B_<ref>_LOD0/1/2; street props are
+Props_<Category>_LOD<n> objects whose GN output stays instanced (one glTF mesh per kit). LOD distances: lod.py.
 """
 import bpy, sys, os, json, math, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'site_kits', 'site_build'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'props_kits', 'props_tree', 'lod', 'site_build', 'render'):
     sys.modules.pop(m, None)
-import materials, kits, main_tree, site_build
+import materials, kits, main_tree, site_build, lod
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 INPUT = os.path.join(ROOT, argv[0] if argv else 'data/input.json')
 OUT = os.path.join(ROOT, argv[1] if len(argv) > 1 else 'out/barajas_buildings')
 RENDER = '--render' in argv
 EXPORT = '--no-export' not in argv
+WEBP = '--no-webp' not in argv
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 T0 = time.time()
 
@@ -156,31 +160,37 @@ for ng in bpy.data.node_groups:
             print('  to-node outputs:', [(o.name, [x.to_node.name for x in o.links]) for o in l.to_node.outputs])
             print('INVALID LINK', ng.name, l.from_node.bl_idname, l.from_socket.name, '->', l.to_node.bl_idname, l.to_socket.name, l.from_node.name, l.to_node.name)
 
-# ------------------------------------------------------------------ one object per building
-objs = []
+# ------------------------------------------------------------------ one empty + 3 LOD meshes per building
+objs, parents = [], {}
 for bid, st in sorted(B.items()):
-    me = bpy.data.meshes.new(f'B_{st["ref"]}')
-    ob = bpy.data.objects.new(f'B_{st["ref"]}', me)
-    c_out.objects.link(ob)
-    mod = ob.modifiers.new('SpanishBuilding', 'NODES')
-    mod.node_group = tree
-    ids = {s.name: s.identifier for s in tree.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
-    mi = mod.properties.inputs          # Blender 5.x: inputs are RNA props named by socket identifier
-    getattr(mi, ids['Footprints']).value = fp_ob
-    getattr(mi, ids['Segments']).value = sg_ob
-    getattr(mi, ids['Building ID']).value = bid
-    getattr(mi, ids['Plants']).value = c_pl
+    par = bpy.data.objects.new(f'B_{st["ref"]}', None)
+    c_out.objects.link(par)
     for k in ('ref', 'year', 'use'):
-        ob[f'catastro_{k}'] = st[k]
-    objs.append(ob)
+        par[f'catastro_{k}'] = st[k]
+    parents[bid] = par
+    for lv in range(3):
+        me = bpy.data.meshes.new(f'B_{st["ref"]}_LOD{lv}')
+        ob = bpy.data.objects.new(f'B_{st["ref"]}_LOD{lv}', me)
+        c_out.objects.link(ob)
+        ob.parent = par
+        mod = ob.modifiers.new('SpanishBuilding', 'NODES')
+        mod.node_group = tree
+        ids = {s.name: s.identifier for s in tree.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
+        mi = mod.properties.inputs          # Blender 5.x: inputs are RNA props named by socket identifier
+        getattr(mi, ids['Footprints']).value = fp_ob
+        getattr(mi, ids['Segments']).value = sg_ob
+        getattr(mi, ids['Building ID']).value = bid
+        getattr(mi, ids['Plants']).value = c_pl
+        getattr(mi, ids['LOD']).value = lv
+        lod.tag(ob, 'Buildings', lv)
+        objs.append(ob)
 
 # terrain, streets, furniture (or a flat ground plane without site data)
 origin = list(data['center_utm'])
 if site:
     origin = origin + [site['z0']]
-    for ob in objs:
-        bid = next(k for k, v in B.items() if f'B_{v["ref"]}' == ob.name)
-        ob.location.z = site['bases'].get(str(bid), 0.0)
+    for bid, par in parents.items():
+        par.location.z = site['bases'].get(str(bid), 0.0)
     site_objs = site_build.build(scene, site, M, uv_tree, list(MATS.values()), c_in, c_out, fp_ob, log)
 else:
     gx = [v[0] for v in verts]; gy = [v[1] for v in verts]
@@ -199,37 +209,66 @@ ground = None
 
 scene['catastro_center_utm'] = data['center_utm']
 scene['crs'] = data['crs']
-for ob in objs + site_objs:
+CREDIT = ('Textures and models: Poly Haven (polyhaven.com), CC0 1.0. Buildings: Direccion General del Catastro. '
+          'Streets: (c) OpenStreetMap contributors, ODbL. Terrain: MDT05 (c) IGN/CNIG, CC BY 4.0. See CREDITS.md')
+scene['credits'] = CREDIT
+try:
+    scene['third_party_assets'] = [f"{c['name']} - {c['url']} - {c['license']}" for c in
+                                   json.load(open(os.path.join(ROOT, 'assets', 'credits.json')))['assets']]
+except Exception:
+    pass
+for ob in list(parents.values()) + objs + site_objs:
     ob['origin_utm_epsg25830'] = origin
 
-# evaluate once for stats
+# evaluate once for stats (triangles; instanced props counted per instance and per unique mesh)
 dg = bpy.context.evaluated_depsgraph_get()
-tot = 0
-for ob in objs + site_objs:
-    e = ob.evaluated_get(dg)
-    m = e.to_mesh()
-    tot += len(m.polygons)
-    log(ob.name, 'faces', len(m.polygons), 'mats', len(m.materials))
-    e.to_mesh_clear()
-log('total faces', tot)
+tris = {}
+uniq = {}
+for inst in dg.object_instances:
+    src = inst.parent.original if inst.is_instance and inst.parent else inst.object.original
+    if src not in objs and src not in site_objs:
+        continue
+    o = inst.object
+    if o.type != 'MESH':
+        continue
+    m = o.data
+    n = sum(len(p.vertices) - 2 for p in m.polygons)
+    tris[src.name] = tris.get(src.name, 0) + n
+    if inst.is_instance:
+        uniq.setdefault(src.name, {})[m.name] = n
+groups = {}
+for name, n in tris.items():
+    key = 'Buildings_LOD' + name[-1] if name.startswith('B_') else name
+    groups[key] = groups.get(key, 0) + n
+for key in sorted(groups):
+    extra = f"  (unique meshes {sum(uniq[key].values())} tris)" if key in uniq else ''
+    log(f'{key:24s} tris {groups[key]:9d}{extra}')
+log('LOD0 view (buildings LOD0 + site + props LOD0) tris',
+    sum(v for k, v in groups.items() if k.endswith('LOD0') or k.startswith('Site_')))
 
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 log('saved blend')
 
 if EXPORT:
     bpy.ops.object.select_all(action='DESELECT')
-    for ob in objs + site_objs:
+    for ob in list(parents.values()) + objs + site_objs:
         ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=OUT + '.glb', export_format='GLB', use_selection=True,
-                              export_apply=True, export_extras=True, export_yup=True)
+    kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=True, export_extras=True,
+              export_yup=True, export_gn_mesh=True, export_copyright=CREDIT)
+    if WEBP:     # EXT_texture_webp (supported by Godot 4); ~5x smaller than JPEG/PNG in the GLB
+        kw.update(export_image_format='WEBP', export_image_quality=88)
+    bpy.ops.export_scene.gltf(**kw)
     log('exported', OUT + '.glb', os.path.getsize(OUT + '.glb') // 1024, 'KB')
 
 if RENDER:
     import render
+    for ob in objs + site_objs:            # previews show the closest level of detail only
+        ob.hide_render = ob.get('lod', 0) > 0
     views = {'overview': ((55, -70, 55), (0, 0, 4), 35), 'top_ne': ((60, 60, 45), (0, 0, 4), 35)}
     views.update(render.street_views(data, validate=render.make_validator(scene, data), ground=render.make_ground(scene),
                                      bases=site['bases'] if site else None))
     if site:
         views.update(render.road_views(site, render.make_ground(scene)))
+        views.update(render.prop_views(site, render.make_ground(scene)))
     render.preview(scene, objs + site_objs, OUT, views=views)
     log('rendered')

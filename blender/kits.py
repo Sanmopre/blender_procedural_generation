@@ -24,8 +24,13 @@ CUTTERS = {  # type -> (w, h, z0, recess)
 }
 
 
+LOD = 0     # level of detail used while building kits (1: sparser bars, no forged rings)
+
+
 def bars(t, axis, a0, a1, fixed, z0, z1, spacing, th, mat, skip_ends=True):
     """vertical square bars every `spacing` along X ('x') or Y ('y') between a0..a1."""
+    if LOD >= 1:
+        spacing *= 2.6
     L = a1 - a0
     n = max(1, int(round(L / spacing)))
     step = L / n
@@ -44,6 +49,8 @@ def bars(t, axis, a0, a1, fixed, z0, z1, spacing, th, mat, skip_ends=True):
 
 def rings(t, axis, a0, a1, fixed, zc, r, mat):
     """row of small iron rings (classic forja band)"""
+    if LOD >= 1:
+        return None
     L = a1 - a0
     n = max(1, int(L / (2 * r + 0.012)))
     step = L / n
@@ -428,17 +435,29 @@ def kit_shutters(name, M, mat, W=WIN_W, S=WIN_SILL, H=WIN_H):
     return t.tree
 
 
-def build_all(M):
-    K = {}
-    K['facade'] = []      # index = scheme*8 + kit (0 win,1 balcony,2 reja,3 door,4 shop,5 win+surround,6 reja+surround,7 garage)
+def build_facade(M, lod=0):
+    """facade element kits; index = scheme*8 + kit (0 win,1 balcony,2 reja,3 door,4 shop,5 win+surround,
+    6 reja+surround,7 garage). lod 1: lighter railings / grilles (for the building LOD1)"""
+    global LOD
+    LOD = lod
+    sfx = '' if lod == 0 else f'_L{lod}'
+    out = []
     for s in range(3):
         fr = M['frame'][s]
-        K['facade'] += [kit_window(f'K_Window_{s}', M, fr), kit_balcony(f'K_Balcony_{s}', M, fr),
-                        kit_reja(f'K_WindowReja_{s}', M, fr), kit_door(f'K_Door_{s}', M, fr),
-                        kit_shop(f'K_Shop_{s}', M, M['sign'][s]),
-                        kit_window(f'K_WindowSurround_{s}', M, fr, True),
-                        kit_reja(f'K_WindowRejaSurround_{s}', M, fr, True),
-                        kit_garage(f'K_Garage_{s}', M)]
+        out += [kit_window(f'K_Window_{s}{sfx}', M, fr), kit_balcony(f'K_Balcony_{s}{sfx}', M, fr),
+                kit_reja(f'K_WindowReja_{s}{sfx}', M, fr), kit_door(f'K_Door_{s}{sfx}', M, fr),
+                kit_shop(f'K_Shop_{s}{sfx}', M, M['sign'][s]),
+                kit_window(f'K_WindowSurround_{s}{sfx}', M, fr, True),
+                kit_reja(f'K_WindowRejaSurround_{s}{sfx}', M, fr, True),
+                kit_garage(f'K_Garage_{s}{sfx}', M)]
+    LOD = 0
+    return out
+
+
+def build_all(M):
+    K = {}
+    K['facade'] = build_facade(M, 0)
+    K['facade_l1'] = build_facade(M, 1)
     K['cutters'] = [kit_cutter(f'K_Cutter_{k}', *CUTTERS[k]) for k in range(6)]   # index = type
     K['shutters'] = [kit_shutters(f'K_Shutters_{s}', M, M['frame'][s]) for s in range(3)]
     K['blinds'] = []      # index = color*2 + (0 window / 1 balcony door)
