@@ -217,7 +217,7 @@ def build(M, K, uv_tree, MATLIST):
     aw_top = t.switch('FLOAT', is_bd, KT.WIN_SILL + KT.WIN_H + 0.08, KT.BD_H + 0.08)
     aw_pts = t.set_pos(ep, offset=t.vec(0, 0, aw_top))
     awnings = t.pick_instance(aw_pts, [U(t.group(g)[0]) for g in K['awnings']],
-                         t.floor(t.rand(0, 2.999, id=A('bid'), seed=32)), sel=aw_sel, rot=rot,
+                         t.floor(t.rand(0, len(K['awnings']) - 0.001, id=A('bid'), seed=32)), sel=aw_sel, rot=rot,
                          scale=t.vec(t.switch('FLOAT', is_bd, 1.0, KT.BD_W / KT.WIN_W + 0.1), 1, 1))
     # AC units under windows
     ac_sel = typ.eq(0) & f.ge(1) & t.rand(0, 1, id=idx, seed=41).lt(A('ac_p'))
@@ -389,8 +389,10 @@ def build(M, K, uv_tree, MATLIST):
                              sel=rr.ge(0.88) & A('edge_d').ge(2.6), rot=t.euler(0, 0, t.rand(0, 6.28, id=t.index(), seed=84)))
 
     # ------------------------------------------------------------ booleans
-    solid = t.boolean('UNION', bs=[mass, plinth, bands, shopband] + corn)
-    shell = t.boolean('DIFFERENCE', a=solid, bs=[cutters])
+    # EXACT solver: Manifold silently dropped most walls of some multi-part buildings (e.g. 1854001PB8215S in
+    # Huelva: 478 m2 of wall instead of ~6100 m2 -> a see-through building)
+    solid = t.boolean('UNION', bs=[mass, plinth, bands, shopband] + corn, solver='EXACT')
+    shell = t.boolean('DIFFERENCE', a=solid, bs=[cutters], solver='EXACT')
     # Manifold boolean scrambles material slots -> re-assign from the 'mid' face attribute
     for m in walls + [M['roof_flat'], M['concrete'], M['medianera'], M['granite'], M['stone'], M['cornice']]:
         shell = t.setmat(shell, m, sel=A('mid').eq(MID[m.name]))

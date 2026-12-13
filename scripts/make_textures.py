@@ -11,7 +11,7 @@
 
 usage: python scripts/make_textures.py [--force]
 """
-import os, sys, math, random, glob
+import os, sys, math, random, glob, shutil
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
@@ -284,7 +284,76 @@ def make_low():
     print('1k copies:', n)
 
 
+# ------------------------------------------------------------------ awning fabric (toldos)
+# one tile = 1.2 m (UV scale of the awning materials); stripes run along V (down the slope / valance)
+AWNINGS = {
+    'green':      [(0.07, 0.30, 0.15), (0.90, 0.89, 0.84)],
+    'orange':     [(0.86, 0.40, 0.07), (0.92, 0.88, 0.78)],
+    'brown':      [(0.42, 0.23, 0.11), (0.86, 0.76, 0.56)],
+    'blue':       [(0.08, 0.20, 0.45), (0.92, 0.92, 0.90)],
+    'red':        [(0.62, 0.08, 0.07), (0.93, 0.91, 0.86)],
+    'terracotta': [(0.58, 0.27, 0.15)],
+}
+
+
+def make_awnings(S=1024):
+    rng = np.random.default_rng(5)
+    y, x = np.mgrid[0:S, 0:S].astype(np.float32)
+    # plain canvas weave (warp along V, weft along U), period 4 px ~ 4.7 mm
+    warp = 0.5 + 0.5 * np.cos(2 * np.pi * x / 4.0)
+    weft = 0.5 + 0.5 * np.cos(2 * np.pi * y / 4.0)
+    checker = ((np.floor(x / 4) + np.floor(y / 4)) % 2).astype(np.float32)
+    weave = np.where(checker > 0.5, warp, weft) * 0.8 + 0.2 * (warp * weft)
+
+    def smooth_noise(scale_x, scale_y, seed):
+        r = np.random.default_rng(seed)
+        g = r.random((int(S / scale_y) + 2, int(S / scale_x) + 2)).astype(np.float32)
+        im = Image.fromarray((g * 255).astype(np.uint8)).resize((S + int(S / g.shape[1] * 2), S + int(S / g.shape[0] * 2)), Image.BICUBIC)
+        a = np.asarray(im, np.float32)[:S, :S] / 255.0
+        return a
+
+    # lengthwise streaks (rain / sun bleaching run down the fabric) and blotchy dirt
+    streak = smooth_noise(6, 200, 1) * 0.6 + smooth_noise(2, 60, 2) * 0.4
+    blotch = smooth_noise(90, 90, 3) * 0.7 + smooth_noise(25, 25, 4) * 0.3
+    fine = rng.normal(0, 1, (S, S)).astype(np.float32)
+    # 8 stripes per tile with slightly soft, woven-in edges
+    n = 8
+    u = (x + 0.5) / S * n
+    edge = np.abs((u % 1.0) - 0.5)
+    stripe = np.clip((0.5 - edge) * 40.0 + 0.5, 0, 1)  # 1 inside even stripe
+    stripe = np.where(np.floor(u) % 2 == 0, stripe, 1 - stripe)
+    stripe = np.clip(stripe + (weave - 0.5) * 0.25 * (1 - np.abs(stripe * 2 - 1)), 0, 1)
+    for name, cols in AWNINGS.items():
+        c1 = np.array(cols[0], np.float32)
+        c2 = np.array(cols[-1], np.float32)
+        base = c1[None, None] * stripe[..., None] + c2[None, None] * (1 - stripe[..., None])
+        shade = 0.86 + 0.14 * weave + 0.02 * fine
+        fade = 1.0 + (streak - 0.5) * 0.16
+        dirt = 1.0 - np.clip(blotch - 0.55, 0, 1) * 0.35
+        col = base * (shade * fade * dirt)[..., None]
+        # sun-bleached towards a dusty grey-beige
+        bleach = np.clip((streak - 0.35) * 0.35, 0, 0.18)[..., None]
+        col = col * (1 - bleach) + np.array([0.78, 0.74, 0.66], np.float32) * bleach
+        srgb = np.clip(col, 0, 1)
+        Image.fromarray((srgb * 255).astype(np.uint8)).save(os.path.join(ROOT, 'textures', f'awning2_{name}_diff.jpg'), quality=92)
+    rough = np.clip(0.78 + 0.12 * (1 - weave) + 0.06 * (streak - 0.5) + 0.03 * fine, 0, 1)
+    Image.fromarray((rough * 255).astype(np.uint8)).save(os.path.join(ROOT, 'textures', 'awning2_rough.jpg'), quality=92)
+    h = weave * 0.8 + streak * 0.6 + blotch * 0.3
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 1.2
+    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 1.2
+    nz = np.ones_like(h)
+    nrm = np.stack([-gx, gy, nz], -1)
+    nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+    Image.fromarray(((nrm * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(ROOT, 'textures', 'awning2_nor.jpg'), quality=95)
+    for name in AWNINGS:
+        for key in ('rough', 'nor'):
+            shutil.copyfile(os.path.join(ROOT, 'textures', f'awning2_{key}.jpg'),
+                            os.path.join(ROOT, 'textures', f'awning2_{name}_{key}.jpg'))
+    print('awnings:', len(AWNINGS))
+
+
 if __name__ == '__main__':
     make_foliage()
     make_signs()
+    make_awnings()
     make_low()

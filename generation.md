@@ -106,7 +106,7 @@ by the `Building ID` modifier input (−1 = everything).
 5. **Wall strips** (unit cubes instanced along runs): granite plinth (zócalo), floor bands
    (impostas), shop fascia band, 3-step cornice (flat roofs) or frieze (pitched), parapet +
    coping on flat roofs, sidewalks + curbs with disc caps for rounded corners.
-6. **Booleans (Manifold solver)**: Union(massing, plinth, bands, cornices) − cutters
+6. **Booleans (Exact solver, see Revision 7)**: Union(massing, plinth, bands, cornices) − cutters
    (one box per opening, reveal 18–26 cm). Strips/cutters are passed as *instances* so each
    is a separate boolean operand (realized overlapping boxes would be one self-intersecting
    operand).
@@ -391,11 +391,111 @@ Non-foliage kits get smooth shading with sharp edges > 35°.
   several objects sharing one node group output instances, so before the export
   `blender/export_util.py` converts them into ordinary objects sharing one mesh per kit — which also
   dedups identical kits **across buildings**: Huelva 11 669 kit pieces → 69 meshes (61 k tris).
-  Godot's import script turns them into MultiMeshInstance3D nodes (tested headless with Godot 4.7.2:
-  Barajas 2 342 kit/prop nodes → 388 MultiMeshes, ranges applied).
+  Godot's import script turns them into MultiMeshInstance3D nodes (Barajas 2 342 kit/prop nodes →
+  388 MultiMeshes, ranges applied). *Correction (revision 6): that test was a headless import, and
+  the headless dummy renderer drops MultiMesh transforms — see below.*
 * Sizes: Barajas main 118 → 58 MB; Huelva 539 → ~127 MB.
 * Blender crashed once (depsgraph rebuild) right after creating ~12 k objects for the export; the GN
   kit objects are now disabled during the export and the depsgraph is updated explicitly.
+
+## Revision 6: Godot test project (`godot/huelva_demo/`)
+A Godot 4.7.2 project to fly a free camera around the Huelva output, using the repository's import
+script. It also adds the surroundings, a sun cycle, and night lighting. See its `README.md` for setup and controls.
+
+### Surroundings (`scripts/make_backdrop.py`)
+The generated block covers only 283 × 275 m. So that the world doesn't end at its edge, a cheap far field is built from the same open data and written as one GLB plus an 8k JPEG:
+* **Terrain:**
+  * The DEM as 3 nested grids: 4 m out to 640 m, 16 m out to 1.6 km, 64 m out to 4 km.
+  * Each level's outer border follows the coarser level's edges, so there are no cracks.
+  * There's a hole where the site's own ground is, and the backdrop sits 12 cm lower.
+  * A far ring runs to 40 km; its first 600 m rim stays above water.
+  * Texture: the PNOA orthophoto, from the 1 m overview level of the workspace ortho.
+* **Water:**
+  * The DEM flattens the estuary at about 1.3 m, the same as the marsh, so it can't locate the water. OSM `natural=water` areas can: 57 polygons, 17.7 km².
+  * Those areas are rasterised onto the DEM, the terrain is carved 2.5 m under them, and the rest is raised above the water plane.
+  * The workspace's `sea.gpkg` only covers the open sea, which is outside the view.
+* **City:** every Catastro building part within 2 km, outside the site box:
+  * 26.5 k parts, extruded to floors × 3.05 m, in 59 chunks of 500 m.
+  * Roofs are triangulated with `shapely.constrained_delaunay_triangles`, which keeps courtyards.
+  * Walls carry UV = (metres along the wall, height) and COLOR = (plaster tint, per-building random) for a procedural facade shader.
+  * The shader draws windows, blinds, balconies and shopfronts. It fades to the average colour below a few pixels per bay, and lights windows at night. Roofs sample the orthophoto by world position.
+* The generated GLB's plain `Site_Context` blocks get the same shader, with world-space UVs.
+
+### Import fixes found by actually looking at it in Godot
+* **Headless imports put every MultiMesh instance at the origin.**
+  * Godot's `--headless` dummy renderer doesn't store MultiMesh data. The import ran without errors, but every merged window, tree and lamp sat at the site centre: a pile of stair huts in the plaza, and no trees.
+  * The earlier Barajas check only counted nodes.
+  * Now:
+    * Import with a real renderer (editor, or `--import` without `--headless`).
+    * The import script detects headless and keeps plain MeshInstance3D nodes there.
+    * The demo's `setup.ps1` imports with a window.
+* **Visibility ranges are measured from the centre of a node's bounds.**
+  * One MultiMesh per mesh spread over the whole site, so its centre was often more than 45 m away. The trees never showed at close range, and kits of large buildings switched off too early.
+  * MultiMeshes are now grouped by mesh and by 32 m ground cell.
+
+* **Broken / see-through buildings and swimming textures** (user report after the first version):
+  * **Godot's automatic mesh LOD (`meshes/generate_lods`, on by default) decimated the building meshes by itself.** It tore holes in walls, made rooftop boxes see-through, and the levels kept changing as the camera moved, so textures swam. It's now off for the city GLB, which has its own levels.
+  * **The 32 m cells had also been applied to facade kits.** Windows then switched from a different centre than the wall shell, whose openings they fill, so parts of a facade showed bare openings.
+    * Kits are now one MultiMesh per mesh per building, with `custom_aabb` = the shell's bounds.
+    * They switch exactly with the shell; only street props use cells.
+  * **The dithered `VISIBILITY_RANGE_FADE_SELF` cross-fade made both levels half see-through.** Levels now switch without fade; the margin is only hysteresis.
+  * **The remaining shimmer was sub-pixel aliasing.** A 1 cm camera-shift test showed no z-fighting, only aliasing of grates, railings, leaves and cobble normals, plus SSAO/SSIL/SSR noise crawling with the camera. FSR2 at native resolution (scale 1.0) is now the temporal anti-aliasing on High/Ultra.
+  * Cost: without the automatic decimation the densest street view draws 9–14 M primitives, at 38–61 fps on an RTX 2080 Ti.
+* The on-screen UI was removed: the demo is a plain visual application, with keys only.
+
+### Look
+* **Sky:** a custom shader with gradient, Mie glow, sun disk, two cloud layers, stars and moon, driven by uniforms. The moon light at night doesn't turn the sky blue.
+* **Sun:**
+  * The real solar position for 37.26 N, mid June, with CEST clock time.
+  * Light energy and colour follow its elevation.
+  * Exposure, fog colour and volumetric fog albedo follow dusk.
+* **Rendering:**
+  * 4-split PSSM, 8k shadow map, soft PCSS.
+  * SSAO, SSIL, SSR, volumetric fog (light), exponential height fog, glow, ACES.
+  * F2 quality presets; Ultra adds SDFGI.
+* **Night:**
+  * An OmniLight3D at every street lamp, with distance fade.
+  * The `Lamp_Glass` and `street_lamp_02_glass` materials glow.
+  * About 40% of the backdrop windows are lit.
+* **Screenshot tour:** `-- --tour=<dir>` checks each change and logs fps, draw calls and primitives per stop.
+* **Measured** on an RTX 2080 Ti at 1600×900, High quality, after the fixes above:
+  * 38–61 fps (vsync);
+  * up to ~7 k draw calls including shadow passes.
+
+## Revision 7: see-through building, flicker, awnings, Ultra quality
+
+### Problems found and fixed
+* **A whole building was see-through** (Huelva `1854001PB8215S`, 17 parts):
+  * the Manifold boolean silently dropped most of its walls at LOD0/LOD1 (478 m² of wall instead of
+    6,117 m²). LOD2 has no booleans, so the building also "went transparent" as the camera crossed
+    the 260 m LOD switch;
+  * the building shell's Union / Difference now uses the **Exact** solver. The build time barely changed
+    (geometry ready at 324 s). The site tree's terrain INTERSECTs keep Manifold;
+  * checked: after the rebuild, every building's LOD0/LOD1 wall area is within normal range of its
+    LOD2 massing. The remaining "inward" wall faces are the inner faces of the parapets.
+* **Balcony / sill flicker (z-fighting)**: kit faces were coplanar with the cut shell:
+  * the window sill top was at the cutter's reveal floor; it is now 1.2 cm higher;
+  * the balcony slab top was at the door reveal floor; it is now 1.6 cm higher;
+  * the moulding underside was at the floor band's underside (−0.17 m); the moulding now runs
+    −0.19 to −0.12 m and the brackets sink 3 cm into the wall.
+* **Awnings (toldos)**:
+  * new kit with a canvas subdivided along the slope with a 4 cm sag, a scalloped valance with
+    7 tabs, an aluminium front bar, roller box, arms and wall brackets;
+  * 6 woven-canvas materials (green, orange, brown, blue, red, plain terracotta) with diffuse,
+    roughness and normal maps (`scripts/make_textures.py`, `make_awnings`): 4.7 mm plain weave,
+    sun-bleached streaks, dirt.
+
+### Godot demo
+* **Ultra is the default**:
+  * 16k 32-bit sun shadow map, ultra soft shadows, tighter cascade splits, 1,100 m shadow distance;
+  * SSAO / SSIL at ultra and full resolution, SSR high roughness quality;
+  * 128³ volumetric fog, SDFGI, 16× anisotropic filtering, shadow-casting street lamps at night.
+* **New capture modes**:
+  * `-- --fly=<dir>` moves the camera at a constant velocity along 3 paths that cross the LOD
+    thresholds and saves every 3rd frame. A frame-to-frame transient detector run on the result
+    found no LOD flashes;
+  * `-- --shot=x,y,z,tx,ty,tz,hour,file.png` takes single views (repeatable).
+* **Measured** (RTX 2080 Ti, 1600×900, Ultra): 35–45 fps while flying over the old town.
 
 ## How to run
 ```powershell
@@ -435,8 +535,10 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
   OpenGL normal maps) – they import as StandardMaterial3D without changes.
 * Glass is opaque, dark and reflective (no transmission) – cheap and reads well.
 * Set `godot/procedural_buildings_import.gd` as the GLB's *Import Script* to get the LOD
-  visibility ranges (also disable Godot's automatic mesh LOD generation for these files if you
-  prefer only the explicit levels). Foliage uses alpha scissor (MASK), double-sided.
+  visibility ranges, and **disable Godot's automatic mesh LOD generation** (Import dock → Meshes →
+  Generate LODs). Left on, it decimates the building meshes into holes and swimming textures. Foliage uses alpha scissor (MASK), double-sided.
+  Import with a real renderer, not `--headless` (see revision 6). `godot/huelva_demo/` is a
+  ready-made test project.
 * Lamp glass has a weak emission so lanterns read at night.
 * Heights: local z = orthometric height − z0 (`origin_utm_epsg25830[2]`), from the same DEM
   as the tileset, so the block drops onto the Godot terrain at y_world = z0 + local_y.

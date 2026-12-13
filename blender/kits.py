@@ -97,7 +97,7 @@ def kit_window(name, M, frame, surround=False):
     W, H, S = WIN_W, WIN_H, WIN_SILL
     parts = [casement(t, W, S, H, frame, M['glass'])]
     # stone sill (vierteaguas) projecting out of the wall
-    parts.append(t.box(-W / 2 - 0.09, W / 2 + 0.09, -R, 0.06, S - 0.06, S, M['stone']))
+    parts.append(t.box(-W / 2 - 0.09, W / 2 + 0.09, -R, 0.06, S - 0.06, S + 0.012, M['stone']))
     if surround:
         parts.append(frame_rect(t, -W / 2 - 0.14, W / 2 + 0.14, S, S + H + 0.14, -0.02, 0.03, 0.14, M['cornice']))
     t.out(Geometry=t.join(*parts))
@@ -111,12 +111,13 @@ def kit_balcony(name, M, frame):
     hw = W / 2 + 0.45
     parts = [casement(t, W, 0.0, H, frame, M['glass'], leaves=2, bottom_panel=0.45)]
     # slab + moulding + brackets (mensulas)
-    parts.append(t.box(-hw, hw, -R, D, -0.12, 0.0, M['stone']))
-    parts.append(t.box(-hw + 0.04, hw - 0.04, -0.02, D - 0.04, -0.17, -0.12, M['stone']))
+    # (no face of the slab may be coplanar with the cutter's reveal floor (z 0) or the floor band (z -0.17 / 0.04))
+    parts.append(t.box(-hw, hw, -R + 0.01, D, -0.12, 0.016, M['stone']))
+    parts.append(t.box(-hw + 0.04, hw - 0.04, -0.03, D - 0.04, -0.19, -0.12, M['stone']))
     for sx in (-1, 1):
         x = sx * (hw - 0.2)
-        parts.append(t.box(x - 0.07, x + 0.07, 0, D - 0.12, -0.32, -0.17, M['stone']))
-        parts.append(t.box(x - 0.06, x + 0.06, 0, D * 0.4, -0.5, -0.32, M['stone']))
+        parts.append(t.box(x - 0.07, x + 0.07, -0.03, D - 0.12, -0.33, -0.19, M['stone']))
+        parts.append(t.box(x - 0.06, x + 0.06, -0.03, D * 0.4, -0.51, -0.33, M['stone']))
     # railing
     yf = D - 0.05
     xs = hw - 0.04
@@ -145,7 +146,7 @@ def kit_reja(name, M, frame, surround=False):
     W, H, S = WIN_W, WIN_H, WIN_SILL
     iron = M['iron']
     parts = [casement(t, W, S, H, frame, M['glass'])]
-    parts.append(t.box(-W / 2 - 0.09, W / 2 + 0.09, -R, 0.06, S - 0.06, S, M['stone']))
+    parts.append(t.box(-W / 2 - 0.09, W / 2 + 0.09, -R, 0.06, S - 0.06, S + 0.012, M['stone']))
     if surround:
         parts.append(frame_rect(t, -W / 2 - 0.14, W / 2 + 0.14, S, S + H + 0.14, -0.02, 0.03, 0.14, M['cornice']))
     gx, y = W / 2 + 0.08, 0.13
@@ -241,20 +242,34 @@ def kit_blind(name, mat, W):
 
 
 def kit_awning(name, M, mat, W):
-    """toldo: origin at the top of the opening, on the wall"""
+    """toldo (drop-arm awning): origin at the top of the opening, on the wall. The canvas sags between the
+    roller and the front bar, and ends in a scalloped valance; stripes come from the woven canvas texture."""
     t = Tree(name, outs=[('Geometry', 'GEO')])
     Wa = W + 0.35
     ang = math.atan2(0.55, 0.8)
     L = math.hypot(0.55, 0.8)
-    fab = t.n('GeometryNodeMeshCube', {'Size': (Wa, L, 0.012)})[0]
+    p = t.pos()
+    # canvas: subdivided along the slope, parabolic sag of 4 cm
+    fab = t.n('GeometryNodeMeshCube', {'Size': (Wa, L, 0.012), 'Vertices X': 6, 'Vertices Y': 12, 'Vertices Z': 2})[0]
+    v = p.y * (2.0 / L)
+    fab = t.set_pos(fab, offset=t.vec(0, 0, (v * v - 1.0) * 0.04))
     fab = t.xform(fab, t=(0, 0.4 + 0.04, 0.12 - 0.275), r=t.euler(-ang, 0, 0))
-    parts = [t.setmat(fab, mat),
-             t.box(-Wa / 2, Wa / 2, 0.83, 0.845, -0.43 - 0.22, -0.43 + 0.02, mat),   # valance
-             t.box(-Wa / 2, Wa / 2, -0.02, 0.1, 0.1, 0.22, M['alu_dark'])]            # roller box
+    # valance (bambalina) with 7 rounded tabs
+    vh = 0.24
+    val = t.n('GeometryNodeMeshCube', {'Size': (Wa, 0.01, vh), 'Vertices X': 57, 'Vertices Y': 2, 'Vertices Z': 2})[0]
+    tabs = t.math('ABSOLUTE', t.math('SINE', (p.x + Wa / 2) * (math.pi * 7 / Wa)))
+    lift = t.math('POWER', 1.0 - tabs, 0.6)
+    val = t.set_pos(val, offset=t.vec(0, 0, lift * 0.07), sel=p.z.lt(0))
+    val = t.xform(val, t=(0, 0.838, -0.42 - vh / 2 + 0.02))
+    alu = M['alu_dark']
+    parts = [t.setmat(fab, mat), t.setmat(val, mat),
+             t.box(-Wa / 2, Wa / 2, 0.81, 0.86, -0.445, -0.395, alu),                  # front bar
+             t.box(-Wa / 2 - 0.02, Wa / 2 + 0.02, -0.02, 0.11, 0.1, 0.23, alu)]       # roller box
     for sx in (-1, 1):
-        arm = t.n('GeometryNodeMeshCube', {'Size': (0.02, L, 0.02)})[0]
-        arm = t.xform(arm, t=(sx * (Wa / 2 - 0.05), 0.42, 0.11 - 0.3), r=t.euler(-ang, 0, 0))
-        parts.append(t.setmat(arm, M['alu_dark']))
+        arm = t.n('GeometryNodeMeshCube', {'Size': (0.025, L, 0.025)})[0]
+        arm = t.xform(arm, t=(sx * (Wa / 2 - 0.06), 0.42, 0.10 - 0.3), r=t.euler(-ang, 0, 0))
+        parts.append(t.setmat(arm, alu))
+        parts.append(t.box(sx * (Wa / 2 - 0.06) - 0.03, sx * (Wa / 2 - 0.06) + 0.03, 0.0, 0.06, 0.05, 0.13, alu))
     t.out(Geometry=t.join(*parts))
     return t.tree
 
@@ -464,7 +479,7 @@ def build_all(M):
     for c in range(3):
         K['blinds'] += [kit_blind(f'K_Blind_W_{c}', M['blind'][c], WIN_W), kit_blind(f'K_Blind_D_{c}', M['blind'][c], BD_W)]
     K['shutter'] = kit_shutter('K_ShopShutter', M)
-    K['awnings'] = [kit_awning(f'K_Awning_{c}', M, M['awning'][c], WIN_W) for c in range(3)]
+    K['awnings'] = [kit_awning(f'K_Awning_{c}', M, M['awning'][c], WIN_W) for c in range(len(M['awning']))]
     K['ac'] = kit_ac('K_AC', M)
     K['sign_text'] = [kit_sign_text(f'K_SignText_{i}', n, M['letters']) for i, n in enumerate(SHOP_NAMES)]
     K['lantern'] = kit_lantern('K_Lantern', M)
