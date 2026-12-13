@@ -6,9 +6,9 @@ import bpy, sys, os, json, math, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-for m in ('gn', 'materials', 'kits', 'main_tree'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'site_kits', 'site_build'):
     sys.modules.pop(m, None)
-import materials, kits, main_tree
+import materials, kits, main_tree, site_build
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 INPUT = os.path.join(ROOT, argv[0] if argv else 'data/input.json')
@@ -27,6 +27,9 @@ def log(*a):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 data = json.load(open(INPUT))
+# terrain + streets for this region (scripts/prep_site.py), optional
+SITE_PATH = os.path.join(os.path.dirname(INPUT), 'site_' + os.path.basename(INPUT))
+site = json.load(open(SITE_PATH)) if os.path.exists(SITE_PATH) else None
 B = {b['bid']: b for b in data['buildings']}
 
 
@@ -171,29 +174,38 @@ for bid, st in sorted(B.items()):
         ob[f'catastro_{k}'] = st[k]
     objs.append(ob)
 
-# ground
-gx = [v[0] for v in verts]; gy = [v[1] for v in verts]
-pad = 18
-me = bpy.data.meshes.new('Ground')
-x0, x1, y0, y1 = min(gx) - pad, max(gx) + pad, min(gy) - pad, max(gy) + pad
-me.from_pydata([(x0, y0, -0.01), (x1, y0, -0.01), (x1, y1, -0.01), (x0, y1, -0.01)], [], [(0, 1, 2, 3)])
-uv = me.uv_layers.new(name='UVMap')
-for li, lp in enumerate(me.loops):
-    co = me.vertices[lp.vertex_index].co
-    uv.data[li].uv = (co.x / 4.0, co.y / 4.0)
-me.materials.append(M['asphalt_tex'])
-ground = bpy.data.objects.new('Ground', me)
-c_out.objects.link(ground)
+# terrain, streets, furniture (or a flat ground plane without site data)
+origin = list(data['center_utm'])
+if site:
+    origin = origin + [site['z0']]
+    for ob in objs:
+        bid = next(k for k, v in B.items() if f'B_{v["ref"]}' == ob.name)
+        ob.location.z = site['bases'].get(str(bid), 0.0)
+    site_objs = site_build.build(scene, site, M, uv_tree, list(MATS.values()), c_in, c_out, fp_ob, log)
+else:
+    gx = [v[0] for v in verts]; gy = [v[1] for v in verts]
+    pad = 18
+    me = bpy.data.meshes.new('Ground')
+    x0, x1, y0, y1 = min(gx) - pad, max(gx) + pad, min(gy) - pad, max(gy) + pad
+    me.from_pydata([(x0, y0, -0.01), (x1, y0, -0.01), (x1, y1, -0.01), (x0, y1, -0.01)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(name='UVMap')
+    for li, lp in enumerate(me.loops):
+        co = me.vertices[lp.vertex_index].co
+        uv.data[li].uv = (co.x / 4.0, co.y / 4.0)
+    me.materials.append(M['asphalt_tex'])
+    site_objs = [bpy.data.objects.new('Ground', me)]
+    c_out.objects.link(site_objs[0])
+ground = None
 
 scene['catastro_center_utm'] = data['center_utm']
 scene['crs'] = data['crs']
-for ob in objs + [ground]:
-    ob['origin_utm_epsg25830'] = data['center_utm']
+for ob in objs + site_objs:
+    ob['origin_utm_epsg25830'] = origin
 
 # evaluate once for stats
 dg = bpy.context.evaluated_depsgraph_get()
 tot = 0
-for ob in objs:
+for ob in objs + site_objs:
     e = ob.evaluated_get(dg)
     m = e.to_mesh()
     tot += len(m.polygons)
@@ -206,7 +218,7 @@ log('saved blend')
 
 if EXPORT:
     bpy.ops.object.select_all(action='DESELECT')
-    for ob in objs + [ground]:
+    for ob in objs + site_objs:
         ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=OUT + '.glb', export_format='GLB', use_selection=True,
                               export_apply=True, export_extras=True, export_yup=True)
@@ -215,6 +227,9 @@ if EXPORT:
 if RENDER:
     import render
     views = {'overview': ((55, -70, 55), (0, 0, 4), 35), 'top_ne': ((60, 60, 45), (0, 0, 4), 35)}
-    views.update(render.street_views(data, validate=render.make_validator(scene, data)))
-    render.preview(scene, objs + [ground], OUT, views=views)
+    views.update(render.street_views(data, validate=render.make_validator(scene, data), ground=render.make_ground(scene),
+                                     bases=site['bases'] if site else None))
+    if site:
+        views.update(render.road_views(site, render.make_ground(scene)))
+    render.preview(scene, objs + site_objs, OUT, views=views)
     log('rendered')

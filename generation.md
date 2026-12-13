@@ -173,6 +173,103 @@ More roadblocks:
     two sagging cables (parabolic sag). Built as duplicated points → Points to Curves → Curve to Mesh.
 * Main block: ≈820 k faces (+6 k).
 
+## Revision 3: terrain from the DEM + streets from OSM (scripts/prep_site.py, blender/site_*.py)
+
+### Data
+* **DEM**: `ws/barajas/norm/dem_orthometric.tif` (EPSG:25830, 5 m, orthometric, the same DEM the
+  tileset uses). MDT05 has 1–2 m steps between neighbouring cells around buildings, so the
+  window is median-filtered (3×3) and Gaussian-blurred (σ = 1.6 px ≈ 8 m), then sampled
+  bilinearly on a 1 m grid covering the selection + 25 m. Heights are local: `z0` (DEM at the
+  region centre, e.g. 624.0 m) is stored in the site JSON and in every object's
+  `origin_utm_epsg25830 = [x, y, z0]`.
+* **OSM**: `scripts/extract_osm.py` streams `madrid-latest.osm.pbf` with pyosmium (node location
+  index) and keeps the `highway=*` ways, the street-furniture nodes (trees, benches, bins, bollards,
+  fountains, lamps, crossings) and the park/landuse areas around the centre (→ `data/osm_barajas.json`).
+  Madrid's OSM is rich here: carriageway lanes, `parking:*` tags, `footway=crossing` ways, sidewalks.
+* Python libraries live in a project venv (`.venv`, `requirements.txt`): osmium, numpy, scipy,
+  tifffile, shapely, pillow. Blender's own Python only runs the GN build.
+
+### Buildings on the terrain
+* Each building's base = min terrain along its footprint outline + 0.15 m (sidewalk height),
+  so no corner ever floats; the object is moved to that z (`B_*.location.z`).
+* The building solid and the granite plinth now start 1.2 m below the ground floor (`FOUND` in
+  main_tree.py), so on the uphill side the wall disappears into the terrain instead of floating.
+* The old per-facade sidewalks of the building tree were removed; streets are a separate system.
+* prep.py `--osm`: an exposed facade only counts as a *street* front (doors, shops, portals,
+  gas risers, lamps...) if an OSM street or path passes within ~13 m in front of it. Facades on
+  private yards inside the block now get windows only, which matches what you see in Barajas.
+
+### Street layout (2D, shapely, in prep_site.py)
+1. **Carriageway**: for every car road (`residential`, `tertiary`...) the lanes (`lanes`, or 1/2
+   depending on `oneway`) × lane width plus parking strips (`parking:left/right/both`, parallel
+   2.2 m, diagonal 4.4 m) on the correct side. **Straight curbs**: rather than clipping the road to
+   the facades (which copied every facade jog into the curb), each side of each segment is sized
+   from the 20th percentile of the clearance to the facades (rays every 1.5 m) minus 1.5 m of
+   minimum sidewalk. Union → morphological closing (r = 3.5 m) = **curb fillets at junctions** →
+   safety clip 0.9 m from facades → opening to drop slivers.
+2. **Curb** = 18 cm band outside the carriageway; **gutter (rigola)** = 32 cm band inside it.
+3. **Sidewalk** = up to 5 m around the road, cut by the buildings; leftover strips narrower
+   than ~2.6 m and small leftovers (< 25 m²) touching the sidewalk are swallowed into it.
+4. **Setts** (plataforma única): `living_street` / `pedestrian` ways buffered to fill the street
+   between facades (8 m), granite setts, flush; the raised sidewalk of a car road keeps priority
+   within 3 m of it.
+5. **Grass**: OSM parks/gardens. **Ground**: everything else (private yards, under buildings).
+6. **Yard walls (tapias)**: where a yard meets public space, a line 15 cm inside the yard.
+7. **Markings**: centre line (dashed 3/4.5 m) on two-way roads, lane dividers on multi-lane
+   one-ways, edge lines on tertiary/secondary roads, parking-lane edges with 5 m bay ticks
+   on the parking side; removed within 7 m of junctions and around crossings.
+8. **Zebra crossings**: OSM `footway=crossing` ways clipped to the carriageway (+ crossing nodes
+   without a way → perpendicular segment across the road).
+9. Curb lines (carriageway boundary oriented with the road on the LEFT), road axes, point
+   features, context footprints (neighbouring buildings that are not generated) with their base.
+
+### Geometry Nodes: SB_Site (blender/site_tree.py)
+* **Terrain solid**: the 1 m grid mesh is flipped, extruded 1 m down and capped with the original
+  → a closed solid. For each surface class, the class polygons (edge loops → Mesh to Curve → Fill
+  Curve) are extruded into a tall prism, and **Boolean INTERSECT (Manifold) with the terrain solid
+  raised by the class height** gives a surface that follows the DEM exactly, with exact class
+  borders and **real vertical curb faces** (sidewalk +15 cm, curb +16 cm, setts +3 cm, grass +4 cm).
+* **Markings / zebras / bay ticks**: points every 0.5 m along the lines (Curve to Points), a
+  paint quad per point (dash pattern from the spline length), realized and draped vertex by vertex
+  onto the road surface with a ray cast (+6 mm), anything not over the road deleted.
+* **Repair patches**: Poisson points on the asphalt → darker asphalt quads, draped (+3 mm).
+* **Storm drains** every 14 m in the gutter (not on crossings), **manholes** every ~19 m along
+  the road axes (Poly Haven `water_manhole_cover`, decimated), rigid: only the anchor point is
+  draped.
+* **Street furniture** (layer 1): Madrid-style lamp posts (Poly Haven `street_lamp_01` cast-iron
+  post, decimated to 20 %, + procedural lantern head) every 21 m at 0.65 m from the curb where
+  the sidewalk is wide enough; a litter bin next to ~45 % of them; cast-iron **bollards** every
+  1.6 m along the curb 2.5–7.5 m either side of each zebra crossing; OSM trees, benches, bins,
+  bollards, fountains, lamps; **trees in the private yards** (Poisson, ≥ 3 m from facades,
+  ≥ 2 m from the yard walls). Clearances use Geometry Proximity against all footprints.
+* **Tapias**: 0.8 m wall segments along the wall lines, standing on the terrain (2.3 m + 0.6 m
+  buried), whitewash or brick per wall, stone coping.
+* **Context massing** (layer 2): neighbouring catastro buildings as plain light extrusions (floors ×
+  3 m) on their own terrain base, so the streets are framed (the full generator only runs on
+  the selected buildings).
+* Furniture kits (site_kits.py, GN groups): bollard, bench, papelera, fountain, tree (trunk, forks,
+  displaced icosphere canopy, square tree pit with curb), lantern head.
+* Output objects: `Site_Ground` (surfaces, markings, drains, manholes, walls), `Site_Furniture`,
+  `Site_Context`; same node group with a `Layer` input.
+* New CC0 textures: asphalt_02 (road), worn_asphalt (patches), asphalt_04 (gutter), granite_tile
+  (curb), concrete_tiles (sidewalk), square_cobblestone (setts), leafy_grass, park_dirt.
+
+### Roadblocks (revision 3)
+* GN **Mesh Cone has its base at z = 0** (the cylinder is centred) → bollard shafts floated 36 cm
+  above their base disc. The helper now translates cones by their bottom.
+* **Curve to Points "Rotation" aligns Z with the tangent** → lamps lying down, paint quads standing
+  up. All curve-point instancing now uses a yaw-only rotation from `atan2(tangent)`.
+* Per-vertex draping of rigid objects (manholes/drains) stretched them where some vertices missed
+  the road → only the anchor points are draped; points without a surface below are deleted.
+* Poly Haven trees are 2–4 M triangles (modelled leaves, no alpha cards) → unusable in a GLB;
+  procedural trees instead (see ideas). The street lamp head model is a wall lantern → replaced by
+  a GN lantern head on the cast-iron post.
+* Clipping the carriageway to the facades produced wavy curbs → width from facade clearance.
+* shapely intersections return `GeometryCollection`s of `MultiLineString`s → flatten recursively
+  (the yard walls were silently dropped).
+* The excluded input collection is not in the view layer, so imported models must be joined
+  before moving them there.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)
@@ -180,13 +277,18 @@ More roadblocks:
 .\run.ps1 -NoRender                                         # skip the Cycles previews
 ```
 Steps inside: `scripts/extract_catastro.py` (only if `data/barajas_center.json` is missing;
-takes ~1–2 min streaming the 2.6 GB Madrid zip) → `scripts/prep.py` → Blender
-`blender/build.py` (≈25 s to build + export, ≈1 min more for previews).
+takes ~1–2 min streaming the 2.6 GB Madrid zip) → `scripts/extract_osm.py` (only if
+`data/osm_barajas.json` is missing, ~1 min) → `scripts/prep.py --osm` → `scripts/prep_site.py`
+(DEM + streets, ~10 s) → Blender `blender/build.py` (≈20 s build, ≈20 s export, ≈1.5 min previews).
+`-NoSite` builds the buildings alone on a flat ground plane (old behaviour).
+First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt`.
 
 ## Outputs (out/)
-* `barajas_buildings.glb` – main deliverable: 13 buildings + ground, one mesh per building
-  named `B_<catastro ref>`, ~0.8 M faces, ~195 MB (2k textures embedded, no optimisation).
-* `barajas_oldtown.glb` – second test region (9 buildings).
+* `barajas_buildings.glb` – main deliverable: 13 buildings (one mesh each, `B_<catastro ref>`)
+  + `Site_Ground` (terrain, roads, sidewalks, markings, walls) + `Site_Furniture` + `Site_Context`;
+  ~0.93 M faces, ~300 MB (2k textures embedded, no optimisation).
+* `barajas_oldtown.glb` – second test region (9 buildings), ~0.65 M faces.
+* `*_road_N.png` – previews standing on the road axes.
 * `*.blend` – scene with the node groups (`SB_Generate`, `SB_PlanarUV`, all `K_*` kits);
   open it and tweak node values, every building updates live.
 * `*_overview.png`, `*_top_ne.png`, `*_street_N.png` – Cycles previews; `glbcheck_*.png` –
@@ -201,8 +303,10 @@ takes ~1–2 min streaming the 2.6 GB Madrid zip) → `scripts/prep.py` → Blen
   OpenGL normal maps) – they import as StandardMaterial3D without changes.
 * Glass is opaque, dark and reflective (no transmission) – cheap and reads well.
 * Lamp glass has a weak emission so lanterns read at night.
-* Ground plane is only for previews (`Ground` object) – drop it in Godot if your terrain
-  already exists. Buildings are built at z = 0 (no terrain draping yet, see ideas).
+* Heights: local z = orthometric height − z0 (`origin_utm_epsg25830[2]`), from the same DEM
+  as the tileset, so the block drops onto the Godot terrain at y_world = z0 + local_y.
+  The site terrain only covers the selection box; it ends with a 1 m skirt (diorama edge).
+* `Site_Context` is preview context – drop it if the real city is generated around.
 
 ## Known limitations
 * Polygon holes (14/807 polygons in the box) are filled; courtyards inside a single part
@@ -216,8 +320,11 @@ takes ~1–2 min streaming the 2.6 GB Madrid zip) → `scripts/prep.py` → Blen
 * GLB is big: 2k textures + realized geometry (plants are realized per instance).
 
 ## Ideas / next steps
-* **Terrain**: sample `norm/dem_orthometric.tif` at each building's footprint and lift
-  it (store base z per part in prep; the plinth then follows the slope).
+* **Trees**: bake leaf cards from the Poly Haven jacaranda (render the leaves to an alpha atlas)
+  and use them on the procedural trees; street trees in wide sidewalks (alcorques every 8 m).
+* Lowered curbs (vados) at crossings, give-way/stop lines and lane arrows at junctions, SER
+  parking bay colours, parked cars, traffic signs from OSM `traffic_sign`.
+* Steeper sites: step the ground floor per facade run instead of one base per building.
 * **Godot optimisation** when needed: export plants/kits as GN instances
   (`export_gn_mesh`) → MultiMesh, 1k textures / KTX2, merge per tile, LODs (drop
   balusters/rings/blinds beyond ~150 m), atlas the flat-colour materials.

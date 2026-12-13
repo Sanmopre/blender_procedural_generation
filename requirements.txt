@@ -1,0 +1,8 @@
+# project venv (.venv) for the OSM / DEM / site steps; Blender's own Python runs the GN build
+osmium
+numpy
+scipy
+tifffile
+imagecodecs
+shapely
+pillow

@@ -80,7 +80,21 @@ def make_validator(scene, data):
     return ok
 
 
-def street_views(data, n=4, validate=None):
+def make_ground(scene):
+    """terrain height under (x, y) from the Site_Ground surface; None if something else is hit first"""
+    dg = bpy.context.evaluated_depsgraph_get()
+
+    def gz(x, y):
+        hit, loc, nrm, idx, ob, mat = scene.ray_cast(dg, Vector((x, y, 300)), Vector((0, 0, -1)), distance=600)
+        if not hit:
+            return 0.0
+        if ob is None or not ob.name.startswith(('Site_Ground', 'Ground')):
+            return None
+        return loc.z
+    return gz
+
+
+def street_views(data, n=4, validate=None, ground=None, bases=None):
     """cameras across the street from the longest street facades, kept outside all footprints"""
     def inside(pt, poly):
         x, y = pt; c = False
@@ -101,23 +115,56 @@ def street_views(data, n=4, validate=None):
         nx, ny = -dy, dx                      # outward
         mx, my = (x0 + x1) / 2, (y0 + y1) / 2
         best = None
-        tz = min(s['z1'] * 0.45, 9)
+        tz = min(s['z1'] * 0.45, 9) + (bases or {}).get(str(s['bid']), 0.0)
         for D in (16, 13, 10, 8, 6, 4.5):
             for side in (0.0, 0.25, -0.25):
                 cx = mx + nx * D + dx * side * L
                 cy = my + ny * D + dy * side * L
                 if any(inside((cx, cy), p) for p in polys):
                     continue
-                if validate and not validate((cx, cy, 1.7), (mx, my, tz), s['bid']):
+                cz = 1.7
+                if ground:
+                    g = ground(cx, cy)
+                    if g is None:
+                        continue
+                    cz = g + 1.7
+                if validate and not validate((cx, cy, cz), (mx, my, tz), s['bid']):
                     continue
-                best = (cx, cy, D)
+                best = (cx, cy, D, cz)
                 break
             if best:
                 break
         if not best:
             continue
         used.add(s['bid'])
-        views[f'street_{len(views)}'] = ((best[0], best[1], 1.7), (mx, my, tz), 18 if best[2] < 9 else 24)
+        views[f'street_{len(views)}'] = ((best[0], best[1], best[3]), (mx, my, tz), 18 if best[2] < 9 else 24)
+        if len(views) >= n:
+            break
+    return views
+
+
+def road_views(site, ground, n=3):
+    """cameras standing on the longest road axes, looking down the street"""
+    views = {}
+    axes = sorted(site['axes'], key=lambda a: -sum(math.dist(a[i], a[i + 1]) for i in range(len(a) - 1)))
+    for a in axes:
+        L = [0.0]
+        for i in range(len(a) - 1):
+            L.append(L[-1] + math.dist(a[i], a[i + 1]))
+        if L[-1] < 25:
+            continue
+
+        def at(d):
+            for i in range(len(a) - 1):
+                if L[i + 1] >= d:
+                    f = (d - L[i]) / max(L[i + 1] - L[i], 1e-6)
+                    return a[i][0] + (a[i + 1][0] - a[i][0]) * f, a[i][1] + (a[i + 1][1] - a[i][1]) * f
+            return tuple(a[-1])
+        c = at(min(4.0, L[-1] * 0.1)); tgt = at(min(L[-1] * 0.7, 45))
+        gc, gt = ground(*c), ground(*tgt)
+        if gc is None or gt is None:
+            continue
+        views[f'road_{len(views)}'] = ((c[0], c[1], gc + 1.6), (tgt[0], tgt[1], gt + 1.2), 22)
         if len(views) >= n:
             break
     return views

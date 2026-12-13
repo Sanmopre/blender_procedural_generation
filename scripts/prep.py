@@ -5,15 +5,53 @@ Output JSON (local metric coords, origin = region center):
   segments: exposed facade runs (direction chosen so that the LEFT side is outward)
   buildings: per-building style parameters
 
-Usage: python prep.py data/barajas_center.json <radius_m> data/input.json [offset_x offset_y]
+Usage: python prep.py data/barajas_center.json <radius_m> data/input.json [offset_x offset_y] [--osm data/osm.json]
+  --osm: an exposed facade only counts as a street front (doors, shops...) if an OSM street / path is nearby;
+         otherwise it faces a private yard (windows only).
 """
 import sys, json, math, hashlib
 
-SRC, RADIUS, OUT = sys.argv[1], float(sys.argv[2]), sys.argv[3]
-OFFX, OFFY = (float(sys.argv[4]), float(sys.argv[5])) if len(sys.argv) > 5 else (0.0, 0.0)
+ARGS = [a for a in sys.argv[1:]]
+OSM_PATH = None
+if '--osm' in ARGS:
+    i = ARGS.index('--osm'); OSM_PATH = ARGS[i + 1]; del ARGS[i:i + 2]
+SRC, RADIUS, OUT = ARGS[0], float(ARGS[1]), ARGS[2]
+OFFX, OFFY = (float(ARGS[3]), float(ARGS[4])) if len(ARGS) > 4 else (0.0, 0.0)
 d = json.load(open(SRC))
 CX, CY = d['center']
 CX, CY = CX + OFFX, CY + OFFY      # optional shift of the selection centre (metres)
+
+# OSM street lines (any highway=*), in the local frame of this region
+STREET_LINES = []
+if OSM_PATH:
+    _o = json.load(open(OSM_PATH))
+    _dx, _dy = _o['center_utm'][0] - CX, _o['center_utm'][1] - CY
+    for w in _o['ways']:
+        if 'highway' in w['tags'] and w['tags'].get('highway') not in ('steps',):
+            pts = [(x + _dx, y + _dy) for x, y in w['pts']]
+            STREET_LINES += list(zip(pts[:-1], pts[1:]))
+
+
+def _pseg(p, a, b):
+    ax, ay = a; bx, by = b; px, py = p
+    dx, dy = bx - ax, by - ay
+    L2 = dx * dx + dy * dy
+    u = 0 if L2 == 0 else max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / L2))
+    return math.hypot(px - ax - u * dx, py - ay - u * dy)
+
+
+def faces_street(s, e):
+    """facade run s->e (left = outward): is there an OSM street/path within ~12 m in front of it?"""
+    if not STREET_LINES:
+        return True
+    L = math.dist(s, e)
+    nx, ny = -(e[1] - s[1]) / L, (e[0] - s[0]) / L
+    for f in (0.25, 0.5, 0.75):
+        p = (s[0] + (e[0] - s[0]) * f + nx * 3.0, s[1] + (e[1] - s[1]) * f + ny * 3.0)
+        if min(_pseg(p, a, b) for a, b in STREET_LINES) < 10.0:
+            return True
+    return False
+
 
 GROUND_H_RES = 3.3
 GROUND_H_SHOP = 3.9
@@ -233,7 +271,7 @@ for idx, P in enumerate(allparts):
                 'start': s, 'end': e, 'z0': z0, 'z1': H, 'floors': P['floors'],
                 'first_floor': 0 if z0 <= 0.01 else nf,
                 'windows': 1 if kind in ('open', 'patio', 'same') else 0,
-                'street': 1 if kind == 'open' else 0,
+                'street': 1 if kind == 'open' and faces_street(s, e) else 0,
                 'bid': bid_map[P['b']],
                 'part': len(parts_out),
             })

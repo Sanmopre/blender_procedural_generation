@@ -1,0 +1,444 @@
+"""Site preparation: terrain (DEM) + street areas / markings / furniture points from OSM, for one region.
+
+usage (venv python: numpy, scipy, tifffile, shapely):
+  prep_site.py <input_region.json> <catastro_all.json> <osm.json> <dem.tif> <out_site.json> [margin]
+
+All output coordinates are local to the region's center_utm (same frame as input_region.json);
+heights are relative to z0 (orthometric DEM height at the region centre, stored in the output).
+
+2D work only (polygon offsets/unions with shapely); every bit of 3D geometry is made in Blender GN
+(blender/site_tree.py).
+"""
+import sys, json, math
+import numpy as np
+import tifffile
+from scipy import ndimage
+from shapely.geometry import LineString, Polygon, MultiPolygon, Point, box, GeometryCollection
+from shapely.ops import unary_union, substring
+from shapely.geometry.polygon import orient
+
+INP, CAT, OSM, DEM, OUT = sys.argv[1:6]
+MARGIN = float(sys.argv[6]) if len(sys.argv) > 6 else 25.0
+
+inp = json.load(open(INP))
+cat = json.load(open(CAT))
+osm = json.load(open(OSM))
+CX, CY = inp['center_utm']
+OX, OY = osm['center_utm']
+sel_refs = {b['ref']: b['bid'] for b in inp['buildings']}
+
+# ------------------------------------------------------------------ region box
+xs = [p[0] for part in inp['parts'] for p in part['poly']]
+ys = [p[1] for part in inp['parts'] for p in part['poly']]
+X0, X1 = math.floor(min(xs) - MARGIN), math.ceil(max(xs) + MARGIN)
+Y0, Y1 = math.floor(min(ys) - MARGIN), math.ceil(max(ys) + MARGIN)
+BOX = box(X0, Y0, X1, Y1)
+BIG = box(X0 - 40, Y0 - 40, X1 + 40, Y1 + 40)       # work area (avoid boundary artefacts)
+
+# ------------------------------------------------------------------ DEM
+with tifffile.TiffFile(DEM) as tf:
+    pg = tf.pages[0]
+    tags = {t.name: t.value for t in pg.tags.values()}
+    sx, sy = tags['ModelPixelScaleTag'][:2]
+    tx, ty = tags['ModelTiepointTag'][3:5]
+    nodata = float(tags.get('GDAL_NODATA', -9999))
+    dem = pg.asarray().astype(np.float64)
+# crop to the work area (+ blur margin)
+c0 = int((CX + X0 - 60 - tx) / sx); c1 = int((CX + X1 + 60 - tx) / sx) + 1
+r0 = int((ty - (CY + Y1 + 60)) / sy); r1 = int((ty - (CY + Y0 - 60)) / sy) + 1
+win = dem[r0:r1, c0:c1].copy()
+win[win <= nodata + 1] = np.nan
+if np.isnan(win).any():
+    win[np.isnan(win)] = np.nanmedian(win)
+# MDT05 has 1-2 m steps between neighbouring cells around buildings: median + gaussian (~10 m)
+win = ndimage.median_filter(win, size=3)
+win = ndimage.gaussian_filter(win, sigma=1.6)
+
+
+def dem_at(lx, ly):
+    """bilinear sample at local coords (pixel-is-area)"""
+    X, Y = CX + lx, CY + ly
+    fc = (X - tx) / sx - 0.5 - c0
+    fr = (ty - Y) / sy - 0.5 - r0
+    i0, j0 = int(math.floor(fr)), int(math.floor(fc))
+    a, b = fr - i0, fc - j0
+    i0 = min(max(i0, 0), win.shape[0] - 2); j0 = min(max(j0, 0), win.shape[1] - 2)
+    v = (win[i0, j0] * (1 - a) * (1 - b) + win[i0, j0 + 1] * (1 - a) * b +
+         win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
+    return float(v)
+
+
+Z0 = round(dem_at(0.0, 0.0), 2)
+STEP = 1.0
+nx, ny = int((X1 - X0) / STEP) + 1, int((Y1 - Y0) / STEP) + 1
+heights = [[round(dem_at(X0 + i * STEP, Y0 + j * STEP) - Z0, 3) for i in range(nx)] for j in range(ny)]
+
+
+def terrain(lx, ly):
+    return dem_at(lx, ly) - Z0
+
+# ------------------------------------------------------------------ buildings (all catastro parts)
+def loc(pts, ox=CX, oy=CY):
+    return [(x - ox, y - oy) for x, y in pts]
+
+
+bld_polys, context, bases = [], [], {}
+sel_shapes = {}
+for b in cat['buildings']:
+    shapes = []
+    for part in b.get('parts', []):
+        if (part.get('floors_above') or 0) < 1:
+            continue
+        for poly in part['polys']:
+            try:
+                P = Polygon(loc(poly['exterior']), [loc(h) for h in poly.get('holes', poly.get('interiors', []))]).buffer(0)
+            except Exception:
+                continue
+            if P.is_empty or not P.intersects(BIG):
+                continue
+            shapes.append((P, part['floors_above']))
+    if not shapes:
+        continue
+    bld_polys += [s for s, _ in shapes]
+    if b['ref'] in sel_refs:
+        sel_shapes[sel_refs[b['ref']]] = [s for s, _ in shapes]
+    elif any(s.intersects(BOX) for s, _ in shapes):
+        for s, fl in shapes:
+            s = s.intersection(BOX)
+            for g in (s.geoms if hasattr(s, 'geoms') else [s]):
+                if g.geom_type == 'Polygon' and g.area > 2:
+                    context.append({'ref': b['ref'], 'poly': [list(map(lambda v: round(v, 3), c)) for c in list(orient(g.simplify(0.05), 1).exterior.coords)[:-1]],
+                                    'floors': fl, 'year': int(b['year']) if str(b.get('year', '')).isdigit() else 1960})
+BUILD = unary_union(bld_polys)
+
+
+def ring_min_terrain(geom, step=0.8):
+    zs = []
+    for g in (geom.geoms if hasattr(geom, 'geoms') else [geom]):
+        r = g.exterior
+        n = max(int(r.length / step), 4)
+        zs += [terrain(*r.interpolate(i / n, normalized=True).coords[0]) for i in range(n)]
+    return min(zs)
+
+
+SW_H = 0.15
+for bid, shapes in sel_shapes.items():
+    bases[bid] = round(min(ring_min_terrain(s) for s in shapes) + SW_H, 3)
+for c in context:
+    c['base'] = round(ring_min_terrain(Polygon(c['poly'])) + SW_H, 3)
+
+# ------------------------------------------------------------------ OSM ways (local frame of this region)
+DX, DY = OX - CX, OY - CY
+
+
+def oloc(pts):
+    return [(x + DX, y + DY) for x, y in pts]
+
+
+CAR = {'motorway': 3.5, 'trunk': 3.5, 'primary': 3.4, 'secondary': 3.3, 'tertiary': 3.2, 'unclassified': 3.0,
+       'residential': 3.0, 'service': 2.9, 'motorway_link': 3.4, 'trunk_link': 3.3, 'primary_link': 3.3,
+       'secondary_link': 3.2, 'tertiary_link': 3.1}
+PED = {'living_street', 'pedestrian'}
+
+
+def parking_extent(tags, side):
+    v = tags.get(f'parking:{side}') or tags.get('parking:both')
+    if v in (None, 'no', 'separate', 'none'):
+        return 0.0
+    ori = tags.get(f'parking:{side}:orientation') or tags.get('parking:both:orientation') or 'parallel'
+    return {'parallel': 2.2, 'diagonal': 4.4, 'perpendicular': 4.8}.get(ori, 2.2)
+
+
+roads, ped_lines, crossing_ways, ped_areas, green_areas = [], [], [], [], []
+node_use = {}
+for w in osm['ways']:
+    t = w['tags']; hw = t.get('highway')
+    pts = oloc(w['pts'])
+    if len(pts) < 2:
+        continue
+    if hw in CAR and t.get('area') != 'yes' and t.get('tunnel') not in ('yes',) and t.get('layer', '0') in ('0', '', None):
+        oneway = t.get('oneway') in ('yes', '1', 'true', '-1')
+        lanes = t.get('lanes')
+        try:
+            lanes = max(1, int(float(lanes.split(';')[0])))
+        except Exception:
+            lanes = 1 if (oneway or hw == 'service') else 2
+        lw = CAR[hw]
+        if 'width' in t:
+            try:
+                lw = max(2.5, float(t['width'].replace('m', '')) / lanes)
+            except Exception:
+                pass
+        pl, pr = parking_extent(t, 'left'), parking_extent(t, 'right')
+        L = LineString(pts)
+        roads.append({'line': L, 'hw': hw, 'lanes': lanes, 'lw': lw, 'oneway': oneway, 'pl': pl, 'pr': pr,
+                      'mark': t.get('lane_markings', 'yes') != 'no' and hw != 'service', 'nodes': w['nodes']})
+        for nid in (w['nodes'][0], w['nodes'][-1]):
+            node_use[nid] = node_use.get(nid, 0) + 1
+        for nid in w['nodes'][1:-1]:
+            node_use[nid] = node_use.get(nid, 0) + 2
+    elif hw in PED:
+        if t.get('area') == 'yes' and pts[0] == pts[-1]:
+            ped_areas.append(Polygon(pts).buffer(0))
+        else:
+            ped_lines.append(LineString(pts))
+    elif hw == 'footway' and t.get('footway') == 'crossing':
+        crossing_ways.append(LineString(pts))
+    elif t.get('leisure') in ('park', 'garden') or t.get('landuse') in ('grass', 'village_green'):
+        if pts[0] == pts[-1] and len(pts) >= 4:
+            green_areas.append(Polygon(pts).buffer(0))
+    elif t.get('area:highway') in ('pedestrian', 'footway') or (t.get('place') == 'square' and pts[0] == pts[-1]):
+        if pts[0] == pts[-1] and len(pts) >= 4:
+            ped_areas.append(Polygon(pts).buffer(0))
+
+# ------------------------------------------------------------------ areas
+FREE = BIG.difference(BUILD)
+BEDGE = BUILD.boundary
+SW_MIN = 1.5            # minimum sidewalk width kept between curb and facades
+
+
+def side_clearance(p, n, reach=25.0):
+    """distance from p along direction n to the first facade (reach if none)"""
+    ray = LineString([p, (p[0] + n[0] * reach, p[1] + n[1] * reach)])
+    hit = ray.intersection(BEDGE)
+    if hit.is_empty:
+        return reach
+    return Point(p).distance(hit)
+
+
+bufs = []
+for r in roads:
+    half = r['lanes'] * r['lw'] / 2
+    want_l, want_r = half + r['pl'], half + r['pr']
+    cs = list(r['line'].coords)
+    for (ax, ay), (bx, by) in zip(cs[:-1], cs[1:]):
+        L = math.hypot(bx - ax, by - ay)
+        if L < 0.05:
+            continue
+        tx_, ty_ = (bx - ax) / L, (by - ay) / L
+        nl = (-ty_, tx_)
+        k = max(int(L / 1.5), 1)
+        dl, dr = [], []
+        for i in range(k + 1):
+            p = (ax + tx_ * L * i / k, ay + ty_ * L * i / k)
+            dl.append(side_clearance(p, nl)); dr.append(side_clearance(p, (-nl[0], -nl[1])))
+        dl.sort(); dr.sort()
+        q = lambda d: d[int(len(d) * 0.2)]                 # 20th percentile: ignore small facade jogs
+        el = max(min(want_l, q(dl) - SW_MIN), 1.3)
+        er = max(min(want_r, q(dr) - SW_MIN), 1.3)
+        seg = Polygon([(ax + nl[0] * el, ay + nl[1] * el), (bx + nl[0] * el, by + nl[1] * el),
+                       (bx - nl[0] * er, by - nl[1] * er), (ax - nl[0] * er, ay - nl[1] * er)])
+        bufs.append(seg)
+        bufs.append(Point(ax, ay).buffer(min(el, er)))
+        bufs.append(Point(bx, by).buffer(min(el, er)))
+carr = unary_union(bufs)
+carr = carr.buffer(3.5, join_style='round').buffer(-3.5, join_style='round')   # curb fillets at junctions
+carr = carr.intersection(FREE.buffer(-0.9))                                   # safety: never touch facades
+carr = carr.buffer(-0.5).buffer(0.5).simplify(0.06)
+
+CURB_W, GUT_W = 0.18, 0.32
+curb = carr.buffer(CURB_W, join_style='mitre').difference(carr).intersection(FREE)
+gutter = carr.difference(carr.buffer(-GUT_W, join_style='mitre'))
+asphalt = carr.difference(gutter)
+road_all = carr.union(curb)
+
+side = road_all.buffer(5.0).intersection(FREE).difference(road_all)
+# swallow narrow leftovers between the sidewalk band and facades
+rest = FREE.difference(road_all).difference(side)
+slivers = rest.buffer(-1.3).buffer(1.3)
+thin = rest.difference(slivers)
+touch = side.buffer(0.1)
+thin = unary_union([g for g in (thin.geoms if hasattr(thin, 'geoms') else [thin]) if g.intersects(touch)])
+side = side.union(thin).buffer(0.02).buffer(-0.02)
+
+# living streets / pedestrian streets: whole street paved with setts (plataforma unica);
+# the raised sidewalk band of a car road keeps priority close to that road
+ped = unary_union([l.buffer(8.0) for l in ped_lines] + ped_areas)
+ped = ped.intersection(FREE).difference(road_all)
+ped = ped.difference(side.intersection(road_all.buffer(3.0)))
+ped = ped.buffer(-0.05).buffer(0.05)
+side = side.difference(ped)
+green = unary_union(green_areas).intersection(FREE).difference(road_all).difference(side).difference(ped) if green_areas else Polygon()
+public = unary_union([asphalt, gutter, curb, side, ped, green])
+# small leftovers touching the sidewalk become sidewalk
+left_over = FREE.difference(public)
+small = [g for g in (left_over.geoms if hasattr(left_over, 'geoms') else [left_over])
+         if g.area < 25 and g.intersects(side.buffer(0.1))]
+if small:
+    side = unary_union([side] + small)
+    public = unary_union([asphalt, gutter, curb, side, ped, green])
+ground = BIG.difference(public)
+
+# yard walls (tapias): where a private yard meets public space, 15 cm inside the yard
+yard = FREE.difference(public).buffer(-0.01)
+walls = []
+wl = yard.buffer(-0.15, join_style='mitre').boundary.intersection(public.buffer(0.4)).difference(BUILD.buffer(0.35))
+wl = wl.intersection(BOX.buffer(-0.3))
+from shapely.ops import linemerge
+
+
+def flat_lines(g):
+    if g.is_empty:
+        return []
+    if g.geom_type == 'LineString':
+        return [g]
+    if hasattr(g, 'geoms'):
+        return [x for h in g.geoms for x in flat_lines(h)]
+    return []
+
+
+merged = linemerge(flat_lines(wl)) if flat_lines(wl) else wl
+for g in flat_lines(merged):
+    if g.length > 1.5:
+        walls.append([[round(x, 3), round(y, 3)] for x, y in g.simplify(0.05).coords])
+
+
+def rings(geom, clip=BOX):
+    geom = geom.intersection(clip)
+    out = []
+    for g in (geom.geoms if hasattr(geom, 'geoms') else [geom]):
+        if g.geom_type != 'Polygon' or g.area < 0.05:
+            continue
+        g = orient(g.simplify(0.03), 1.0)
+        if g.is_empty or g.geom_type != 'Polygon':
+            continue
+        out.append([[[round(x, 3), round(y, 3)] for x, y in list(g.exterior.coords)[:-1]]] +
+                   [[[round(x, 3), round(y, 3)] for x, y in list(h.coords)[:-1]] for h in g.interiors])
+    return out
+
+
+AREAS = {  # cls: (geometry, dz above terrain)
+    'asphalt': (asphalt, 0.0), 'gutter': (gutter, 0.005), 'curb': (curb, 0.16), 'sidewalk': (side, 0.15),
+    'setts': (ped, 0.03), 'grass': (green, 0.04), 'ground': (ground, 0.0)}
+areas_out = {k: {'dz': dz, 'polys': rings(g)} for k, (g, dz) in AREAS.items()}
+
+# ------------------------------------------------------------------ curb lines (road boundary, road on the LEFT)
+curb_lines = []
+for g in (carr.geoms if hasattr(carr, 'geoms') else [carr]):
+    if g.geom_type != 'Polygon':
+        continue
+    g = orient(g, 1.0)    # exterior CCW (interior on the left); holes CW (interior on the left too)
+    for r in [g.exterior] + list(g.interiors):
+        ls = LineString(r.coords).intersection(BOX.buffer(-0.5))
+        for s in (ls.geoms if hasattr(ls, 'geoms') else [ls]):
+            if s.geom_type == 'LineString' and s.length > 1.0:
+                curb_lines.append([[round(x, 3), round(y, 3)] for x, y in s.coords])
+
+# ------------------------------------------------------------------ crossings (zebras)
+crossings = []
+for cw in crossing_ways:
+    s = cw.intersection(carr).intersection(BOX.buffer(-0.5))
+    for g in (s.geoms if hasattr(s, 'geoms') else [s]):
+        if g.geom_type == 'LineString' and g.length > 2.0 and g.intersects(BOX.buffer(-1)):
+            c = list(g.coords)
+            crossings.append({'a': [round(v, 3) for v in c[0]], 'b': [round(v, 3) for v in c[-1]], 'w': 4.0})
+# crossing nodes without a mapped crossing way: build one perpendicular to the road
+cnodes = [n for n in osm['nodes'] if n['tags'].get('highway') == 'crossing']
+for n in cnodes:
+    p = Point(n['xy'][0] + DX, n['xy'][1] + DY)
+    if not BOX.contains(p) or not carr.contains(p):
+        continue
+    if any(LineString([c['a'], c['b']]).distance(p) < 3.0 for c in crossings):
+        continue
+    best = min(roads, key=lambda r: r['line'].distance(p), default=None)
+    if best is None or best['line'].distance(p) > 3:
+        continue
+    d = best['line'].project(p)
+    a, b = best['line'].interpolate(max(d - 0.5, 0)), best['line'].interpolate(d + 0.5)
+    tx_, ty_ = b.x - a.x, b.y - a.y; ln = math.hypot(tx_, ty_) or 1
+    nx_, ny_ = -ty_ / ln, tx_ / ln
+    seg = LineString([(p.x - nx_ * 20, p.y - ny_ * 20), (p.x + nx_ * 20, p.y + ny_ * 20)]).intersection(carr)
+    for g in (seg.geoms if hasattr(seg, 'geoms') else [seg]):
+        if g.geom_type == 'LineString' and g.distance(p) < 0.5 and g.length > 2:
+            c = list(g.coords)
+            crossings.append({'a': [round(v, 3) for v in c[0]], 'b': [round(v, 3) for v in c[-1]], 'w': 4.0})
+cross_zone = unary_union([LineString([c['a'], c['b']]).buffer(c['w'] / 2 + 1.2, cap_style='flat') for c in crossings]) if crossings else Polygon()
+
+# ------------------------------------------------------------------ markings
+junction_nodes = {nid for nid, k in node_use.items() if k >= 3}
+node_xy = {}
+for r in roads:
+    for nid, xy in zip(r['nodes'], r['line'].coords):
+        node_xy[nid] = xy
+junction_zone = unary_union([Point(node_xy[n]).buffer(7.0) for n in junction_nodes if n in node_xy]) if junction_nodes else Polygon()
+mark_area = asphalt.buffer(-0.35).difference(cross_zone).difference(junction_zone).intersection(BOX.buffer(-0.5))
+
+lines = []   # kind: 0 dashed centre / lane, 1 solid edge, 2 parking edge (with bay ticks)
+
+
+def add_line(L, kind, width, side=0):
+    s = L.intersection(mark_area)
+    for g in (s.geoms if hasattr(s, 'geoms') else [s]):
+        if g.geom_type == 'LineString' and g.length > 2.5:
+            g = g.simplify(0.05)
+            lines.append({'pts': [[round(x, 3), round(y, 3)] for x, y in g.coords], 'kind': kind, 'w': width,
+                          'side': side})
+
+
+for r in roads:
+    if not r['mark']:
+        continue
+    L, n, lw = r['line'], r['lanes'], r['lw']
+    if not r['oneway'] and n >= 2:
+        add_line(L, 0, 0.10)
+    elif n >= 2:
+        for k in range(1, n):
+            off = -n * lw / 2 + k * lw
+            add_line(L.offset_curve(off), 0, 0.10)
+    half = n * lw / 2
+    for sgn, park in ((1, r['pl']), (-1, r['pr'])):
+        if park > 0:
+            add_line(L.offset_curve(sgn * half), 2, 0.10, sgn)
+        elif r['hw'] in ('secondary', 'tertiary', 'primary'):
+            add_line(L.offset_curve(sgn * (half - 0.25)), 1, 0.12)
+
+# give-way / stop lines at junction approaches of minor roads
+stops = []
+for n in osm['nodes']:
+    if n['tags'].get('highway') in ('give_way', 'stop'):
+        p = Point(n['xy'][0] + DX, n['xy'][1] + DY)
+        if BOX.contains(p) and carr.contains(p):
+            stops.append({'xy': [round(p.x, 3), round(p.y, 3)], 'kind': n['tags']['highway']})
+
+# road axes (manholes) - clipped to the carriageway
+axes = []
+for r in roads:
+    s = r['line'].intersection(asphalt.buffer(-0.5)).intersection(BOX.buffer(-1.0))
+    for g in (s.geoms if hasattr(s, 'geoms') else [s]):
+        if g.geom_type == 'LineString' and g.length > 4:
+            axes.append([[round(x, 3), round(y, 3)] for x, y in g.coords])
+
+# ------------------------------------------------------------------ point features
+pts = []
+for n in osm['nodes']:
+    t = n['tags']
+    p = (n['xy'][0] + DX, n['xy'][1] + DY)
+    if not BOX.contains(Point(p)):
+        continue
+    k = None
+    if t.get('natural') == 'tree':
+        k = 0
+    elif t.get('amenity') == 'bench':
+        k = 1
+    elif t.get('amenity') in ('waste_basket', 'recycling'):
+        k = 2
+    elif t.get('barrier') == 'bollard':
+        k = 3
+    elif t.get('amenity') == 'drinking_water' or t.get('man_made') == 'water_tap':
+        k = 4
+    elif t.get('highway') == 'street_lamp':
+        k = 5
+    if k is not None and not BUILD.contains(Point(p)):
+        pts.append({'xy': [round(p[0], 3), round(p[1], 3)], 'kind': k})
+
+out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
+       'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
+       'bases': {str(k): v for k, v in bases.items()}, 'context': context,
+       'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
+       'axes': axes, 'points': pts, 'walls': walls}
+json.dump(out, open(OUT, 'w'))
+print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
+print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),
+      'curb lines', len(curb_lines), 'walls', len(walls), 'stops', len(stops), 'points', len(pts), 'context', len(context))
+print('bases', bases)
+print({k: (len(v['polys']), round(AREAS[k][0].intersection(BOX).area)) for k, v in areas_out.items()})

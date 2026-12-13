@@ -2811,7 +2811,7 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 0,
    "ext_s": 0.0,
@@ -2831,7 +2831,7 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 0,
    "ext_s": 0.0,
@@ -2971,7 +2971,7 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 5,
    "ext_s": 0.0,
@@ -4111,7 +4111,7 @@
    "floors": 4,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 8,
    "ext_s": 0.0,
@@ -4151,10 +4151,10 @@
    "floors": 4,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 8,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -4175,7 +4175,7 @@
    "bid": 0,
    "part": 8,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -4291,7 +4291,7 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 9,
    "ext_s": 0.0,
@@ -4314,7 +4314,7 @@
    "street": 1,
    "bid": 0,
    "part": 9,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -4331,11 +4331,11 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 9,
-   "ext_s": 2.28,
-   "ext_e": 2.28
+   "ext_s": 0.0,
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -4351,11 +4351,11 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 9,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -4731,10 +4731,10 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 11,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -4751,11 +4751,11 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 0,
    "part": 11,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -4831,10 +4831,10 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 1,
    "part": 12,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -4855,7 +4855,7 @@
    "bid": 1,
    "part": 12,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -4911,7 +4911,7 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 1,
    "part": 13,
    "ext_s": 0.0,
@@ -4931,11 +4931,11 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 1,
    "part": 14,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -4951,10 +4951,10 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 1,
    "part": 14,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -6091,7 +6091,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 2,
    "part": 28,
    "ext_s": 0.0,
@@ -6131,7 +6131,7 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 2,
    "part": 29,
    "ext_s": 0.0,
@@ -6171,7 +6171,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 2,
    "part": 30,
    "ext_s": 0.0,
@@ -6211,10 +6211,10 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 32,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -6231,11 +6231,11 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 32,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -6271,10 +6271,10 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 34,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -6291,11 +6291,11 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 34,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -6351,10 +6351,10 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 34,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -6371,11 +6371,11 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 34,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -6391,7 +6391,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 34,
    "ext_s": 0.0,
@@ -6631,10 +6631,10 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 34,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -6671,11 +6671,11 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 35,
-   "ext_s": 2.28,
-   "ext_e": 2.28
+   "ext_s": 0.0,
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -6691,7 +6691,7 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 3,
    "part": 36,
    "ext_s": 0.0,
@@ -6814,7 +6814,7 @@
    "street": 1,
    "bid": 5,
    "part": 38,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -6831,11 +6831,11 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 5,
    "part": 38,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -6911,7 +6911,7 @@
    "floors": 4,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 5,
    "part": 39,
    "ext_s": 0.0,
@@ -7111,7 +7111,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 6,
    "part": 42,
    "ext_s": 0.0,
@@ -7171,7 +7171,7 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 7,
    "part": 43,
    "ext_s": 0.0,
@@ -7191,10 +7191,10 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 7,
    "part": 43,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -7211,11 +7211,11 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 7,
    "part": 43,
-   "ext_s": 2.28,
-   "ext_e": 2.28
+   "ext_s": 0.0,
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -7231,11 +7231,11 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 7,
    "part": 43,
-   "ext_s": 2.28,
-   "ext_e": 2.28
+   "ext_s": 0.0,
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -7251,11 +7251,11 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 7,
    "part": 43,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -7271,7 +7271,7 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 7,
    "part": 43,
    "ext_s": 0.0,
@@ -7291,10 +7291,10 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 7,
    "part": 43,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -7315,7 +7315,7 @@
    "bid": 7,
    "part": 43,
    "ext_s": 2.28,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -7351,7 +7351,7 @@
    "floors": 2,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 7,
    "part": 43,
    "ext_s": 0.0,
@@ -7451,7 +7451,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 9,
    "part": 45,
    "ext_s": 0.0,
@@ -7471,7 +7471,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 10,
    "part": 46,
    "ext_s": 0.0,
@@ -7891,7 +7891,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 11,
    "part": 49,
    "ext_s": 0.0,
@@ -8091,7 +8091,7 @@
    "floors": 4,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 51,
    "ext_s": 0.0,
@@ -8351,7 +8351,7 @@
    "floors": 4,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 51,
    "ext_s": 0.0,
@@ -8391,7 +8391,7 @@
    "floors": 4,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 51,
    "ext_s": 0.0,
@@ -8511,11 +8511,11 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 54,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -8551,10 +8551,10 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 54,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
@@ -8751,7 +8751,7 @@
    "floors": 4,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 55,
    "ext_s": 0.0,
@@ -8791,7 +8791,7 @@
    "floors": 4,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 55,
    "ext_s": 0.0,
@@ -8871,7 +8871,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 56,
    "ext_s": 0.0,
@@ -8891,7 +8891,7 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 56,
    "ext_s": 0.0,
@@ -8911,7 +8911,7 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 57,
    "ext_s": 0.0,
@@ -8931,7 +8931,7 @@
    "floors": 1,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 57,
    "ext_s": 0.0,
@@ -8951,11 +8951,11 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 58,
    "ext_s": 0.0,
-   "ext_e": 2.28
+   "ext_e": 0.0
   },
   {
    "start": [
@@ -8991,10 +8991,10 @@
    "floors": 3,
    "first_floor": 0,
    "windows": 1,
-   "street": 1,
+   "street": 0,
    "bid": 12,
    "part": 58,
-   "ext_s": 2.28,
+   "ext_s": 0.0,
    "ext_e": 0.0
   },
   {
