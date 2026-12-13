@@ -1,0 +1,9 @@
+# generated outputs (rebuild with run.ps1)
+out/*.glb
+out/*.blend
+out/*.blend1
+# CC0 assets, re-downloaded by scripts/fetch_textures.py and scripts/fetch_models.py
+textures/
+models/
+__pycache__/
+*.pyc

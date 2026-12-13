@@ -1,0 +1,220 @@
+"""Run inside Blender 5.3:
+  blender -b --factory-startup --python blender/build.py -- data/input.json out/barajas_buildings [--render] [--no-export]
+"""
+import bpy, sys, os, json, math, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+for m in ('gn', 'materials', 'kits', 'main_tree'):
+    sys.modules.pop(m, None)
+import materials, kits, main_tree
+
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+INPUT = os.path.join(ROOT, argv[0] if argv else 'data/input.json')
+OUT = os.path.join(ROOT, argv[1] if len(argv) > 1 else 'out/barajas_buildings')
+RENDER = '--render' in argv
+EXPORT = '--no-export' not in argv
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
+T0 = time.time()
+
+
+def log(*a):
+    print(f'[{time.time() - T0:7.1f}s]', *a, flush=True)
+
+
+# ------------------------------------------------------------------ clean scene
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+data = json.load(open(INPUT))
+B = {b['bid']: b for b in data['buildings']}
+
+
+def coll(name, hide=False):
+    c = bpy.data.collections.new(name)
+    scene.collection.children.link(c)
+    if hide:
+        scene.view_layers[0].layer_collection.children[name].exclude = True
+    return c
+
+
+c_in = coll('SB_Inputs', hide=True)
+c_pl = coll('SB_Plants', hide=True)
+c_out = coll('SB_Buildings')
+
+# ------------------------------------------------------------------ input meshes
+def add_attr(me, name, domain, values, typ='FLOAT'):
+    a = me.attributes.new(name, typ, domain)
+    a.data.foreach_set('value', values)
+
+
+verts, faces, f_attr, c_eave = [], [], {k: [] for k in ('height', 'roof', 'bid', 'wallmat')}, []
+for p in data['parts']:
+    base = len(verts)
+    verts += [(x, y, 0.0) for x, y in p['poly']]
+    faces.append(tuple(range(base, base + len(p['poly']))))
+    f_attr['height'].append(p['height']); f_attr['roof'].append(p['roof'])
+    f_attr['bid'].append(p['bid']); f_attr['wallmat'].append(B[p['bid']]['wall_mat'])
+    c_eave += [float(e) for e in p['eave']]
+me = bpy.data.meshes.new('SB_Footprints')
+me.from_pydata(verts, [], faces)
+for k, v in f_attr.items():
+    add_attr(me, k, 'FACE', [float(x) for x in v])
+add_attr(me, 'eave', 'CORNER', c_eave)
+fp_ob = bpy.data.objects.new('SB_Footprints', me)
+c_in.objects.link(fp_ob)
+
+SEG_KEYS = ['sx', 'sy', 'dx', 'dy', 'L', 'z0', 'z1', 'floors', 'ff', 'win', 'street', 'bid', 'seg', 'roof',
+            'bay_w', 'ground_h', 'balcony_p', 'shops', 'rejas', 'scheme', 'bands', 'surround', 'wallmat',
+            'awning_p', 'plants_p', 'ac_p', 'blind_color', 'garage_p', 'shutters', 'ext_s', 'ext_e']
+sv, se, sa = [], [], {k: [] for k in SEG_KEYS}
+for si, s in enumerate(data['segments']):
+    (x0, y0), (x1, y1) = s['start'], s['end']
+    L = math.hypot(x1 - x0, y1 - y0)
+    st = B[s['bid']]
+    rec = {'sx': x0, 'sy': y0, 'dx': (x1 - x0) / L, 'dy': (y1 - y0) / L, 'L': L, 'z0': s['z0'], 'z1': s['z1'],
+           'floors': s['floors'], 'ff': s['first_floor'], 'win': s['windows'], 'street': s['street'],
+           'bid': s['bid'], 'seg': si, 'roof': data['parts'][s['part']]['roof'],
+           'bay_w': st['bay_w'], 'ground_h': st['ground_h'], 'balcony_p': st['balcony_p'], 'shops': st['shops'],
+           'rejas': st['rejas'], 'scheme': st['scheme'], 'bands': st['bands'], 'surround': st['surround'],
+           'wallmat': st['wall_mat'], 'awning_p': st['awning_p'], 'plants_p': st['plants_p'], 'ac_p': st['ac_p'],
+           'blind_color': st['blind_color'], 'garage_p': st['garage_p'], 'shutters': st['shutters'],
+           'ext_s': s.get('ext_s', 0.0), 'ext_e': s.get('ext_e', 0.0)}
+    sv += [(x0, y0, 0.0), (x1, y1, 0.0)]
+    se.append((2 * si, 2 * si + 1))
+    for k in SEG_KEYS:
+        sa[k] += [float(rec[k])] * 2
+me = bpy.data.meshes.new('SB_Segments')
+me.from_pydata(sv, se, [])
+for k in SEG_KEYS:
+    add_attr(me, k, 'POINT', sa[k])
+sg_ob = bpy.data.objects.new('SB_Segments', me)
+c_in.objects.link(sg_ob)
+log('inputs', len(data['parts']), 'parts', len(data['segments']), 'segments')
+
+# ------------------------------------------------------------------ plant models (CC0 Poly Haven)
+PLANTS = ['planter_box_01', 'planter_box_02', 'potted_plant_04', 'planter_box_01', 'potted_plant_04']
+done = {}
+for i, name in enumerate(PLANTS):
+    if name in done:
+        src = done[name]
+        ob = src.copy()
+        c_pl.objects.link(ob)
+        continue
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'models', name, f'{name}.gltf'))
+    new = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
+    for o in list(bpy.data.objects):
+        if o not in before and o.type != 'MESH':
+            bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in new:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = new[0]
+    if len(new) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    ob.parent = None
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    # origin at bottom centre
+    xs = [v.co.x for v in ob.data.vertices]; ys = [v.co.y for v in ob.data.vertices]; zs = [v.co.z for v in ob.data.vertices]
+    cx, cy, z0 = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
+    for v in ob.data.vertices:
+        v.co.x -= cx; v.co.y -= cy; v.co.z -= z0
+    ob.location = (0, 0, 0)
+    dims = (max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
+    log('plant', name, 'dims %.2f %.2f %.2f' % dims)
+    ob.name = f'Plant_{name}'
+    for c in ob.users_collection:
+        c.objects.unlink(ob)
+    c_pl.objects.link(ob)
+    done[name] = ob
+
+# ------------------------------------------------------------------ materials, kits, trees
+M = materials.build()
+MATS = {}
+for k, v in M.items():
+    if isinstance(v, list):
+        for m in v:
+            MATS[m.name] = m
+    else:
+        MATS[v.name] = v
+UVS = {name: materials.UV_SCALE.get(name, 1.0) for name in MATS}
+uv_tree = main_tree.uv_group(MATS, UVS)
+K = kits.build_all(M)
+log('kits built', len([g for g in bpy.data.node_groups]))
+tree = main_tree.build(M, K, uv_tree, list(MATS.values()))
+log('main tree nodes', len(tree.nodes))
+for ng in bpy.data.node_groups:
+    for l in ng.links:
+        if not l.is_valid or (hasattr(l, 'is_muted') and False):
+            fn = l.from_node
+            print('  from-node inputs:', [(i.name, [x.from_node.name for x in i.links]) for i in fn.inputs if i.links])
+            print('  to-node outputs:', [(o.name, [x.to_node.name for x in o.links]) for o in l.to_node.outputs])
+            print('INVALID LINK', ng.name, l.from_node.bl_idname, l.from_socket.name, '->', l.to_node.bl_idname, l.to_socket.name, l.from_node.name, l.to_node.name)
+
+# ------------------------------------------------------------------ one object per building
+objs = []
+for bid, st in sorted(B.items()):
+    me = bpy.data.meshes.new(f'B_{st["ref"]}')
+    ob = bpy.data.objects.new(f'B_{st["ref"]}', me)
+    c_out.objects.link(ob)
+    mod = ob.modifiers.new('SpanishBuilding', 'NODES')
+    mod.node_group = tree
+    ids = {s.name: s.identifier for s in tree.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
+    mi = mod.properties.inputs          # Blender 5.x: inputs are RNA props named by socket identifier
+    getattr(mi, ids['Footprints']).value = fp_ob
+    getattr(mi, ids['Segments']).value = sg_ob
+    getattr(mi, ids['Building ID']).value = bid
+    getattr(mi, ids['Plants']).value = c_pl
+    for k in ('ref', 'year', 'use'):
+        ob[f'catastro_{k}'] = st[k]
+    objs.append(ob)
+
+# ground
+gx = [v[0] for v in verts]; gy = [v[1] for v in verts]
+pad = 18
+me = bpy.data.meshes.new('Ground')
+x0, x1, y0, y1 = min(gx) - pad, max(gx) + pad, min(gy) - pad, max(gy) + pad
+me.from_pydata([(x0, y0, -0.01), (x1, y0, -0.01), (x1, y1, -0.01), (x0, y1, -0.01)], [], [(0, 1, 2, 3)])
+uv = me.uv_layers.new(name='UVMap')
+for li, lp in enumerate(me.loops):
+    co = me.vertices[lp.vertex_index].co
+    uv.data[li].uv = (co.x / 4.0, co.y / 4.0)
+me.materials.append(M['asphalt_tex'])
+ground = bpy.data.objects.new('Ground', me)
+c_out.objects.link(ground)
+
+scene['catastro_center_utm'] = data['center_utm']
+scene['crs'] = data['crs']
+for ob in objs + [ground]:
+    ob['origin_utm_epsg25830'] = data['center_utm']
+
+# evaluate once for stats
+dg = bpy.context.evaluated_depsgraph_get()
+tot = 0
+for ob in objs:
+    e = ob.evaluated_get(dg)
+    m = e.to_mesh()
+    tot += len(m.polygons)
+    log(ob.name, 'faces', len(m.polygons), 'mats', len(m.materials))
+    e.to_mesh_clear()
+log('total faces', tot)
+
+bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
+log('saved blend')
+
+if EXPORT:
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in objs + [ground]:
+        ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=OUT + '.glb', export_format='GLB', use_selection=True,
+                              export_apply=True, export_extras=True, export_yup=True)
+    log('exported', OUT + '.glb', os.path.getsize(OUT + '.glb') // 1024, 'KB')
+
+if RENDER:
+    import render
+    views = {'overview': ((55, -70, 55), (0, 0, 4), 35), 'top_ne': ((60, 60, 45), (0, 0, 4), 35)}
+    views.update(render.street_views(data, validate=render.make_validator(scene, data)))
+    render.preview(scene, objs + [ground], OUT, views=views)
+    log('rendered')
