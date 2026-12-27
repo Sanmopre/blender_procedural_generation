@@ -19,7 +19,7 @@ extends EditorScenePostImport
 ##    (otherwise you would see through empty openings);
 ##  * street props are grouped by mesh *and* by a 32 m ground cell, so trees spread over the whole
 ##    site do not all switch from one far-away centre.
-## Levels switch without dithered cross-fades (the margin is only hysteresis): a dithered fade
+## Levels switch without dithered cross-fades (and without hysteresis, see FADE_MARGIN): a dithered fade
 ## makes both levels half see-through while it lasts.
 ##
 ## Disable Godot's automatic mesh LOD for these files (Import dock -> Meshes -> Generate LODs off):
@@ -35,9 +35,12 @@ const RANGES := {
 	"Trees": [[0, 45], [45, 170], [170, 900]],
 	"Lamps": [[0, 35], [35, 140], [140, 450]],
 	"Medium": [[0, 35], [35, 110], [110, 300]],
+	"Street": [[0, 45], [45, 140], [140, 600]],
 	"Small": [[0, 25], [25, 70]],
 }
-const FADE_MARGIN := 4.0   # metres of hysteresis between levels
+# No hysteresis: with a margin, a level seen for the first time between (begin - margin) and (begin + margin)
+# is not shown, and neither is the level before it, so whole buildings were missing from still pictures.
+const FADE_MARGIN := 0.0
 const CELL := 32.0         # MultiMesh grouping cell (m)
 
 
@@ -61,7 +64,7 @@ func _post_import(scene: Node) -> Object:
 
 func _to_multimesh(holder: Node) -> int:
 	var by_mesh := {}
-	var is_kits := String(holder.name).contains("_kits_LOD")
+	var is_kits := String(holder.name).begins_with("B_") and String(holder.name).contains("_kits_LOD")
 	var shell_aabb := AABB()
 	var has_shell := false
 	if is_kits and holder is Node3D:

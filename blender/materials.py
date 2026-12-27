@@ -10,12 +10,15 @@ GEN = os.path.join(TEX, 'generated')
 # roughness / normal maps use the 1k copies made by scripts/make_textures.py
 BIG = {'beige_wall_001', 'plastered_wall_02', 'large_red_bricks', 'brick_wall_02', 'clay_roof_tiles',
        'clay_roof_tiles_02', 'terracotta_floor_tiles', 'concrete_floor_02', 'asphalt_02', 'concrete_tiles',
-       'square_cobblestone'}
+       'square_cobblestone', 'painted_plaster_wall', 'red_plaster_weathered', 'red_brick_03', 'square_tiled_wall',
+       'clay_roof_tiles_03', 'patterned_terracotta_tiling', 'grey_plaster_02'}
 
 
 def _tex(tex, key):
     """path of a texture map honouring the budget"""
     full = os.path.join(TEX, f'{tex}_{key}.jpg')
+    if tex.startswith('pave_'):              # 8 m composed pavements (scripts/paving_textures.py): every map at 4k
+        return full
     low = os.path.join(LOW, f'{tex}_{key}.jpg')
     if key == 'diff' and tex in BIG:
         return full
@@ -95,6 +98,28 @@ def cutout(name, path, rough=0.6, double=True, clip=True, spec=0.35, tint=None):
     return m
 
 
+def picture(name, path, rough=0.05, emit=0.0, spec=0.6):
+    """image shown once over a pane (uses the kit's own UVs, see 'kuv' in main_tree.uv_group): opaque, glossy
+    like the glass in front of it, optionally lit from inside"""
+    m = cutout(name, path, rough=rough, double=True, clip=False, spec=spec)
+    if emit:
+        bs = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+        im = next(n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE')
+        m.node_tree.links.new(im.outputs['Color'], bs.inputs['Emission Color'])
+        bs.inputs['Emission Strength'].default_value = emit
+    return m
+
+
+def decal(name, path, rough=0.9, tint=None):
+    """blended decal (glTF alphaMode BLEND): stains, grime, puddles"""
+    m = cutout(name, path, rough=rough, double=False, clip=False, spec=0.3, tint=tint)
+    bs = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    im = next(n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE')
+    m.node_tree.links.new(im.outputs['Alpha'], bs.inputs['Alpha'])
+    m.surface_render_method = 'BLENDED'
+    return m
+
+
 def flat(name, color, rough=0.5, metal=0.0, uv=1.0):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
@@ -134,28 +159,66 @@ def build():
         pbr('Plaster_Salmon', 'plastered_wall_02', tint=(1.0, 0.78, 0.68), uv=3.0),
         pbr('Brick_Red', 'large_red_bricks', uv=1.6),
         pbr('Brick_Madrid', 'brick_wall_02', tint=(1.0, 0.85, 0.75), uv=1.5),
+        pbr('Plaster_Almagra', 'red_plaster_weathered', tint=(1.0, 0.92, 0.88), uv=3.2),
+        pbr('Plaster_Lime', 'painted_plaster_wall', tint=(1.1, 1.08, 1.02), uv=2.6),
+        pbr('Plaster_Albero', 'painted_plaster_wall', tint=(1.12, 0.86, 0.50), uv=2.6),
+        pbr('Plaster_Blue', 'painted_plaster_wall', tint=(0.66, 0.82, 0.95), uv=2.6),
+        pbr('Brick_Old', 'red_brick_03', tint=(1.1, 0.95, 0.88), uv=1.4),
+        pbr('Mosaic_Tile', 'square_tiled_wall', tint=(1.05, 1.0, 0.95), uv=1.6),
     ]
-    M['medianera'] = pbr('Medianera', 'plastered_wall_02', tint=(0.82, 0.78, 0.72), uv=2.5)
-    M['granite'] = pbr('Granite_Plinth', 'granite_wall', uv=1.5)
-    M['stone'] = pbr('Stone_Trim', 'large_sandstone_blocks', tint=(1.0, 0.97, 0.9), uv=1.2)
+    # dado (zocalo) of the ground floor, index = style 'dado'
+    M['dado'] = [pbr('Granite_Plinth', 'granite_wall', uv=1.5)] + \
+        [pbr(f'Azulejo_{i}', f'azulejo_{i}', uv=0.56) for i in range(3)] + \
+        [pbr('Limestone_Plinth', 'marble_01', uv=1.8), pbr('Granite_Polished', 'granite_tile_03', tint=(0.8, 0.8, 0.82), uv=1.8)]
+    M['medianera'] = pbr('Medianera', 'grey_plaster_02', tint=(1.75, 1.62, 1.42), uv=4.5)
+    M['granite'] = M['dado'][0]
+    M['stone'] = pbr('Stone_Trim', 'marble_01', tint=(0.98, 0.90, 0.76), uv=2.2)
     M['cornice'] = pbr('Cornice_White', 'beige_wall_001', tint=(1.1, 1.08, 1.02), uv=2.0)
     M['roof_tile'] = pbr('Roof_Tiles', 'clay_roof_tiles', uv=2.0)
     M['roof_tile2'] = pbr('Roof_Tiles_Old', 'clay_roof_tiles_02', uv=2.0)
-    M['roof_flat'] = pbr('Roof_Flat', 'terracotta_floor_tiles', tint=(1.0, 0.9, 0.85), uv=1.6)
+    M['roof_flat'] = pbr('Roof_Flat', 'terracotta_floor_tiles', tint=(1.45, 1.38, 1.25), uv=1.6)
+    M['roof_tile3'] = pbr('Roof_Tiles_Flat', 'clay_roof_tiles_03', uv=2.2)
+    M['roof_terrace'] = pbr('Roof_Terrace_Pattern', 'patterned_terracotta_tiling', uv=1.8)
     M['concrete'] = pbr('Concrete', 'concrete_floor_02', tint=(0.9, 0.88, 0.85), uv=3.0)
     M['paving'] = pbr('Paving', 'granite_tile', tint=(1.15, 1.12, 1.08), uv=2.4)
     M['asphalt_tex'] = pbr('Asphalt', 'asphalt_02', tint=(0.32, 0.32, 0.34), uv=4.0)
     M['shutter'] = pbr('Metal_Shutter', 'painted_metal_shutter', tint=(0.62, 0.64, 0.66), uv=0.8, metal=0.5)
     M['garage'] = pbr('Garage_Door', 'painted_metal_shutter', tint=(0.55, 0.6, 0.55), uv=0.8, metal=0.4)
-    M['wood_door'] = pbr('Wood_Door', 'brown_planks_03', tint=(0.55, 0.35, 0.22), uv=1.2)
+    M['wood_door'] = pbr('Wood_Door', 'wood_table_001', tint=(1.25, 1.1, 1.0), uv=1.3)
+    M['rafter'] = pbr('Rafter_Wood', 'fine_grained_wood', tint=(1.5, 1.25, 1.0), uv=0.8)
     M['glass'] = flat('Glass', (0.05, 0.07, 0.08), rough=0.04, metal=0.6)
     M['shop_glass'] = flat('Glass_Shop', (0.09, 0.11, 0.12), rough=0.02, metal=0.5)
     M['frame'] = [flat('Frame_White', (0.85, 0.85, 0.83), 0.35),
-                  flat('Frame_Brown', (0.23, 0.14, 0.08), 0.45),
-                  flat('Frame_Green', (0.08, 0.2, 0.12), 0.45)]
+                  pbr('Frame_Wood', 'fine_grained_wood', tint=(2.1, 1.7, 1.35), uv=0.9),
+                  flat('Frame_Green', (0.05, 0.17, 0.09), 0.42),
+                  flat('Frame_Anthracite', (0.07, 0.075, 0.085), 0.4, 0.3),
+                  flat('Frame_Blue', (0.10, 0.19, 0.30), 0.45)]
     M['blind'] = [flat('Blind_Beige', (0.75, 0.7, 0.6), 0.5),
                   flat('Blind_White', (0.86, 0.86, 0.84), 0.45),
                   flat('Blind_Green', (0.12, 0.28, 0.16), 0.5)]
+    M['pane'] = [picture(f'Window_Interior_{i}', os.path.join(GEN, f'pane_{i}.jpg')) for i in range(8)]
+    M['display'] = [picture(f'Shop_Display_{i}', os.path.join(GEN, f'display_{i}.jpg'), emit=0.35) for i in range(6)]
+    M['grime_sill'] = decal('Grime_Sill', os.path.join(GEN, 'grime_sill.png'))
+    M['grime_base'] = decal('Grime_Base', os.path.join(GEN, 'grime_base.png'))
+    M['geranium'] = cutout('Geranium', os.path.join(GEN, 'geranium.png'))
+    M['clay'] = flat('Clay_Pot', (0.50, 0.20, 0.10), 0.8)
+    M['soil'] = flat('Soil', (0.05, 0.035, 0.025), 0.95)
+    M['brass'] = flat('Brass', (0.62, 0.42, 0.14), 0.3, 1.0)
+    M['rail_glass'] = flat('Glass_Rail', (0.42, 0.55, 0.54), rough=0.04)
+    M['rail_glass'].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = 0.32
+    M['rail_glass'].surface_render_method = 'BLENDED'
+    M['solar'] = flat('Solar_Cell', (0.012, 0.02, 0.06), 0.12, 0.4)
+    M['cloth'] = [flat('Cloth_White', (0.82, 0.82, 0.80), 0.9), flat('Cloth_Blue', (0.10, 0.20, 0.42), 0.9),
+                  flat('Cloth_Red', (0.52, 0.07, 0.07), 0.9), flat('Cloth_Yellow', (0.80, 0.55, 0.08), 0.9),
+                  flat('Cloth_Teal', (0.06, 0.32, 0.30), 0.9), flat('Cloth_Green', (0.02, 0.27, 0.10), 0.9)]
+    M['sail'] = [flat('Sail_Cream', (0.82, 0.76, 0.62), 0.9), flat('Sail_White', (0.86, 0.85, 0.82), 0.9),
+                 flat('Sail_Ochre', (0.74, 0.46, 0.16), 0.9)]
+    M['cross'] = flat('Pharmacy_Cross', (0.02, 0.5, 0.14), 0.3)
+    _e = M['cross'].node_tree.nodes['Principled BSDF']
+    _e.inputs['Emission Color'].default_value = (0.03, 1.0, 0.28, 1.0); _e.inputs['Emission Strength'].default_value = 2.5
+    M['bulb'] = flat('Bulb_Lamp_Glass', (1.0, 0.85, 0.6), 0.2)
+    _e = M['bulb'].node_tree.nodes['Principled BSDF']
+    _e.inputs['Emission Color'].default_value = (1.0, 0.72, 0.38, 1.0); _e.inputs['Emission Strength'].default_value = 1.5
     M['iron'] = flat('Iron_Black', (0.025, 0.025, 0.028), 0.45, 0.8)
     M['alu_dark'] = flat('Alu_Dark', (0.12, 0.12, 0.13), 0.35, 0.7)
     M['ac'] = flat('AC_White', (0.8, 0.8, 0.78), 0.4)
@@ -178,8 +241,16 @@ def build():
     M['road_patch'] = pbr('Road_Patch', 'worn_asphalt', tint=(0.5, 0.52, 0.56), uv=3.0)
     M['road_gutter'] = pbr('Road_Gutter', 'asphalt_04', tint=(0.72, 0.71, 0.69), uv=1.5)
     M['road_curb'] = pbr('Road_Curb', 'granite_tile', tint=(1.0, 1.0, 1.0), uv=0.9)
-    M['sidewalk'] = pbr('Sidewalk_Tiles', 'concrete_tiles', tint=(0.95, 0.95, 0.97), uv=2.4)
-    M['setts'] = pbr('Granite_Setts', 'square_cobblestone', tint=(1.06, 1.0, 0.9), uv=1.4, rough_mul=1.15)
+    M['sidewalk'] = pbr('Pave_Tiles', 'pave_tiles', uv=8.0)
+    # composed 8 m pavements, no visible repetition (scripts/paving_textures.py)
+    M['setts'] = pbr('Pave_Fan_Setts', 'pave_fan', uv=8.0)
+    M['slabs'] = pbr('Pave_Slabs', 'pave_slabs', uv=8.0)
+    M['mosaic'] = pbr('Pave_Mosaic', 'pave_mosaic', uv=8.0)
+    M['brickpave'] = pbr('Pave_Brick', 'pave_brick', uv=8.0)
+    M['stain'] = [decal(f'Ground_Stain_{i}', os.path.join(GEN, f'stain_{i}.png'), rough=r) for i, r in enumerate((0.55, 0.8, 0.95))]
+    M['leaves'] = cutout('Fallen_Leaves', os.path.join(GEN, 'leaves.png'), rough=0.85)
+    M['bronze'] = flat('Bronze', (0.16, 0.12, 0.07), 0.42, 0.9)
+    M['water'] = flat('Fountain_Water', (0.05, 0.12, 0.13), 0.03, 0.2)
     M['grass'] = pbr('Grass', 'leafy_grass', uv=3.0)
     M['dirt'] = pbr('Ground_Dirt', 'park_dirt', tint=(0.85, 0.8, 0.75), uv=4.0)
     M['paint'] = flat('Road_Paint', (0.78, 0.78, 0.76), 0.65)

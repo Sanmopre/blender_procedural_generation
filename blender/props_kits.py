@@ -17,11 +17,11 @@ GOLDEN = 2.39996323
 SPECIES = [
     # crown = ellipsoid envelope (centre height above the trunk base, radii xy / z) filled with foliage cards
     dict(name='Plane', trunk=3.1, lead=4.4, r0=0.19, np=10, f0=0.38, f1=0.97, el=(0.55, 1.2), lp=3.9, top=0.5,
-         droop=0.3, ns=9, ls=1.9, nleaf=7, card=1.25, wob=0.35, cz=6.6, crx=3.7, crz=3.0, ncard=320),
+         droop=0.3, ns=9, ls=1.9, nleaf=9, card=0.8, wob=0.35, cz=6.6, crx=3.7, crz=3.0, ncard=950),
     dict(name='Sophora', trunk=2.4, lead=3.0, r0=0.16, np=9, f0=0.42, f1=0.97, el=(0.35, 1.0), lp=3.4, top=0.65,
-         droop=0.5, ns=8, ls=1.6, nleaf=6, card=1.3, wob=0.45, cz=5.2, crx=3.4, crz=2.3, ncard=280),
+         droop=0.5, ns=8, ls=1.6, nleaf=8, card=0.85, wob=0.45, cz=5.2, crx=3.4, crz=2.3, ncard=800),
     dict(name='Privet', trunk=1.8, lead=1.9, r0=0.1, np=8, f0=0.35, f1=0.97, el=(0.55, 1.25), lp=1.8, top=0.7,
-         droop=0.15, ns=6, ls=0.9, nleaf=8, card=0.95, wob=0.25, cz=3.4, crx=1.9, crz=1.7, ncard=420),
+         droop=0.15, ns=6, ls=0.9, nleaf=10, card=0.62, wob=0.25, cz=3.4, crx=1.9, crz=1.7, ncard=1000),
 ]
 LODS = 3
 

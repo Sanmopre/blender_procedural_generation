@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13",
+ "generated": "2026-12-27",
  "assets": [
   {
    "id": "beige_wall_001",
@@ -20,7 +20,7 @@
     "textures/beige_wall_001_nor.jpg",
     "textures/beige_wall_001_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "plastered_wall_02",
@@ -40,7 +40,7 @@
     "textures/plastered_wall_02_nor.jpg",
     "textures/plastered_wall_02_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "large_red_bricks",
@@ -60,7 +60,7 @@
     "textures/large_red_bricks_nor.jpg",
     "textures/large_red_bricks_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "brick_wall_02",
@@ -80,7 +80,7 @@
     "textures/brick_wall_02_nor.jpg",
     "textures/brick_wall_02_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "granite_wall",
@@ -100,7 +100,7 @@
     "textures/granite_wall_nor.jpg",
     "textures/granite_wall_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "large_sandstone_blocks",
@@ -120,7 +120,7 @@
     "textures/large_sandstone_blocks_nor.jpg",
     "textures/large_sandstone_blocks_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "clay_roof_tiles",
@@ -140,7 +140,7 @@
     "textures/clay_roof_tiles_nor.jpg",
     "textures/clay_roof_tiles_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "clay_roof_tiles_02",
@@ -160,7 +160,7 @@
     "textures/clay_roof_tiles_02_nor.jpg",
     "textures/clay_roof_tiles_02_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "terracotta_floor_tiles",
@@ -180,7 +180,7 @@
     "textures/terracotta_floor_tiles_nor.jpg",
     "textures/terracotta_floor_tiles_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "concrete_floor_02",
@@ -188,7 +188,7 @@
    "authors": {
     "Rob Tuytel": "All"
    },
-   "date_published": "2018-09-04",
+   "date_published": "2018-09-03",
    "type": "texture",
    "source": "Poly Haven",
    "url": "https://polyhaven.com/a/concrete_floor_02",
@@ -200,7 +200,7 @@
     "textures/concrete_floor_02_nor.jpg",
     "textures/concrete_floor_02_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "granite_tile",
@@ -220,7 +220,7 @@
     "textures/granite_tile_nor.jpg",
     "textures/granite_tile_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "asphalt_02",
@@ -240,7 +240,7 @@
     "textures/asphalt_02_nor.jpg",
     "textures/asphalt_02_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "asphalt_04",
@@ -261,7 +261,7 @@
     "textures/asphalt_04_nor.jpg",
     "textures/asphalt_04_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "worn_asphalt",
@@ -281,7 +281,7 @@
     "textures/worn_asphalt_nor.jpg",
     "textures/worn_asphalt_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "concrete_tiles",
@@ -301,7 +301,7 @@
     "textures/concrete_tiles_nor.jpg",
     "textures/concrete_tiles_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "square_cobblestone",
@@ -321,7 +321,7 @@
     "textures/square_cobblestone_nor.jpg",
     "textures/square_cobblestone_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "leafy_grass",
@@ -341,7 +341,7 @@
     "textures/leafy_grass_nor.jpg",
     "textures/leafy_grass_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "park_dirt",
@@ -361,7 +361,7 @@
     "textures/park_dirt_nor.jpg",
     "textures/park_dirt_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "painted_metal_shutter",
@@ -383,7 +383,7 @@
     "textures/painted_metal_shutter_nor.jpg",
     "textures/painted_metal_shutter_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "brown_planks_03",
@@ -403,7 +403,7 @@
     "textures/brown_planks_03_nor.jpg",
     "textures/brown_planks_03_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "bark_platanus",
@@ -423,7 +423,7 @@
     "textures/bark_platanus_nor.jpg",
     "textures/bark_platanus_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "tree_bark_03",
@@ -443,7 +443,7 @@
     "textures/tree_bark_03_nor.jpg",
     "textures/tree_bark_03_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "chinese_hackberry_bark",
@@ -463,7 +463,228 @@
     "textures/chinese_hackberry_bark_nor.jpg",
     "textures/chinese_hackberry_bark_rough.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "painted_plaster_wall",
+   "name": "Painted Plaster Wall",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "date_published": "2024-01-25",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/painted_plaster_wall",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "painted plaster facades (pale tints)",
+   "files": [
+    "textures/painted_plaster_wall_diff.jpg",
+    "textures/painted_plaster_wall_nor.jpg",
+    "textures/painted_plaster_wall_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "red_plaster_weathered",
+   "name": "Red Plaster Weathered",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "date_published": "2022-11-17",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/red_plaster_weathered",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "weathered terracotta / almagra plaster facades",
+   "files": [
+    "textures/red_plaster_weathered_diff.jpg",
+    "textures/red_plaster_weathered_nor.jpg",
+    "textures/red_plaster_weathered_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "grey_plaster_02",
+   "name": "Grey Plaster 02",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "date_published": "2018-06-18",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/grey_plaster_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "weathered party walls (medianeras), old concrete",
+   "files": [
+    "textures/grey_plaster_02_diff.jpg",
+    "textures/grey_plaster_02_nor.jpg",
+    "textures/grey_plaster_02_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "red_brick_03",
+   "name": "Red Brick 03",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "date_published": "2018-06-28",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/red_brick_03",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "old red brick facades",
+   "files": [
+    "textures/red_brick_03_diff.jpg",
+    "textures/red_brick_03_nor.jpg",
+    "textures/red_brick_03_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "square_tiled_wall",
+   "name": "Square Tiled Wall",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "date_published": "2024-07-18",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/square_tiled_wall",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "1970s ceramic mosaic facades",
+   "files": [
+    "textures/square_tiled_wall_diff.jpg",
+    "textures/square_tiled_wall_nor.jpg",
+    "textures/square_tiled_wall_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "marble_01",
+   "name": "Marble 01",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "date_published": "2018-10-24",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/marble_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "limestone / marble plinths, shopfronts and trims",
+   "files": [
+    "textures/marble_01_diff.jpg",
+    "textures/marble_01_nor.jpg",
+    "textures/marble_01_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "granite_tile_03",
+   "name": "Granite Tile 03",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "date_published": "2025-04-17",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/granite_tile_03",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "polished granite shopfront cladding",
+   "files": [
+    "textures/granite_tile_03_diff.jpg",
+    "textures/granite_tile_03_nor.jpg",
+    "textures/granite_tile_03_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "patterned_terracotta_tiling",
+   "name": "Patterned Terracotta Tiling",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "date_published": "2026-08-12",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/patterned_terracotta_tiling",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "terrace floors (azoteas)",
+   "files": [
+    "textures/patterned_terracotta_tiling_diff.jpg",
+    "textures/patterned_terracotta_tiling_nor.jpg",
+    "textures/patterned_terracotta_tiling_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "clay_roof_tiles_03",
+   "name": "Clay Roof Tiles 03",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "date_published": "2024-07-09",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/clay_roof_tiles_03",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "pitched roofs (flat tiles)",
+   "files": [
+    "textures/clay_roof_tiles_03_diff.jpg",
+    "textures/clay_roof_tiles_03_nor.jpg",
+    "textures/clay_roof_tiles_03_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "fine_grained_wood",
+   "name": "Fine Grained Wood",
+   "authors": {
+    "Rob Tuytel": "All"
+   },
+   "date_published": "2021-03-06",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/fine_grained_wood",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "varnished window frames, shutters, eave rafters",
+   "files": [
+    "textures/fine_grained_wood_diff.jpg",
+    "textures/fine_grained_wood_nor.jpg",
+    "textures/fine_grained_wood_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "wood_table_001",
+   "name": "Wood Table 001",
+   "authors": {
+    "Dimitrios Savva": "Photography",
+    "Rico Cilliers": "Processing"
+   },
+   "date_published": "2021-07-16",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wood_table_001",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "varnished mahogany entrance doors",
+   "files": [
+    "textures/wood_table_001_diff.jpg",
+    "textures/wood_table_001_nor.jpg",
+    "textures/wood_table_001_rough.jpg"
+   ],
+   "retrieved": "2026-12-27"
   },
   {
    "id": "street_lamp_01",
@@ -485,7 +706,7 @@
     "models/street_lamp_01/textures/street_lamp_01_diff_1k.jpg",
     "models/street_lamp_01/textures/street_lamp_01_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "street_lamp_02",
@@ -507,7 +728,7 @@
     "models/street_lamp_02/textures/street_lamp_02_diff_1k.jpg",
     "models/street_lamp_02/textures/street_lamp_02_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "water_manhole_cover",
@@ -529,7 +750,7 @@
     "models/water_manhole_cover/water_manhole_cover.bin",
     "models/water_manhole_cover/water_manhole_cover.gltf"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "planter_box_01",
@@ -551,7 +772,7 @@
     "models/planter_box_01/textures/planter_box_01_diff_1k.jpg",
     "models/planter_box_01/textures/planter_box_01_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "planter_box_02",
@@ -573,7 +794,7 @@
     "models/planter_box_02/textures/planter_box_02_diff_1k.jpg",
     "models/planter_box_02/textures/planter_box_02_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "potted_plant_04",
@@ -595,7 +816,363 @@
     "models/potted_plant_04/textures/potted_plant_04_diff_1k.jpg",
     "models/potted_plant_04/textures/potted_plant_04_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "exterior_aircon_unit",
+   "name": "Exterior Aircon Unit",
+   "authors": {
+    "Monsta3D": "All"
+   },
+   "date_published": "2023-08-16",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/exterior_aircon_unit",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "split AC condensers on facades",
+   "files": [
+    "models/exterior_aircon_unit/exterior_aircon_unit.bin",
+    "models/exterior_aircon_unit/exterior_aircon_unit.gltf",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_01_arm_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_01_diff_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_01_nor_gl_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_01_opacity_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_02_arm_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_02_nor_gl_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_arm_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_diff_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_01_nor_gl_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_arm_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_nor_gl_1k.jpg",
+    "models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_opacity_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "lion_head",
+   "name": "Lion Head",
+   "authors": {
+    "Tina": "All"
+   },
+   "date_published": "2025-02-21",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/lion_head",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "stone lion-head keystones over portals",
+   "files": [
+    "models/lion_head/lion_head.bin",
+    "models/lion_head/lion_head.gltf",
+    "models/lion_head/textures/lion_head_arm_1k.jpg",
+    "models/lion_head/textures/lion_head_diff_1k.jpg",
+    "models/lion_head/textures/lion_head_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "security_camera_01",
+   "name": "Security Camera 01",
+   "authors": {
+    "Alexander Otterbeck": "Modeling & Texturing",
+    "Yann Kervran": "Rigging"
+   },
+   "date_published": "2023-09-29",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/security_camera_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "cameras over shops",
+   "files": [
+    "models/security_camera_01/security_camera_01.bin",
+    "models/security_camera_01/security_camera_01.gltf",
+    "models/security_camera_01/textures/security_camera_01_arm_1k.jpg",
+    "models/security_camera_01/textures/security_camera_01_diff_1k.jpg",
+    "models/security_camera_01/textures/security_camera_01_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "industrial_wall_lamp",
+   "name": "Industrial Wall Lamp",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2025-06-02",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/industrial_wall_lamp",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "shopfront lamps",
+   "files": [
+    "models/industrial_wall_lamp/industrial_wall_lamp.bin",
+    "models/industrial_wall_lamp/industrial_wall_lamp.gltf",
+    "models/industrial_wall_lamp/textures/industrial_wall_lamp_arm_1k.jpg",
+    "models/industrial_wall_lamp/textures/industrial_wall_lamp_diff_1k.jpg",
+    "models/industrial_wall_lamp/textures/industrial_wall_lamp_emissive_1k.jpg",
+    "models/industrial_wall_lamp/textures/industrial_wall_lamp_glass_arm_1k.jpg",
+    "models/industrial_wall_lamp/textures/industrial_wall_lamp_glass_diff_1k.jpg",
+    "models/industrial_wall_lamp/textures/industrial_wall_lamp_glass_nor_gl_1k.jpg",
+    "models/industrial_wall_lamp/textures/industrial_wall_lamp_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "propane_tank",
+   "name": "Propane Tank",
+   "authors": {
+    "Slinc": "All"
+   },
+   "date_published": "2026-03-20",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/propane_tank",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "butane bottles on balconies",
+   "files": [
+    "models/propane_tank/propane_tank.bin",
+    "models/propane_tank/propane_tank.gltf",
+    "models/propane_tank/textures/propane_tank_arm_1k.jpg",
+    "models/propane_tank/textures/propane_tank_diff_1k.jpg",
+    "models/propane_tank/textures/propane_tank_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "planter_pot_clay",
+   "name": "Planter Pot Clay",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "date_published": "2023-02-06",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/planter_pot_clay",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "clay pots on window sills and terraces",
+   "files": [
+    "models/planter_pot_clay/planter_pot_clay.bin",
+    "models/planter_pot_clay/planter_pot_clay.gltf",
+    "models/planter_pot_clay/textures/planter_pot_clay_arm_1k.jpg",
+    "models/planter_pot_clay/textures/planter_pot_clay_diff_1k.jpg",
+    "models/planter_pot_clay/textures/planter_pot_clay_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "potted_plant_01",
+   "name": "Potted Plant 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "date_published": "2021-07-21",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/potted_plant_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "large potted plants at portals and terraces",
+   "files": [
+    "models/potted_plant_01/potted_plant_01.bin",
+    "models/potted_plant_01/potted_plant_01.gltf",
+    "models/potted_plant_01/textures/potted_plant_01_leaves_diff_1k.jpg",
+    "models/potted_plant_01/textures/potted_plant_01_leaves_nor_gl_1k.jpg",
+    "models/potted_plant_01/textures/potted_plant_01_leaves_rough_1k.jpg",
+    "models/potted_plant_01/textures/potted_plant_01_pot_diff_1k.jpg",
+    "models/potted_plant_01/textures/potted_plant_01_pot_nor_gl_1k.jpg",
+    "models/potted_plant_01/textures/potted_plant_01_pot_rough_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "potted_plant_02",
+   "name": "Potted Plant 02",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "date_published": "2021-08-06",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/potted_plant_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "large potted plants at portals and terraces",
+   "files": [
+    "models/potted_plant_02/potted_plant_02.bin",
+    "models/potted_plant_02/potted_plant_02.gltf",
+    "models/potted_plant_02/textures/potted_plant_02_leaves_diff_1k.jpg",
+    "models/potted_plant_02/textures/potted_plant_02_leaves_nor_gl_1k.jpg",
+    "models/potted_plant_02/textures/potted_plant_02_leaves_rough_1k.jpg",
+    "models/potted_plant_02/textures/potted_plant_02_pot_diff_1k.jpg",
+    "models/potted_plant_02/textures/potted_plant_02_pot_nor_gl_1k.jpg",
+    "models/potted_plant_02/textures/potted_plant_02_pot_rough_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "outdoor_table_chair_set_01",
+   "name": "Outdoor Table Chair Set 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-10-13",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "cafe terraces",
+   "files": [
+    "models/outdoor_table_chair_set_01/outdoor_table_chair_set_01.bin",
+    "models/outdoor_table_chair_set_01/outdoor_table_chair_set_01.gltf",
+    "models/outdoor_table_chair_set_01/textures/outdoor_table_chair_set_01_chair_arm_1k.jpg",
+    "models/outdoor_table_chair_set_01/textures/outdoor_table_chair_set_01_chair_diff_1k.jpg",
+    "models/outdoor_table_chair_set_01/textures/outdoor_table_chair_set_01_chair_nor_gl_1k.jpg",
+    "models/outdoor_table_chair_set_01/textures/outdoor_table_chair_set_01_table_arm_1k.jpg",
+    "models/outdoor_table_chair_set_01/textures/outdoor_table_chair_set_01_table_diff_1k.jpg",
+    "models/outdoor_table_chair_set_01/textures/outdoor_table_chair_set_01_table_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "wine_barrel_01",
+   "name": "Wine Barrel 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wine_barrel_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "bar barrels",
+   "files": [
+    "models/wine_barrel_01/textures/wine_barrel_01_arm_1k.jpg",
+    "models/wine_barrel_01/textures/wine_barrel_01_diff_1k.jpg",
+    "models/wine_barrel_01/textures/wine_barrel_01_nor_gl_1k.jpg",
+    "models/wine_barrel_01/wine_barrel_01.bin",
+    "models/wine_barrel_01/wine_barrel_01.gltf"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "standing_chalkboard_01",
+   "name": "Standing Chalkboard 01",
+   "authors": {
+    "ParzivalCG": "All"
+   },
+   "date_published": "2021-12-24",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/standing_chalkboard_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "menu boards",
+   "files": [
+    "models/standing_chalkboard_01/standing_chalkboard_01.bin",
+    "models/standing_chalkboard_01/standing_chalkboard_01.gltf",
+    "models/standing_chalkboard_01/textures/standing_chalkboard_01_board_arm_1k.jpg",
+    "models/standing_chalkboard_01/textures/standing_chalkboard_01_board_diff_1k.jpg",
+    "models/standing_chalkboard_01/textures/standing_chalkboard_01_board_nor_gl_1k.jpg",
+    "models/standing_chalkboard_01/textures/standing_chalkboard_01_frame_arm_1k.jpg",
+    "models/standing_chalkboard_01/textures/standing_chalkboard_01_frame_diff_1k.jpg",
+    "models/standing_chalkboard_01/textures/standing_chalkboard_01_frame_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "utility_box_01",
+   "name": "Utility Box 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2023-11-18",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/utility_box_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "street cabinets",
+   "files": [
+    "models/utility_box_01/textures/utility_box_01_arm_1k.jpg",
+    "models/utility_box_01/textures/utility_box_01_diff_1k.jpg",
+    "models/utility_box_01/textures/utility_box_01_nor_gl_1k.jpg",
+    "models/utility_box_01/utility_box_01.bin",
+    "models/utility_box_01/utility_box_01.gltf"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "utility_box_02",
+   "name": "Utility Box 02",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2023-11-24",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/utility_box_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "street cabinets",
+   "files": [
+    "models/utility_box_02/textures/utility_box_02_arm_1k.jpg",
+    "models/utility_box_02/textures/utility_box_02_diff_1k.jpg",
+    "models/utility_box_02/textures/utility_box_02_nor_gl_1k.jpg",
+    "models/utility_box_02/utility_box_02.bin",
+    "models/utility_box_02/utility_box_02.gltf"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "trashbag",
+   "name": "Trashbag",
+   "authors": {
+    "Benny Weimer": "All"
+   },
+   "date_published": "2026-06-09",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/trashbag",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "rubbish bags",
+   "files": [
+    "models/trashbag/textures/trashbag_arm_1k.jpg",
+    "models/trashbag/textures/trashbag_diff_1k.jpg",
+    "models/trashbag/textures/trashbag_nor_gl_1k.jpg",
+    "models/trashbag/trashbag.bin",
+    "models/trashbag/trashbag.gltf"
+   ],
+   "retrieved": "2026-12-27"
+  },
+  {
+   "id": "covered_car",
+   "name": "Covered Car",
+   "authors": {
+    "MP": "All"
+   },
+   "date_published": "2023-11-22",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/covered_car",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "parked cars under a cover",
+   "files": [
+    "models/covered_car/covered_car.bin",
+    "models/covered_car/covered_car.gltf",
+    "models/covered_car/textures/covered_car_arm_1k.jpg",
+    "models/covered_car/textures/covered_car_diff_1k.jpg",
+    "models/covered_car/textures/covered_car_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-27"
   },
   {
    "id": "jacaranda_tree",
@@ -615,7 +1192,7 @@
     "textures/source/jacaranda_tree_leaves_diff.jpg",
     "textures/source/jacaranda_tree_leaves_alpha.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "tree_small_02",
@@ -634,7 +1211,7 @@
     "textures/source/tree_small_02_leaves_diff.jpg",
     "textures/source/tree_small_02_leaves_alpha.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   },
   {
    "id": "island_tree_02",
@@ -654,7 +1231,7 @@
     "textures/source/island_tree_02_leaves_diff.jpg",
     "textures/source/island_tree_02_leaves_alpha.jpg"
    ],
-   "retrieved": "2026-12-13"
+   "retrieved": "2026-12-27"
   }
  ]
 }

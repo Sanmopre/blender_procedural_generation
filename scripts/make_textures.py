@@ -356,4 +356,8 @@ if __name__ == '__main__':
     make_foliage()
     make_signs()
     make_awnings()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import decor_textures, paving_textures
+    decor_textures.make_all(ROOT)
+    paving_textures.make_all(ROOT)
     make_low()

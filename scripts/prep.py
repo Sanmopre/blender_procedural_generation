@@ -5,16 +5,24 @@ Output JSON (local metric coords, origin = region center):
   segments: exposed facade runs (direction chosen so that the LEFT side is outward)
   buildings: per-building style parameters
 
-Usage: python prep.py data/barajas_center.json <radius_m> data/input.json [offset_x offset_y] [--osm data/osm.json]
+Usage: python prep.py data/barajas_center.json <radius_m> data/input.json [offset_x offset_y] [--osm data/osm.json] [--ring 25]
   --osm: an exposed facade only counts as a street front (doors, shops...) if an OSM street / path is nearby;
          otherwise it faces a private yard (windows only).
+  --ring: metres of street around the selected buildings (the site box). Every building that reaches into it is
+         generated too, so no street ends in blank walls; 0 = only the buildings inside the radius.
 """
-import sys, json, math, hashlib
+import sys, os, json, math
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import facade
 
 ARGS = [a for a in sys.argv[1:]]
 OSM_PATH = None
 if '--osm' in ARGS:
     i = ARGS.index('--osm'); OSM_PATH = ARGS[i + 1]; del ARGS[i:i + 2]
+RING = 25.0
+if '--ring' in ARGS:
+    i = ARGS.index('--ring'); RING = float(ARGS[i + 1]); del ARGS[i:i + 2]
 SRC, RADIUS, OUT = ARGS[0], float(ARGS[1]), ARGS[2]
 OFFX, OFFY = (float(ARGS[3]), float(ARGS[4])) if len(ARGS) > 4 else (0.0, 0.0)
 d = json.load(open(SRC))
@@ -22,7 +30,7 @@ CX, CY = d['center']
 CX, CY = CX + OFFX, CY + OFFY      # optional shift of the selection centre (metres)
 
 # OSM street lines (any highway=*), in the local frame of this region
-STREET_LINES = []
+STREET_LINES, STREET_NAMES = [], []
 if OSM_PATH:
     _o = json.load(open(OSM_PATH))
     _dx, _dy = _o['center_utm'][0] - CX, _o['center_utm'][1] - CY
@@ -30,6 +38,7 @@ if OSM_PATH:
         if 'highway' in w['tags'] and w['tags'].get('highway') not in ('steps',):
             pts = [(x + _dx, y + _dy) for x, y in w['pts']]
             STREET_LINES += list(zip(pts[:-1], pts[1:]))
+            STREET_NAMES += [w['tags'].get('name', '')] * (len(pts) - 1)
 
 
 def _pseg(p, a, b):
@@ -53,14 +62,9 @@ def faces_street(s, e):
     return False
 
 
-GROUND_H_RES = 3.3
-GROUND_H_SHOP = 3.9
+GROUND_H_RES = 3.5
+GROUND_H_SHOP = 4.2
 UPPER_H = 2.95
-
-
-def h01(*keys):
-    s = '|'.join(str(k) for k in keys).encode()
-    return int(hashlib.md5(s).hexdigest()[:8], 16) / 0xFFFFFFFF
 
 
 def area(poly):
@@ -149,52 +153,30 @@ for bi, b in enumerate(d['buildings']):
     if not any(p['floors_above'] > 0 for p in b['parts']):
         continue
     sel[bi] = b
+_core = [p['bbox'] for p in allparts if p['b'] in sel and p['floors'] > 0]
+SITE_BOX = [math.floor(min(b[0] for b in _core) - RING), math.floor(min(b[1] for b in _core) - RING),
+            math.ceil(max(b[2] for b in _core) + RING), math.ceil(max(b[3] for b in _core) + RING)]
+if RING > 0:
+    from shapely.geometry import Polygon, box
+    _box = box(*SITE_BOX)
+    for p in allparts:
+        if p['b'] not in sel and p['floors'] > 0 and Polygon(p['poly']).buffer(0).intersects(_box):
+            sel[p['b']] = d['buildings'][p['b']]
 
 
-def style_for(bi, b):
+styles = {}
+for bi, b in sorted(sel.items(), key=lambda kv: kv[1]['ref']):
+    boxes = [p['bbox'] for p in allparts if p['b'] == bi]
+    near = {q['b'] for q in allparts if q['b'] in styles and
+            any(q['bbox'][0] < x1 + 4 and q['bbox'][2] > x0 - 4 and q['bbox'][1] < y1 + 4 and q['bbox'][3] > y0 - 4 for x0, y0, x1, y1 in boxes)}
     year = int(b['year'] or 1970)
-    r = lambda k: h01(b['ref'], k)
-    use = b['use'] or ''
-    maxf = max([p['floors_above'] for p in b['parts']] + [1])
-    st = {}
-    if year < 1960:
-        st['wall_mat'] = [0, 1, 2, 3][int(r('w') * 4)]
-        st['scheme'] = [1, 2][int(r('s') * 2)]        # brown / green wood
-        st['bands'] = 1; st['surround'] = 1; st['rejas'] = 1
-        st['balcony_p'] = 0.55; st['bay_w'] = 2.6 + r('b') * 0.6
-        st['pitched'] = 1
-    elif year < 1992:
-        st['wall_mat'] = [4, 5, 4, 1][int(r('w') * 4)]
-        st['scheme'] = [0, 1, 0][int(r('s') * 3)]     # white alu / brown
-        st['bands'] = 1 if r('bd') < 0.5 else 0; st['surround'] = 0; st['rejas'] = 1 if r('rj') < 0.6 else 0
-        st['balcony_p'] = 0.45; st['bay_w'] = 3.0 + r('b') * 0.6
-        st['pitched'] = 1 if (maxf <= 2 or r('p') < 0.4) else 0
-    else:
-        st['wall_mat'] = [0, 1, 4, 5, 2][int(r('w') * 5)]
-        st['scheme'] = [0, 0, 1][int(r('s') * 3)]
-        st['bands'] = 1 if r('bd') < 0.3 else 0; st['surround'] = 1 if st['wall_mat'] < 4 and r('su') < 0.5 else 0
-        st['rejas'] = 1 if r('rj') < 0.3 else 0
-        st['balcony_p'] = 0.4; st['bay_w'] = 3.0 + r('b') * 0.7
-        st['pitched'] = 1 if r('p') < 0.6 else 0
-    st['shops'] = 1 if ('retail' in use or 'office' in use or (maxf >= 3 and r('sh') < 0.45)) else 0
-    st['awning_p'] = 0.12 + 0.2 * r('aw')
-    st['plants_p'] = 0.25 + 0.4 * r('pl')
-    st['ac_p'] = 0.10 + 0.2 * r('ac') if year > 1955 else 0.05
-    st['blind_color'] = int(r('bc') * 3)
-    st['garage_p'] = 0.45 if year >= 1960 else 0.12
-    st['shutters'] = 1 if (st['scheme'] in (1, 2) and st['wall_mat'] < 4 and r('sht') < 0.75) else 0
-    st['year'] = year
-    st['use'] = use
-    st['ref'] = b['ref']
-    st['ground_h'] = GROUND_H_SHOP if st['shops'] else GROUND_H_RES
-    return st
-
-
-styles = {bi: style_for(bi, b) for bi, b in sel.items()}
+    st = facade.choose_style(b['ref'], year, b['use'] or '', max([p['floors_above'] for p in b['parts']] + [1]), [styles[n] for n in near])
+    st.update(year=year, use=b['use'] or '', ref=b['ref'], ground_h=GROUND_H_SHOP if st['shops'] or st['family'] in ('eclectic', 'civic') else GROUND_H_RES)
+    styles[bi] = st
 
 
 def part_height(floors, st):
-    return 0 if floors <= 0 else st['ground_h'] + (floors - 1) * UPPER_H
+    return 0 if floors <= 0 else st['ground_h'] + (floors - 1) * st['upper_h']
 
 
 # neighbour lookup: which part (other than self) contains a point
@@ -273,7 +255,7 @@ for idx, P in enumerate(allparts):
                 'windows': 1 if kind in ('open', 'patio', 'same') else 0,
                 'street': 1 if kind == 'open' and faces_street(s, e) else 0,
                 'bid': bid_map[P['b']],
-                'part': len(parts_out),
+                'part': len(parts_out), 'edge': i, 'part_i': idx,
             })
         eaves.append(1 if exposed_len > 0.6 * L else 0)
     roof = 0
@@ -282,32 +264,61 @@ for idx, P in enumerate(allparts):
     parts_out.append({'poly': poly, 'height': H, 'floors': P['floors'], 'eave': eaves,
                       'roof': roof, 'bid': bid_map[P['b']]})
 
-# sidewalk corner extensions: a street run end gets extended (square corner) only where it meets
-# another street run at a convex building corner
-SW_W = 2.28
-street_runs = [g for g in segs_out if g['street'] and g['z0'] <= 0.01]
-for g in segs_out:
-    g['ext_s'] = 0.0; g['ext_e'] = 0.0
-for g in street_runs:
-    gx, gy = g['end'][0] - g['start'][0], g['end'][1] - g['start'][1]
-    gl = math.hypot(gx, gy)
-    for h in street_runs:
-        if h is g:
+
+
+def street_name(s, e):
+    """name of the closest street, shortened like on the tiles: CALLE PUERTO -> C/ PUERTO"""
+    m = ((s[0] + e[0]) / 2, (s[1] + e[1]) / 2)
+    near = [(_pseg(m, a, b), n) for (a, b), n in zip(STREET_LINES, STREET_NAMES) if n]
+    n = min(near)[1].upper() if near and min(near)[0] < 25 else ''
+    for a, b in (('CALLE ', 'C/ '), ('PLAZA ', 'PL. '), ('AVENIDA ', 'AV. '), ('PASAJE ', 'PJE. ')):
+        n = n.replace(a, b)
+    return n if len(n) < 26 else n[:25].rsplit(' ', 1)[0]
+
+
+def inner_corner(g, p, tol=0.45):
+    """does another exposed wall come out of the facade run g next to its end p (concave corner)?"""
+    L = math.dist(g['start'], g['end'])
+    n = (-(g['end'][1] - g['start'][1]) / L, (g['end'][0] - g['start'][0]) / L)
+    for h in segs_out:
+        if h is g or h['z1'] < g['z0'] + 0.5 or h['z0'] > g['z1'] - 0.5:
             continue
-        if math.dist(g['end'], h['start']) < 0.35:          # g -> h
-            hx, hy = h['end'][0] - h['start'][0], h['end'][1] - h['start'][1]
-            hl = math.hypot(hx, hy)
-            cr = (gx * hy - gy * hx) / (gl * hl + 1e-9)
-            if cr < -0.15:                                  # right turn = convex corner (interior on the right)
-                g['ext_e'] = SW_W; h['ext_s'] = SW_W
+        for a, b in ((h['start'], h['end']), (h['end'], h['start'])):
+            if math.dist(a, p) < tol and ((b[0] - a[0]) * n[0] + (b[1] - a[1]) * n[1]) > 0.3 * math.dist(a, b):
+                return 1
+    # a wall of a neighbour (covered or party wall) in front of the end counts too
+    d = ((g['end'][0] - g['start'][0]) / L, (g['end'][1] - g['start'][1]) / L)
+    s = -1 if p is g['start'] else 1
+    q = (p[0] + n[0] * 0.5 + d[0] * s * 0.3, p[1] + n[1] * 0.5 + d[1] * s * 0.3)
+    j = lookup(q, g['part_i'])
+    return 1 if j is not None and allparts[j]['floors'] > g['first_floor'] else 0
+
+
+# every window, door, moulding and ornament (scripts/facade.py)
+fac = facade.Facades()
+by_bid = {bid_map[bi]: st for bi, st in styles.items()}
+for si, g in enumerate(segs_out):
+    (ax, ay), (bx, by_) = g['start'], g['end']
+    L = math.dist(g['start'], g['end'])
+    pt = parts_out[g['part']]
+    run = {'sx': ax, 'sy': ay, 'dx': (bx - ax) / L, 'dy': (by_ - ay) / L, 'yaw': math.atan2(by_ - ay, bx - ax), 'L': L, 'z0': g['z0'], 'z1': g['z1'],
+           'floors': g['floors'], 'ff': g['first_floor'], 'win': g['windows'], 'street': g['street'], 'bid': g['bid'], 'roof': pt['roof'],
+           'eave': pt['eave'][g['edge']], 'seg': si,
+           'in_s': inner_corner(g, g['start']), 'in_e': inner_corner(g, g['end'])}
+    st = by_bid[g['bid']]
+    fac.run(run, st, street_name(g['start'], g['end']) or st['street'])
+for pt in parts_out:
+    if not pt['roof']:
+        fac.roof(pt['poly'], pt['height'], by_bid[pt['bid']], pt['bid'])
+print('facades:', len(fac.openings), 'openings', len(fac.trims), 'mouldings', len(fac.decor), 'pieces of', len({d['k'] for d in fac.decor}), 'kinds')
 
 bl_out = []
 for bi in sorted(sel):
     st = dict(styles[bi]); st['bid'] = bid_map[bi]
     bl_out.append(st)
 
-json.dump({'center_utm': [CX, CY], 'crs': 'EPSG:25830', 'parts': parts_out, 'segments': segs_out,
-           'buildings': bl_out}, open(OUT, 'w'), indent=1)
+json.dump({'center_utm': [CX, CY], 'site_box': SITE_BOX, 'crs': 'EPSG:25830', 'parts': parts_out, 'segments': segs_out,
+           'buildings': bl_out, 'openings': fac.openings, 'trims': fac.trims, 'decor': fac.decor, 'shops': fac.shops}, open(OUT, 'w'), indent=1)
 print('buildings', len(bl_out), 'parts', len(parts_out), 'segments', len(segs_out),
       'pitched', sum(p['roof'] for p in parts_out),
       'window segs', sum(s['windows'] for s in segs_out))

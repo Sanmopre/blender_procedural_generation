@@ -1,0 +1,349 @@
+"""What makes a street look lived in. Called by prep_site.py after the regulated furniture (furniture.py) is placed;
+fills the pedestrian streets, squares and sidewalks with improvised, plausible elements:
+
+  cafe terraces with parasols in front of the bars, shade sails, light strings and bunting across narrow streets, a fountain
+  or bandstand and a kiosk in the squares, planters, barrels, boards, fruit crates, utility cabinets, rubbish bags, covered
+  cars, drain gratings, utility covers, stains and fallen leaves.
+
+Output rows: {k: "kit|{parameters}" (blender/street_kits.py, facade_kits.py or an imported model), p, yaw, s}
+"""
+import json, math, random
+from shapely.geometry import Point, LineString, box
+from shapely.ops import unary_union
+from shapely.prepared import prep
+from shapely import affinity
+from furniture import R as PROP_R
+
+
+class StreetLife:
+    def __init__(self, c, props, shops, plazas, drains, angle):
+        self.c, self.props, self.shops, self.plazas, self.drains, self.ang = c, props, shops, plazas, drains, angle
+        self.rnd = random.Random(c['seed'] + 77)
+        self.rows, self.solid = [], [(p['x'], p['y'], PROP_R.get(p['k'], .4)) for p in props if p['k'] != 6]
+        self.ped = c['ped'].intersection(c['BOX'].buffer(-1))
+        self.ped_p, self.build_p = prep(self.ped), prep(c['BUILD'])
+        self.walk = unary_union([c['ped'], c['side']])
+        self.walk_p = prep(self.walk)
+        self.edge = c['BUILD'].boundary
+        self.lane = unary_union([l.buffer(1.1) for l in c['ped_lines']]) if c['ped_lines'] else Point(1e6, 0).buffer(1)
+        self.lane_p = prep(self.lane)
+
+    def put(self, kit, x, y, /, z=None, yaw=0.0, s=1.0, up=0.0, **kw):
+        z = (self.c['surface_z'](x, y) if z is None else z) + up
+        self.rows.append({'k': kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False), 'p': [round(x, 3), round(y, 3), round(z, 4)],
+                          'yaw': round(yaw, 4), 's': [round(s, 3)] * 3})
+
+    def model(self, n, x, y, /, yaw=0.0, s=1.0, ratio=.4, **kw):
+        self.put('model', x, y, yaw=yaw, s=s, n=n, ratio=ratio, **kw)
+
+    def free(self, x, y, r, area=None):
+        return (area or self.walk_p).contains(Point(x, y).buffer(r * .9)) and all(math.hypot(x - a, y - b) > r + q + .15 for a, b, q in self.solid)
+
+    def take(self, x, y, r):
+        self.solid.append((x, y, r))
+
+    # ------------------------------------------------------------ squares
+    def squares(self):
+        big = sorted(self.plazas, key=lambda g: -g.area)
+        for i, pz in enumerate(big):
+            if pz.area < 260:
+                continue
+            core = pz.buffer(-5.5)
+            if core.is_empty:
+                continue
+            c0 = max(getattr(core, 'geoms', [core]), key=lambda g: g.area).representative_point()
+            best = None
+            for dx in range(-10, 11, 2):
+                for dy in range(-10, 11, 2):
+                    x, y = c0.x + dx, c0.y + dy
+                    if self.free(x, y, 3.8, self.ped_p):
+                        d = -pz.exterior.distance(Point(x, y))
+                        if best is None or d < best[0]:
+                            best = (d, x, y)
+            if best:
+                _, x, y = best
+                if i % 2 == 0:
+                    self.put('fountain_big', x, y, yaw=self.ang, r=2.4); r = 3.4
+                else:
+                    self.put('bandstand', x, y, yaw=self.ang); r = 4.6
+                self.take(x, y, r)
+                for k in range(8):                                      # benches and planters in a ring around it
+                    a = self.ang + (k + .5) * math.pi / 4
+                    bx, by = x + (r + 2.3) * math.cos(a), y + (r + 2.3) * math.sin(a)
+                    if self.free(bx, by, .9, self.ped_p):
+                        if k % 2:
+                            self.put('planter', bx, by, yaw=a, st='round', seed=k); self.take(bx, by, .6)
+                        else:
+                            self.props.append({'k': 1, 'v': 0, 'x': round(bx, 3), 'y': round(by, 3), 'z': round(self.c['surface_z'](bx, by), 3), 'yaw': round(a + math.pi / 2, 4), 's': 1.0})
+                            self.take(bx, by, .9)
+            self.near(pz, 'kiosk', 1.9, dict(c=self.rnd.choice([1, 2, 4]), name=self.rnd.choice(['PRENSA', 'FLORES', 'HELADOS'])), 1)
+            self.near(pz, 'advert', .8, dict(k=self.rnd.randrange(6)), 2)
+            lamps = 0                                                   # lamp posts and planters on a loose grid
+            x0, y0, x1, y1 = pz.bounds
+            for gx in range(int(x0), int(x1), 9):
+                for gy in range(int(y0), int(y1), 9):
+                    x, y = gx + self.rnd.uniform(-1, 1), gy + self.rnd.uniform(-1, 1)
+                    if pz.buffer(-1.5).contains(Point(x, y)) and self.free(x, y, .75, self.ped_p):
+                        if (gx // 9 + gy // 9) % 2 and lamps < 8:
+                            self.props.append({'k': 5, 'v': 0, 'x': round(x, 3), 'y': round(y, 3), 'z': round(self.c['surface_z'](x, y), 3), 'yaw': round(self.ang, 4), 's': 1.0}); lamps += 1
+                        else:
+                            self.put('planter', x, y, yaw=self.ang, st=self.rnd.choice(['square', 'round', 'steel']), seed=self.rnd.randrange(5))
+                        self.take(x, y, .75)
+
+    def near(self, pz, kit, r, kw, n):
+        ring = pz.buffer(-3.2).difference(pz.buffer(-6.5))
+        if ring.is_empty:
+            return
+        x0, y0, x1, y1 = ring.bounds
+        for _ in range(160):
+            x, y = self.rnd.uniform(x0, x1), self.rnd.uniform(y0, y1)
+            if n and ring.contains(Point(x, y)) and self.free(x, y, r + .5, self.ped_p):
+                self.put(kit, x, y, yaw=self.ang + self.rnd.randrange(4) * math.pi / 2, **kw); self.take(x, y, r); n -= 1
+
+    # ------------------------------------------------------------ in front of the shops
+    def shop_fronts(self):
+        for sh in self.shops:
+            c, s = math.cos(sh['yaw']), math.sin(sh['yaw'])
+            at = lambda u, o: (sh['x'] + c * u - s * o, sh['y'] + s * u + c * o)
+            if not sh['open']:
+                continue
+            t = sh['trade']
+            if t in ('BAR', 'CAFETERÍA', 'HELADERÍA', 'BODEGA', 'PANADERÍA'):
+                self.terrace(at, sh)
+                x, y = at(sh['w'] / 2 + .35, .75)
+                if self.free(x, y, .4):
+                    self.model('standing_chalkboard_01', x, y, yaw=sh['yaw'] + math.pi + self.rnd.uniform(-.4, .4), s=.72); self.take(x, y, .35)
+            if t in ('BAR', 'BODEGA', 'ULTRAMARINOS'):
+                for u in (-sh['w'] / 2 - .15, -sh['w'] / 2 - 1.0):
+                    x, y = at(u, .55)
+                    if self.free(x, y, .38):
+                        self.model('wine_barrel_01', x, y, yaw=self.rnd.uniform(0, 6)); self.take(x, y, .38)
+            elif t in ('FRUTERÍA', 'ULTRAMARINOS', 'FLORISTERÍA'):
+                x, y = at(-.35, .5)
+                if t != 'FLORISTERÍA':
+                    self.put('crates', *at(-.4, .12), yaw=sh['yaw'], seed=self.rnd.randrange(4)); self.take(x, y, .9)
+                else:
+                    for u in (-1.4, -.9, -.4, .1):
+                        self.model(self.rnd.choice(['planter_box_01', 'potted_plant_01', 'potted_plant_02']), *at(u, .45), yaw=self.rnd.uniform(0, 6), ratio=.12)
+            elif self.rnd.random() < .55:
+                for u in (-sh['w'] / 2 - .28, sh['w'] / 2 + .28):
+                    x, y = at(u, .42)
+                    if self.free(x, y, .3):
+                        self.model('potted_plant_01', x, y, yaw=self.rnd.uniform(0, 6), ratio=.12, s=.95); self.take(x, y, .3)
+
+    def terrace(self, at, sh):
+        c, m = self.rnd.randrange(8), 0
+        for row in (3.4, 6.3, 9.2):
+            for u in (0, 2.9, -2.9, 5.8):
+                x, y = at(u, row)
+                if m < 5 and self.free(x, y, 1.15, self.ped_p) and self.edge.distance(Point(x, y)) > 2.2 and not (row < 6 and self.lane_p.contains(Point(x, y)) and self.edge.distance(Point(x, y)) < 3.4):
+                    self.set(x, y, sh['yaw'], c); m += 1
+
+    def set(self, x, y, line, c, parasol=True):
+        """table, chairs and a parasol; line: direction of the row (the parasols of a terrace stay parallel)"""
+        self.model('outdoor_table_chair_set_01', x, y, yaw=line + math.pi / 2 + self.rnd.uniform(-.12, .12), ratio=.45)
+        self.take(x, y, 1.15)
+        if parasol:
+            self.put('parasol', x - .80 * math.sin(line), y + .80 * math.cos(line), yaw=line, c=c, r=1.35)
+
+    def big_terraces(self):
+        """terraces that belong to nobody in particular, in the squares"""
+        for pz in sorted(self.plazas, key=lambda g: -g.area)[:4]:
+            in_ = prep(pz.buffer(-2.4))
+            x0, y0, x1, y1 = pz.bounds; c = self.rnd.randrange(8); n = 0
+            for _ in range(60):
+                x, y = self.rnd.uniform(x0, x1), self.rnd.uniform(y0, y1)
+                if n >= 2 or not in_.contains(Point(x, y)):
+                    continue
+                got = 0
+                for i in range(3):
+                    for j in range(2):
+                        a, b = (i - 1) * 2.9, (j - .5) * 2.9
+                        q = self.ang; px, py = x + a * math.cos(q) - b * math.sin(q), y + a * math.sin(q) + b * math.cos(q)
+                        if in_.contains(Point(px, py)) and self.free(px, py, 1.15, self.ped_p):
+                            self.set(px, py, q, c); got += 1
+                if got >= 3:
+                    n += 1; c = self.rnd.randrange(8)
+
+    # ------------------------------------------------------------ across the pedestrian streets
+    def overhead(self):
+        BOX = self.c['BOX'].buffer(-2)
+        for li, l0 in enumerate(self.c['ped_lines']):
+            l0 = l0.intersection(BOX)
+            style = self.rnd.choice(['sail', 'sail', 'bulbs', 'mix', 'garland', None, None])
+            for g in getattr(l0, 'geoms', [l0]):
+                if style is None or g.geom_type != 'LineString' or g.length < 8:
+                    continue
+                s, k = self.rnd.uniform(2.5, 5), 0
+                while s < g.length - 2:
+                    p, q = g.interpolate(s), g.interpolate(min(s + .5, g.length))
+                    tx, ty = q.x - p.x, q.y - p.y; n = math.hypot(tx, ty) or 1; nx, ny = -ty / n, tx / n
+                    d = []
+                    for sg in (1, -1):
+                        h = LineString([(p.x, p.y), (p.x + nx * 9 * sg, p.y + ny * 9 * sg)]).intersection(self.edge)
+                        d.append(p.distance(h) if not h.is_empty else None)
+                    if None not in d and 3.5 < d[0] + d[1] < 13 and min(d) > .8 and self.ped_p.contains(p):
+                        L = d[0] + d[1]; off = (d[0] - d[1]) / 2
+                        x, y = p.x + nx * off, p.y + ny * off; yaw = math.atan2(ny, nx)
+                        z = self.c['surface_z'](x, y)
+                        kind = style if style != 'mix' else ('sail', 'bulbs')[k % 2]
+                        if kind == 'sail':
+                            self.put('sail', x, y, z=z + 7.1 + .35 * (k % 2), yaw=yaw, L=round(L * 2) / 2, w=3.1, c=(li + k) % 3, seed=k % 4)
+                        elif kind == 'bulbs':
+                            self.put('bulbs', x, y, z=z + 5.7, yaw=yaw + (.35 if k % 2 else -.35), L=round(L * 2) / 2 + .5)
+                        else:
+                            self.put('garland', x, y, z=z + 6.0, yaw=yaw + (.3 if k % 2 else -.3), L=round(L * 2) / 2 + .5, seed=k % 3)
+                    s += 4.3 if style == 'sail' else 5.0; k += 1
+
+    # ------------------------------------------------------------ along the walls, on the ground
+    def wall_side(self):
+        """cabinets, planters and bags leaning on the facades"""
+        ls = self.edge.intersection(self.walk.buffer(.6)).intersection(self.c['BOX'].buffer(-1.5))
+        near_shop = [(s['x'], s['y'], s['w'] / 2 + .9) for s in self.shops]
+        for g in getattr(ls, 'geoms', [ls]):
+            if g.geom_type != 'LineString':
+                continue
+            s = self.rnd.uniform(1, 6)
+            while s < g.length:
+                p, q = g.interpolate(s), g.interpolate(min(s + .3, g.length))
+                tx, ty = q.x - p.x, q.y - p.y; n = math.hypot(tx, ty)
+                if n > .1:
+                    for sg in (1, -1):
+                        nx, ny = -ty / n * sg, tx / n * sg
+                        x, y = p.x + nx * .42, p.y + ny * .42
+                        if self.walk_p.contains(Point(x, y).buffer(.3)) and self.free(x, y, .45) and not any(math.hypot(x - a, y - b) < r for a, b, r in near_shop):
+                            yaw = math.atan2(ny, nx) - math.pi / 2; r = self.rnd.random()
+                            if r < .16: self.model(self.rnd.choice(['utility_box_01', 'utility_box_02']), x, y, yaw=yaw + math.pi)
+                            elif r < .50 and self.edge.distance(Point(p.x + nx * 3.4, p.y + ny * 3.4)) > .9: self.put('planter', x + nx * .1, y + ny * .1, yaw=yaw, st='long', seed=self.rnd.randrange(4))
+                            elif r < .56: self.model('trashbag', x, y, yaw=self.rnd.uniform(0, 6)); self.model('trashbag', x + tx / n * .5, y + ty / n * .5, yaw=self.rnd.uniform(0, 6), s=.85)
+                            elif r < .72: self.model(self.rnd.choice(['potted_plant_01', 'potted_plant_02']), x, y, yaw=self.rnd.uniform(0, 6), ratio=.12)
+                            else: break
+                            self.take(x, y, .8)
+                            break
+                s += self.rnd.uniform(5, 11)
+
+    def ground(self):
+        rnd = self.rnd
+        for d in self.drains:                                           # grating along the central channel
+            n = int(d.length)
+            for i in range(n):
+                p, q = d.interpolate(i + .5), d.interpolate(min(i + .7, d.length))
+                if self.ped_p.contains(p) and self.c['BOX'].contains(p):
+                    self.put('grate', p.x, p.y, yaw=math.atan2(q.y - p.y, q.x - p.x), L=1.0)
+        every = unary_union([self.walk, self.c['carr']]).intersection(self.c['BOX'].buffer(-1.5))
+        ep = prep(every.buffer(-.7)); x0, y0, x1, y1 = every.bounds
+        drain = unary_union(self.drains).buffer(.7) if self.drains else Point(1e6, 0)
+        dp = prep(drain)
+        n = int(every.area / 26); h = 0
+        for _ in range(int(n * (x1 - x0) * (y1 - y0) / max(every.area, 1))):
+            x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1); P = Point(x, y)
+            if not ep.contains(P):
+                continue
+            car = self.c['carr'].contains(P)
+            r = rnd.random()
+            if r < .20 and not car and not dp.contains(P) and self.free(x, y, .5):
+                self.put('cover', x, y, yaw=self.ang, st=rnd.choice([0, 0, 1, 2])); self.take(x, y, .5)
+            else:
+                k = rnd.choice([0, 1, 2]) if not car else rnd.choice([0, 0, 2])
+                q = rnd.choice([.5, .8, 1.2]) if not car else rnd.choice([.8, 1.4]); h = (h + 1) % 4
+                if ep.contains(P.buffer(q)):
+                    self.put('spot', x, y, yaw=rnd.uniform(0, 6.28), k=k, r=q, h=h)
+        for t in [p for p in self.props if p['k'] in (0, 11)]:          # leaves under the trees
+            for _ in range(2):
+                a, d = rnd.uniform(0, 6.28), rnd.uniform(.8, 2.4); x, y = t['x'] + d * math.cos(a), t['y'] + d * math.sin(a)
+                if every.contains(Point(x, y).buffer(.8)):
+                    self.put('spot', x, y, yaw=a, k=3, r=1.0, h=rnd.randrange(4))
+        pk = self.c['park_zone']                                        # cars under covers in the parking lane
+        if not pk.is_empty:
+            for g in getattr(pk, 'geoms', [pk]):
+                if g.geom_type == 'Polygon' and g.area > 25:
+                    m = g.minimum_rotated_rectangle.exterior.coords
+                    e = max(zip(m, m[1:]), key=lambda s: math.dist(*s)); yaw = math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0])
+                    for _ in range(12):
+                        x, y = rnd.uniform(g.bounds[0], g.bounds[2]), rnd.uniform(g.bounds[1], g.bounds[3])
+                        if g.buffer(-.7).contains(Point(x, y)) and self.c['BOX'].buffer(-4).contains(Point(x, y)) and all(math.hypot(x - a, y - b) > 2.6 + q for a, b, q in self.solid):
+                            self.model('covered_car', x, y, yaw=yaw + math.pi / 2, ratio=.6); self.take(x, y, 2.4)
+
+    def run(self):
+        self.squares()
+        self.shop_fronts()
+        self.big_terraces()
+        self.overhead()
+        self.wall_side()
+        self.ground()
+        return self.rows
+
+
+# ---------------------------------------------------------------- pavement design
+def main_angle(build):
+    """dominant direction of the walls (radians, modulo 90 degrees)"""
+    sx = sy = 0.0
+    for g in getattr(build, 'geoms', [build]):
+        c = list(g.exterior.coords)
+        for a, b in zip(c, c[1:]):
+            l = math.dist(a, b)
+            if l > 2:
+                q = 4 * math.atan2(b[1] - a[1], b[0] - a[0]); sx += l * math.cos(q); sy += l * math.sin(q)
+    return math.atan2(sy, sx) / 4
+
+
+def pavement(ped, build, ped_lines, clip, ang, seed=1):
+    """splits the pedestrian surface into materials. returns ({class: geometry}, squares, drain lines)"""
+    rnd = random.Random(seed)
+    ped = ped.intersection(clip)
+    geoms = lambda g: [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'Polygon' and h.area > .3]
+    open_ = ped.buffer(-6.5).buffer(6.4)
+    plazas = [g for g in geoms(open_.intersection(ped)) if g.area > 180]
+    P = unary_union(plazas) if plazas else Point(1e6, 0).buffer(.1)
+    border = build.buffer(1.25, join_style='mitre').intersection(ped)
+    slabs, brick, mosaic, drains = [border], [], [], []
+    for l in ped_lines:                                                 # cross bands + central channel
+        l = l.intersection(clip)
+        for g in getattr(l, 'geoms', [l]):
+            if g.geom_type != 'LineString' or g.length < 4:
+                continue
+            g = g.simplify(.4)
+            out = g.difference(P.buffer(.5))
+            for h in getattr(out, 'geoms', [out]):
+                if h.geom_type == 'LineString' and h.length > 3:
+                    drains.append(h); slabs.append(h.buffer(.42, cap_style='flat', join_style='mitre'))
+            s, k, style = 2.0, 0, rnd.random()
+            cuts = []
+            while s < g.length:
+                p, q = g.interpolate(s), g.interpolate(min(s + .4, g.length))
+                n = math.hypot(q.x - p.x, q.y - p.y)
+                if n > .05:
+                    nx, ny = -(q.y - p.y) / n, (q.x - p.x) / n
+                    b = LineString([(p.x - nx * 9, p.y - ny * 9), (p.x + nx * 9, p.y + ny * 9)])
+                    slabs.append(b.buffer(.30, cap_style='flat').difference(P)); cuts.append((p, nx, ny))
+                s += 6.4
+            if style < .45:                                             # every other panel in brick
+                for (p, nx, ny), (q, mx, my) in list(zip(cuts, cuts[1:]))[::2]:
+                    from shapely.geometry import Polygon
+                    brick.append(Polygon([(p.x - nx * 9, p.y - ny * 9), (p.x + nx * 9, p.y + ny * 9), (q.x + mx * 9, q.y + my * 9), (q.x - mx * 9, q.y - my * 9)]).buffer(0).difference(P))
+    for pz in plazas:                                                   # squares: slab grid with mosaic and sett panels
+        core = pz.buffer(-3.4, join_style='mitre')
+        if core.is_empty:
+            continue
+        ring = core.difference(core.buffer(-.7, join_style='mitre')); slabs.append(ring)
+        inner = core.buffer(-.7, join_style='mitre'); cx, cy = pz.centroid.x, pz.centroid.y
+        T, cells = 8.0, []
+        k = int(math.hypot(pz.bounds[2] - pz.bounds[0], pz.bounds[3] - pz.bounds[1]) / T) + 2
+        for i in range(-k, k + 1):
+            for j in range(-k, k + 1):
+                cell = affinity.rotate(box(cx + i * T + .35, cy + j * T + .35, cx + (i + 1) * T - .35, cy + (j + 1) * T - .35), math.degrees(ang), origin=(cx, cy))
+                if cell.intersects(inner):
+                    cells.append(cell.intersection(inner))              # the others keep the fan setts
+                    if (i + j) % 2 == 0:
+                        mosaic.append(cells[-1])
+        slabs.append(inner.difference(unary_union(cells)))
+    # (each class takes what is left by the ones before it)
+    out, used = {}, None
+    for name, gs in (('slabs', slabs), ('mosaic', mosaic), ('brickpave', brick)):
+        g = unary_union(gs).intersection(ped) if gs else Point(1e6, 0).buffer(.01).intersection(ped)
+        g = g if used is None else g.difference(used)
+        g = g.buffer(-.02, join_style='mitre').buffer(.02, join_style='mitre')
+        used = g if used is None else used.union(g)
+        out[name] = g
+    wide = ped.buffer(-10).buffer(9.9).intersection(ped)                # the squares proper, without the streets they run into
+    return out, [g for g in geoms(wide) if g.area > 260], drains

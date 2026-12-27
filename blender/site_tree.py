@@ -19,7 +19,8 @@ from gn import Tree
 
 # name, height above terrain, material key
 CLASSES = [('asphalt', 0.0, 'road_asphalt'), ('gutter', 0.005, 'road_gutter'), ('curb', 0.16, 'road_curb'),
-           ('sidewalk', 0.15, 'sidewalk'), ('setts', 0.03, 'setts'), ('grass', 0.04, 'grass'),
+           ('sidewalk', 0.15, 'sidewalk'), ('setts', 0.02, 'setts'), ('slabs', 0.03, 'slabs'), ('mosaic', 0.03, 'mosaic'),
+           ('brickpave', 0.03, 'brickpave'), ('grass', 0.04, 'grass'),
            ('ground', 0.0, 'dirt')]
 TERRAIN_T = 1.0      # thickness of the terrain solid
 
@@ -35,8 +36,9 @@ def _mode(nd, prop, value, sock=None):
     return nd
 
 
-def build(M, uv_tree, MATLIST, present=None):
-    """present: names of the surface classes that have polygons in this region (None = all). A Boolean
+def build(M, uv_tree, MATLIST, present=None, angle=0.0):
+    """angle: direction of the streets, the composed pavements are laid along it.
+    present: names of the surface classes that have polygons in this region (None = all). A Boolean
     INTERSECT with an empty prism returns the whole terrain solid, so missing classes must be skipped."""
     t = Tree('SB_Site',
              ins=[('Geometry', 'GEO'), ('Terrain', 'OBJ'), ('Areas', 'OBJ'), ('Lines', 'OBJ'), ('Crossings', 'OBJ'),
@@ -118,7 +120,7 @@ def build(M, uv_tree, MATLIST, present=None):
         s = t.setmat(s, M[mk])
         surf[name] = s
     road = t.join(surf['asphalt'], surf['gutter'])
-    walk = t.join(surf['sidewalk'], surf['curb'], surf['setts'])
+    walk = t.join(surf['sidewalk'], surf['curb'], surf['setts'], surf['slabs'], surf['mosaic'], surf['brickpave'])
     ground_all = t.join(*surf.values())
 
     # ------------------------------------------------------------ road markings (drape onto the road surface)
@@ -211,6 +213,12 @@ def build(M, uv_tree, MATLIST, present=None):
                         rot=wpc['Rotation'], scale=t.vec(0.86, 0.38, 0.07))
     layer0 = t.realize(t.join(ground_all, paint, patches, drains, manholes, walls, coping))
     layer0 = t.group(uv_tree, {'Geometry': layer0})[0]
+    p = t.pos(); ca, sa = math.cos(angle), math.sin(angle)
+    along = t.vec((p.x * ca + p.y * sa) / 8.0, (p.y * ca - p.x * sa) / 8.0, 0)
+    up = t.normal().z.gt(0.5)
+    for k in ('setts', 'slabs', 'mosaic', 'brickpave', 'sidewalk'):
+        sel = t.n('GeometryNodeMaterialSelection', {'Material': M[k]})[0]
+        layer0 = t.store(layer0, 'UVMap', along, 'FLOAT2', 'CORNER', sel=sel & up)
 
     # (street furniture: planned in scripts/furniture.py, instanced by blender/props_tree.py)
 

@@ -2,7 +2,8 @@
 // GLB's plain "Site_Context" blocks.
 //  roofs : the orthophoto sampled by world position (real roof colours, terraces, courtyards)
 //  walls : plaster tint + procedural windows with blinds, shopfronts on the ground floor; the pattern
-//          fades to its average colour when one bay is only a few pixels wide. At night a share of
+//          (frames, sills, shutters, railings, floor bands, cornice line, rain streaks, awnings) fades to its
+//          average colour when one bay is only a few pixels wide. UV.y < 0 = plain wall (parapets). At night a share of
 //          the windows lights up.
 // Backdrop mesh data (scripts/make_backdrop.py): UV = (metres along the wall, metres above the base),
 // COLOR = (wall tint rgb, per-building random a). With world_uv the same is derived from the world
@@ -14,7 +15,7 @@ uniform sampler2D ortho : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform float half_extent = 4000.0;
 uniform float floor_h = 3.05;
 uniform float base_sink = 0.4;
-uniform float wall_brightness = 0.82;
+uniform float wall_brightness = 0.60;
 uniform bool world_uv = false;
 uniform float world_base = -1.0;          // world_uv: height where floor 0 starts
 uniform vec3 context_tint : source_color = vec3(0.93, 0.88, 0.78);
@@ -27,6 +28,19 @@ float h21(vec2 p) {
 	p = fract(p * vec2(233.34, 851.73));
 	p += dot(p, p + 23.45);
 	return fract(p.x * p.y);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// 1 inside the box centred at c with half size h
+float rect(vec2 p, vec2 c, vec2 h) {
+	vec2 d = step(abs(p - c), h);
+	return d.x * d.y;
 }
 
 void vertex() {
@@ -55,50 +69,91 @@ void fragment() {
 		SPECULAR = 0.3;
 	} else {
 		vec3 wall = tint * wall_brightness;
+		// weathering: blotches metres wide, streaks that run down
+		float blotch = vnoise(vec2(u, v) * 0.35 + seed * 50.0) * 0.6 + vnoise(vec2(u, v) * 1.7) * 0.4;
+		float streak = vnoise(vec2(u * 3.1 + seed * 9.0, v * 0.18));
+		wall *= 0.84 + 0.22 * blotch - 0.10 * smoothstep(0.55, 0.95, streak);
 		float f = (v - base_sink) / floor_h;
 		float fi = floor(f);
 		float fy = fract(f);
-		float sp = 3.0 + seed * 1.3;
+		float sp = 2.7 + seed * 1.1;
 		float ci = floor(u / sp);
 		float cx = fract(u / sp);
+		vec2 m = vec2((cx - 0.5) * sp, fy * floor_h);        // metres from the bay centre / floor
+		float r1 = h21(vec2(ci, fi) + seed * 17.0);
+		float col_r = h21(vec2(ci, seed * 23.0));
+		bool old = fract(seed * 5.3) > 0.45;
 
 		float win = 0.0;
 		float shut = 0.0;
-		float bal = 0.0;
 		float lit_p = 0.0;
-		if (fi >= 1.0) {
-			float ww = 0.19 + 0.07 * fract(seed * 13.0);
-			win = step(abs(cx - 0.5), ww) * step(0.26, fy) * step(fy, 0.84);
-			float r = h21(vec2(ci, fi) + seed * 17.0);
-			float blind = r * r;
-			shut = win * step(0.84 - blind * 0.56, fy);
-			bal = step(0.6, fract(seed * 5.3)) * step(abs(cx - 0.5), ww + 0.08) * step(0.22, fy) * step(fy, 0.26);
+		vec3 frame_c = old ? mix(vec3(0.16, 0.09, 0.05), vec3(0.06, 0.16, 0.10), step(0.5, fract(seed * 11.0))) : vec3(0.72, 0.72, 0.70);
+		vec3 trim = mix(vec3(0.80, 0.77, 0.70), wall * 1.25, 0.35);
+		vec3 base = wall;
+		vec3 glass = vec3(0.035, 0.045, 0.055) + 0.05 * step(0.6, fract(r1 * 7.0)) * vec3(1.0, 0.9, 0.75);
+		vec3 shutter = mix(vec3(0.38, 0.27, 0.16), vec3(0.70, 0.68, 0.62), step(0.45, fract(seed * 7.0)));
+		shutter = mix(shutter, vec3(0.10, 0.24, 0.14), step(0.80, fract(seed * 3.7)));
+		if (v >= 0.0 && fi >= 1.0) {
+			bool balc = col_r < 0.45;
+			float hw = old ? 0.55 : 0.75;
+			vec2 c = balc ? vec2(0.0, 1.17) : vec2(0.0, 1.68);
+			vec2 h = vec2(hw, balc ? 1.13 : 0.70);
+			// surround, sill, floor band
+			base = mix(base, trim, (old ? 1.0 : 0.0) * rect(m, c, h + 0.15));
+			base = mix(base, trim * 0.9, rect(m, vec2(0.0, c.y - h.y - 0.04), vec2(hw + 0.12, 0.05)));
+			base = mix(base, trim, (old ? 1.0 : 0.0) * step(m.y, 0.14));
+			base *= 1.0 - 0.35 * step(m.y, 0.0 + 0.02) * (old ? 1.0 : 0.0);
+			win = rect(m, c, h);
+			shut = win * step(c.y + h.y - r1 * r1 * 2.0 * h.y, m.y);
+			float bars = max(1.0 - step(0.035, abs(m.x)), 1.0 - step(0.06, hw - abs(m.x)));
+			bars = max(bars, 1.0 - step(0.06, h.y - abs(m.y - c.y)));
+			base = mix(base, glass, win);
+			base = mix(base, frame_c, win * bars);
+			base = mix(base, shutter * (0.85 + 0.15 * step(0.5, fract(m.y * 14.0))), shut);
+			// shadow of the lintel in the reveal
+			base *= 1.0 - 0.45 * win * smoothstep(0.32, 0.0, c.y + h.y - m.y);
+			// open louvred shutters beside the window
+			float leaf = (old && !balc && fract(seed * 19.0) > 0.5) ? rect(vec2(abs(m.x), m.y), vec2(hw + 0.36, c.y), vec2(0.26, h.y)) : 0.0;
+			base = mix(base, frame_c * (0.75 + 0.35 * step(0.5, fract(m.y * 11.0))), leaf);
+			if (balc) {                                       // slab, its shadow, railing
+				base *= 1.0 - 0.4 * rect(m, vec2(0.0, -0.30 + floor_h * step(floor_h * 0.5, m.y)), vec2(hw + 0.42, 0.30));
+				float rail = rect(m, vec2(0.0, 0.52), vec2(hw + 0.42, 0.50)) * max(step(0.72, fract(m.x * 8.0)), step(0.45, abs(m.y - 0.52)));
+				base = mix(base, vec3(0.03), rail * 0.9);
+				base = mix(base, trim, rect(m, vec2(0.0, 0.04), vec2(hw + 0.45, 0.06)));
+			}
 			lit_p = 0.42;
-		} else if (fi >= 0.0) {
-			float r = h21(vec2(ci, seed * 31.0));
-			if (r > 0.45) {
-				win = step(abs(cx - 0.5), 0.37) * step(0.06, fy) * step(fy, 0.80);
+		} else if (v >= 0.0 && fi >= 0.0) {
+			float shop_r = h21(vec2(ci, seed * 31.0));
+			base = mix(base, trim * 0.55, step(m.y, 0.75));       // dado
+			if (shop_r > 0.4) {
+				vec3 sign_c = 0.5 * vec3(h21(vec2(ci, 3.0 + seed)), h21(vec2(ci, 7.0 + seed)), h21(vec2(ci, 11.0 + seed)));
+				win = rect(m, vec2(0.0, 1.25), vec2(sp * 0.38, 1.15));
+				base = mix(base, sign_c, rect(m, vec2(0.0, 2.68), vec2(sp * 0.42, 0.22)));
+				shut = win * step(0.78, h21(vec2(ci, seed * 7.0))) * step(0.1, m.y);
+				base = mix(base, glass + sign_c * 0.12, win);
+				base = mix(base, vec3(0.06), win * max(1.0 - step(0.05, abs(m.x - 0.35)), 1.0 - step(0.35, m.y)));
+				base = mix(base, vec3(0.30, 0.31, 0.32) * (0.8 + 0.3 * fract(m.y * 9.0)), shut);
+				float aw = step(0.62, fract(shop_r * 9.0)) * rect(m, vec2(0.0, 2.25), vec2(sp * 0.42, 0.26));
+				base = mix(base, mix(vec3(0.70, 0.67, 0.60), sign_c + 0.12, step(0.5, fract(m.x * 2.5))), aw);
 				lit_p = 0.55;
 			} else {
-				win = step(abs(cx - 0.5), 0.14) * step(0.0, fy) * step(fy, 0.74);
+				win = rect(m, vec2(0.0, 1.12), vec2(0.62, 1.12));
+				base = mix(base, trim, rect(m, vec2(0.0, 1.2), vec2(0.80, 1.22)));
+				base = mix(base, vec3(0.13, 0.065, 0.035) * (0.8 + 0.4 * step(0.08, abs(fract(m.x * 1.7) - 0.5))), win);
+				shut = win;
 			}
-			shut = win * step(0.75, h21(vec2(ci, seed * 7.0))) * step(0.3, fy);   // closed shop shutters
 		}
-		vec3 glass = vec3(0.035, 0.045, 0.055);
-		vec3 shutter = mix(vec3(0.38, 0.27, 0.16), vec3(0.80, 0.78, 0.72), step(0.45, fract(seed * 7.0)));
-		shutter = mix(shutter, vec3(0.20, 0.33, 0.22), step(0.85, fract(seed * 3.7)));
-		vec3 near_col = mix(wall, mix(glass, shutter, shut), win);
-		near_col = mix(near_col, wall * 0.55, bal);
-		float near_r = mix(0.9, mix(0.3, 0.65, shut), win);
+		vec3 near_col = base;
+		float near_r = mix(0.9, mix(0.12, 0.65, shut), win);
 
 		// anti-aliasing: blend to the average facade colour when one bay is only a few pixels wide
 		float fw = max(fwidth(u / sp), fwidth(f));
 		float k = 1.0 - smoothstep(0.12, 0.4, fw);
-		vec3 far_col = mix(wall, glass, 0.16) * 0.97;
+		vec3 far_col = mix(wall, glass, 0.20) * 0.95;
 		ALBEDO = mix(far_col, near_col, k);
 		ROUGHNESS = mix(0.82, near_r, k);
 		SPECULAR = 0.5;
-		float ao = mix(0.62, 1.0, smoothstep(0.0, 1.6, v)) * mix(0.9, 1.0, step(base_sink + floor_h, v));
+		float ao = v < 0.0 ? 0.9 : mix(0.62, 1.0, smoothstep(0.0, 1.6, v));
 		ALBEDO *= ao;
 
 		if (night > 0.0) {
