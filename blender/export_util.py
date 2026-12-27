@@ -4,7 +4,7 @@ Why: the glTF exporter (Blender 5.3, export_gn_mesh) fails with "StructRNA of ty
 several objects that share one node group output instances. Converting them also lets identical kit meshes be
 shared across buildings (GN instances are per object), so every kit is stored once in the whole GLB.
 
-Each `B_<ref>_kits_LOD<n>` GN object becomes an empty of the same name (parented like the original) with one
+Each `B_<ref>_kits_LOD<n>` (and `Street_kits_LOD<n>`, `Props_<name>_LOD<n>`) GN object becomes an empty of the same name (parented like the original) with one
 child object per instance; the children of one kit share one mesh datablock. Godot's import script
 (godot/procedural_buildings_import.gd) then merges them into MultiMeshInstance3D nodes.
 """
@@ -19,8 +19,8 @@ def _mesh_key(m):
     h = hashlib.blake2b(np.round(co, 4).tobytes(), digest_size=16)
     lv = np.empty(nl, np.int32); m.loops.foreach_get('vertex_index', lv); h.update(lv.tobytes())
     mi = np.empty(npo, np.int32); m.polygons.foreach_get('material_index', mi); h.update(mi.tobytes())
-    if m.uv_layers.active is not None:
-        uv = np.empty(nl * 2, np.float32); m.uv_layers.active.data.foreach_get('uv', uv)
+    if len(m.uv_layers):
+        uv = np.empty(nl * 2, np.float32); m.uv_layers[0].data.foreach_get('uv', uv)
         h.update(np.round(uv, 4).tobytes())
     h.update('|'.join(mt.name if mt else '' for mt in m.materials).encode())
     return h.hexdigest()
@@ -38,9 +38,12 @@ def _grab(m):
     m.polygons.foreach_get('loop_total', d['lt'])
     m.polygons.foreach_get('material_index', d['mi'])
     m.polygons.foreach_get('use_smooth', d['sm'])
-    if m.uv_layers.active is not None:
+    if len(m.uv_layers):                                      # GN meshes may have a UV map but no active one
         d['uv'] = np.empty(nl * 2, np.float32)
-        m.uv_layers.active.data.foreach_get('uv', d['uv'])
+        m.uv_layers[0].data.foreach_get('uv', d['uv'])
+    if m.has_custom_normals:                                  # tree crowns
+        d['no'] = np.empty(nl * 3, np.float32)
+        m.corner_normals.foreach_get('vector', d['no'])
     return d
 
 
@@ -60,6 +63,8 @@ def _build(name, d):
         me.uv_layers.new(name='UVMap').data.foreach_set('uv', d['uv'])
     me.update(calc_edges=True)
     me.validate(clean_customdata=False)
+    if 'no' in d and len(me.loops) == nl:
+        me.normals_split_custom_set(d['no'].reshape(-1, 3))
     return me
 
 
@@ -113,3 +118,20 @@ def swap_names(kit_objs, holders):
         n = src.name
         src.name = n + '_gn'
         h.name = n
+
+
+def bake(obs, coll):
+    """plain copies of the generated objects. The exporter evaluates the whole scene again for every object that has a
+    modifier, so nothing it sees may have one"""
+    dg = bpy.context.evaluated_depsgraph_get()
+    made = {}
+    for src in obs:
+        o = bpy.data.objects.new(src.name + '_tmp', bpy.data.meshes.new_from_object(src.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg))
+        coll.objects.link(o)
+        o.parent = src.parent
+        o.matrix_parent_inverse = src.matrix_parent_inverse.copy()
+        o.matrix_basis = src.matrix_basis.copy()
+        for k in src.keys():
+            o[k] = src[k]
+        made[src.name] = o
+    return made

@@ -132,12 +132,16 @@ class StreetLife:
                         self.model('potted_plant_01', x, y, yaw=self.rnd.uniform(0, 6), ratio=.12, s=.95); self.take(x, y, .3)
 
     def terrace(self, at, sh):
+        x, y = at(0, 3.4)
+        if any(math.dist((x, y), q) < 15 for q in self.terraces):        # leave open street between two terraces
+            return
+        self.terraces.append((x, y))
         c, m = self.rnd.randrange(8), 0
-        for row in (3.4, 6.3, 9.2):
+        for row in (3.4, 6.3):
             for u in (0, 2.9, -2.9, 5.8):
                 x, y = at(u, row)
                 if m < 5 and self.free(x, y, 1.15, self.ped_p) and self.edge.distance(Point(x, y)) > 2.2 and not (row < 6 and self.lane_p.contains(Point(x, y)) and self.edge.distance(Point(x, y)) < 3.4):
-                    self.set(x, y, sh['yaw'], c); m += 1
+                    self.set(x, y, sh['yaw'], c, row < 6 or self.rnd.random() < .5); m += 1
 
     def set(self, x, y, line, c, parasol=True):
         """table, chairs and a parasol; line: direction of the row (the parasols of a terrace stay parallel)"""
@@ -153,7 +157,7 @@ class StreetLife:
             x0, y0, x1, y1 = pz.bounds; c = self.rnd.randrange(8); n = 0
             for _ in range(60):
                 x, y = self.rnd.uniform(x0, x1), self.rnd.uniform(y0, y1)
-                if n >= 2 or not in_.contains(Point(x, y)):
+                if n >= 2 or not in_.contains(Point(x, y)) or any(math.dist((x, y), q) < 13 for q in self.terraces):
                     continue
                 got = 0
                 for i in range(3):
@@ -163,7 +167,7 @@ class StreetLife:
                         if in_.contains(Point(px, py)) and self.free(px, py, 1.15, self.ped_p):
                             self.set(px, py, q, c); got += 1
                 if got >= 3:
-                    n += 1; c = self.rnd.randrange(8)
+                    n += 1; self.terraces.append((x, y)); c = self.rnd.randrange(8)
 
     # ------------------------------------------------------------ across the pedestrian streets
     def overhead(self):
@@ -266,6 +270,7 @@ class StreetLife:
 
     def run(self):
         self.squares()
+        self.terraces = []
         self.shop_fronts()
         self.big_terraces()
         self.overhead()

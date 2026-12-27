@@ -55,11 +55,12 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
     fp_s = t.n('GeometryNodeScaleElements', {'Geometry': fp, 'Scale': 0.9999}, domain='FACE')[0]
     # foundation: the solid starts FOUND below the ground-floor level so it sinks into sloping terrain
     fp_s = t.set_pos(fp_s, offset=t.vec(0, 0, -FOUND))
+    fp_s = t.store(fp_s, 'pid', t.index(), 'INT', 'FACE')
     ex = t.n('GeometryNodeExtrudeMesh', {'Mesh': fp_s, 'Offset': t.vec(0, 0, A('height') + FOUND), 'Individual': False},
              mode='FACES')
     mass = t.store(ex['Mesh'], 'is_top', ex['Top'], 'BOOLEAN', 'FACE')
     bottom = t.n('GeometryNodeFlipFaces', {'Mesh': fp_s})[0]
-    mass = t.n('GeometryNodeMergeByDistance', {'Geometry': t.join(mass, bottom), 'Distance': 0.0002})[0]
+    mass = t.join(mass, bottom)
     is_top = A('is_top', 'BOOLEAN')
     for w in range(nw):
         mass = t.store(mass, 'mid', MID[walls[w].name], 'FLOAT', 'FACE', sel=(~is_top) & A('wallmat').eq(w))
@@ -132,8 +133,14 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
     # ------------------------------------------------------------ booleans
     # EXACT solver: Manifold silently dropped most walls of some multi-part buildings (e.g. 1854001PB8215S in
     # Huelva: 478 m2 of wall instead of ~6100 m2 -> a see-through building)
-    solid = t.boolean('UNION', bs=[mass, fused], solver='EXACT')
-    shell = t.boolean('DIFFERENCE', a=solid, bs=[cutters], solver='EXACT')
+    # Each building part and each moulding is cut on its own, one simple prism at a time. All parts in one boolean (either
+    # solver) walled up the windows of whole buildings or lost their walls. build.py checks both
+    def cut_part(_, i):
+        part = t.separate(mass, A('pid', 'INT').eq(i), 'FACE')[0]
+        part = t.n('GeometryNodeMergeByDistance', {'Geometry': part, 'Distance': 0.0002})[0]
+        return t.boolean('DIFFERENCE', a=part, bs=[cutters], solver='EXACT')
+    shell = t.join(t.each(fp_s, 'FACE', cut_part),
+                   t.each(fused, 'INSTANCE', lambda e, i: t.boolean('DIFFERENCE', a=t.realize(e), bs=[cutters], solver='EXACT')))
     # the boolean scrambles material slots -> re-assign from the 'mid' face attribute (-1 = reveal of an opening,
     # takes the wall material of the building)
     bwall = t.sample_index(fp, A('wallmat'), 0, 'FLOAT', 'FACE')

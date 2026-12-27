@@ -50,6 +50,15 @@ def _import_model(name, coll, ratio=None):
     if len(meshes) > 1:
         bpy.ops.object.join()
     ob = bpy.context.view_layer.objects.active
+    for m in ob.data.materials:                      # some models use their opacity map as the colour of a grille: the
+        b = m and m.node_tree.nodes.get('Principled BSDF')       # exporter then writes a texture without an image
+        src = b and b.inputs['Base Color'].links and b.inputs['Base Color'].links[0].from_node
+        if src and getattr(src, 'image', None) and 'opacity' in src.image.filepath:
+            for k in ('Base Color', 'Alpha'):
+                for l in list(b.inputs[k].links):
+                    m.node_tree.links.remove(l)
+            b.inputs['Base Color'].default_value = (.045, .045, .05, 1)
+            b.inputs['Alpha'].default_value = 1
     for n in new_names:
         o = bpy.data.objects.get(n)
         if o is not None and o != ob:

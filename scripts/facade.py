@@ -212,7 +212,7 @@ class Facades:
         self.m0 = m0
         upper = range(max(1, g['ff']), g['floors'])
         if not street:
-            for f in range(g['ff'], g['floors']):
+            for f in range(g['ff'] + g['on_roof'], g['floors']):         # the first row would sit behind the tiles
                 z = 0 if f == 0 else gh + (f - 1) * H
                 for b in range(nb):
                     u = m0 + (b + .5) * bw

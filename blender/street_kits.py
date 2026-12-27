@@ -11,12 +11,12 @@ def kit(f):
     return f
 
 
-def _cloth(mk, grid, mat):
+def _cloth(mk, grid, mat, smooth=True):
     """two-sided cloth from a grid of points"""
     nj, ni = len(grid), len(grid[0])
     vs = [p for r in grid for p in r]
     fs = [(j * ni + i, j * ni + i + 1, (j + 1) * ni + i + 1, (j + 1) * ni + i) for j in range(nj - 1) for i in range(ni - 1)]
-    mk.add(vs, fs + [tuple(reversed(f)) for f in fs], mat, smooth=True, closed=False)
+    mk.add(vs, fs + [tuple(reversed(f)) for f in fs], mat, smooth=smooth, closed=False)
 
 
 @kit
@@ -30,9 +30,9 @@ def parasol(mk, M, r=1.5, c=0, h=2.45):
         a = s * math.pi / 2; ca, sa = math.cos(a), math.sin(a)
         rot = lambda x, y, z: (x * ca - y * sa, x * sa + y * ca, z)
         g = [[rot(r * v * (2 * i / n - 1), r * v, h + .40 * (1 - v) ** 1.15 - .05 * v * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)] for v in (.02, .35, .7, 1.0)]
-        _cloth(mk, g, m)
+        _cloth(mk, g, m, False)
         e = [p for p in g[-1]]
-        _cloth(mk, [e, [(p[0], p[1], p[2] - .17 - .02 * (i % 2)) for i, p in enumerate(e)]], m)
+        _cloth(mk, [e, [(p[0], p[1], p[2] - .17 - .02 * (i % 2)) for i, p in enumerate(e)]], m, False)
         if mk.lod == 0:
             mk.tube([rot(0, 0, h + .36), rot(r * .98, r * .98, h - .02)], .010, M['frame'][1], 4)
             mk.tube([rot(0, 0, h - .25), rot(r * .5, r * .5, h + .15)], .008, M['frame'][1], 4)
@@ -92,12 +92,12 @@ def planter(mk, M, st='square', seed=0):
             mk.box(x0, x1, y0, y1, .04, .62, m, .012)
         mk.box(-a + .05, a - .05, -b + .05, b - .05, 0, z - .02, M['soil'])
         a -= .1; b -= .1
-    n = (110 if mk.lod == 0 else 26 if mk.lod == 1 else 8) * (1 if a < .7 else 2)
+    n = (190 if mk.lod == 0 else 40 if mk.lod == 1 else 12) * (1 if a < .7 else 2)
     H = rnd.uniform(.55, 1.0) if st != 'long' else .5
-    for i in range(n):                                                  # leafy cards inside an ellipsoid
-        t = rnd.uniform(0, math.tau); u = rnd.uniform(-.2, 1); q = math.sqrt(max(0, 1 - u * u)) * rnd.uniform(.6, 1)
-        p = (a * 1.15 * q * math.cos(t), b * 1.15 * q * math.sin(t), z + H * .42 + H * .5 * u)
-        flower = rnd.random() < .22 or p[2] < z + .12
+    for i in range(n):                                                  # leafy cards in a dome that starts on the soil
+        t = rnd.uniform(0, math.tau); u = rnd.random() ** 1.3; q = math.sqrt(1 - u * u) * rnd.random() ** .4
+        p = (a * 1.12 * q * math.cos(t), b * 1.12 * q * math.sin(t), z - .08 + H * .72 * u)
+        flower = q > .55 and rnd.random() < .42
         c = rnd.randrange(4); u0, v0 = (c % 2) * .5, (c // 2) * .5
         s = rnd.uniform(.20, .32) * (1 if mk.lod == 0 else 1.7 if mk.lod == 1 else 2.6); yaw = rnd.uniform(0, math.tau); til = rnd.uniform(-.7, .7)
         dx, dy = math.cos(yaw) * s / 2, math.sin(yaw) * s / 2; ux, uy, uz = -math.sin(yaw) * math.sin(til) * s, math.cos(yaw) * math.sin(til) * s, math.cos(til) * s

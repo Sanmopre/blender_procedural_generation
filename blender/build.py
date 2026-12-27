@@ -6,6 +6,7 @@ Props_<Category>_LOD<n> objects whose GN output stays instanced (one glTF mesh p
 """
 import bpy, sys, os, json, math, time
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -260,6 +261,29 @@ def group_of(name):
     return name
 
 
+# wall area that each building must have at least (street and courtyard runs minus the openings)
+want = {}
+for sg in data['segments']:
+    want[sg['bid']] = want.get(sg['bid'], 0) + math.dist(sg['start'], sg['end']) * (sg['z1'] - sg['z0'])
+for r in data['openings']:
+    c = json.loads(r['c']); want[r['bid']] = want.get(r['bid'], 0) - c['w'] * c['h']
+bid_of = {f"B_{b['ref']}_LOD0": b['bid'] for b in data['buildings']}
+want = {f"B_{b['ref']}_LOD0": want.get(b['bid'], 0) for b in data['buildings']}
+broken, walled = [], []
+
+
+def walled_up(me, bid):
+    """openings of the building that have wall in front of them"""
+    bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons])
+    n = 0
+    for r in data['openings']:
+        if r['bid'] == bid:
+            c = json.loads(r['c']); out = Vector((-math.sin(r['yaw']), math.cos(r['yaw']), 0))
+            p = Vector((r['p'][0], r['p'][1], r['p'][2] + c['z'] + c['h'] / 2))
+            n += bvh.ray_cast(p + out * .8, -out, .84)[0] is not None
+    return n
+
+
 tris, uniq, ntri, ninst = {}, {}, {}, {}
 for inst in dg.object_instances:
     src = inst.parent.original if inst.is_instance and inst.parent else inst.object.original
@@ -276,9 +300,18 @@ for inst in dg.object_instances:
         ninst[g] = ninst.get(g, 0) + 1
     else:
         n = sum(len(p.vertices) - 2 for p in m.polygons)
+        if src.name in want:
+            area = sum(p.area for p in m.polygons if abs(p.normal.z) < .3)
+            w = walled_up(m, bid_of[src.name])
+            if w:
+                walled.append(f'{src.name} {w}')
+            if area < .9 * want[src.name]:
+                broken.append(f'{src.name} {area:.0f} of {want[src.name]:.0f} m2')
     g = group_of(src.name)
     tris[g] = tris.get(g, 0) + n
 groups = tris
+log('buildings with missing walls:', ', '.join(broken) or 'none')
+log('buildings with walled-up openings:', ', '.join(walled) or 'none')
 for key in sorted(groups):
     extra = f"  ({ninst[key]} instances, unique meshes {sum(uniq[key].values())} tris)" if key in uniq else ''
     log(f'{key:24s} tris {groups[key]:9d}{extra}')
@@ -290,27 +323,30 @@ log('saved blend')
 
 if EXPORT:
     import export_util
-    kit_objs = [o for o in objs + site_objs if '_kits_' in o.name]
+    kit_objs = [o for o in objs + site_objs if '_kits_' in o.name or o.name.startswith('Props_')]
     holders, kit_copies = export_util.instances_to_objects(kit_objs, c_out, log)
+    holders.update(export_util.bake([o for o in objs + site_objs if o not in kit_objs], c_out))
+    kit_objs = objs + site_objs
     export_util.swap_names(kit_objs, holders)
     for o in kit_objs:                    # not exported: skip their (heavy) evaluation during the export
-        o.modifiers[0].show_viewport = False
+        for m in o.modifiers:
+            m.show_viewport = False
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')
-    for ob in list(parents.values()) + [o for o in objs + site_objs if o not in kit_objs] + \
-            list(holders.values()) + kit_copies:
+    for ob in list(parents.values()) + list(holders.values()) + kit_copies:
         ob.select_set(True)
-    kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=True, export_extras=True,
-              export_yup=True, export_gn_mesh=True, export_copyright=CREDIT)
+    # export_gn_mesh stays off: with it the exporter walks through all instances once per object (hours for a city)
+    kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=False, export_extras=True,
+              export_yup=True, export_gn_mesh=False, export_copyright=CREDIT)
     if WEBP:     # EXT_texture_webp (supported by Godot 4); ~5x smaller than JPEG/PNG in the GLB
         kw.update(export_image_format='WEBP', export_image_quality=88)
     bpy.ops.export_scene.gltf(**kw)
     log('exported', OUT + '.glb', os.path.getsize(OUT + '.glb') // 1024, 'KB')
-    for o in kit_copies + list(holders.values()):       # back to the GN objects for the previews
-        bpy.data.objects.remove(o)
+    bpy.data.batch_remove(kit_copies + list(holders.values()))       # back to the GN objects for the previews
     for o in kit_objs:
         o.name = o.name[:-3] if o.name.endswith('_gn') else o.name
-        o.modifiers[0].show_viewport = True
+        for m in o.modifiers:
+            m.show_viewport = True
     bpy.context.view_layer.update()
 
 if RENDER:

@@ -294,6 +294,19 @@ def inner_corner(g, p, tol=0.45):
     return 1 if j is not None and allparts[j]['floors'] > g['first_floor'] else 0
 
 
+def on_roof(g):
+    """does the facade run rise out of a tiled roof (a lower part with a pitched roof right in front of it)?"""
+    if g['z0'] < 0.5:
+        return 0
+    (ax, ay), (bx, by_) = g['start'], g['end']
+    L = math.dist(g['start'], g['end'])
+    for t in (0.2, 0.5, 0.8):
+        q = (ax + (bx - ax) * t - (by_ - ay) / L * 0.4, ay + (by_ - ay) * t + (bx - ax) / L * 0.4)
+        if any(p['roof'] and abs(p['height'] - g['z0']) < 1.2 and inside(q, p['poly']) for p in parts_out):
+            return 1
+    return 0
+
+
 # every window, door, moulding and ornament (scripts/facade.py)
 fac = facade.Facades()
 by_bid = {bid_map[bi]: st for bi, st in styles.items()}
@@ -303,7 +316,7 @@ for si, g in enumerate(segs_out):
     pt = parts_out[g['part']]
     run = {'sx': ax, 'sy': ay, 'dx': (bx - ax) / L, 'dy': (by_ - ay) / L, 'yaw': math.atan2(by_ - ay, bx - ax), 'L': L, 'z0': g['z0'], 'z1': g['z1'],
            'floors': g['floors'], 'ff': g['first_floor'], 'win': g['windows'], 'street': g['street'], 'bid': g['bid'], 'roof': pt['roof'],
-           'eave': pt['eave'][g['edge']], 'seg': si,
+           'eave': pt['eave'][g['edge']], 'seg': si, 'on_roof': on_roof(g),
            'in_s': inner_corner(g, g['start']), 'in_e': inner_corner(g, g['end'])}
     st = by_bid[g['bid']]
     fac.run(run, st, street_name(g['start'], g['end']) or st['street'])

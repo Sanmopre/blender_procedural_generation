@@ -316,6 +316,16 @@ class Tree:
             self.links.new(_as_sock(b), nd.i('Mesh 2'))
         return nd['Mesh']
 
+    def each(self, geo, domain, body):
+        """For Each Geometry Element: body(element, index) returns the geometry made from one element"""
+        a = self.n('GeometryNodeForeachGeometryElementInput')
+        b = self.n('GeometryNodeForeachGeometryElementOutput', domain=domain)
+        a.node.pair_with_output(b.node)
+        self.set(a.node.inputs['Geometry'], geo)
+        made = body(S(self, a.node.outputs['Element']), S(self, a.node.outputs['Index']))
+        self.links.new(_as_sock(made), [i for i in b.node.inputs if i.type == 'GEOMETRY'][-1])
+        return S(self, [o for o in b.node.outputs if o.type == 'GEOMETRY'][-1])
+
     def separate(self, geo, sel, domain='POINT'):
         nd = self.n('GeometryNodeSeparateGeometry', {'Geometry': geo, 'Selection': sel}, domain=domain)
         return nd['Selection'], nd['Inverted']

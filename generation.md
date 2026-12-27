@@ -526,6 +526,15 @@ Runs inside `build.py` with the real meshes, triangle against triangle (BVH tree
 `FITS` lists pieces that are made to touch. Limits: mouldings (`trims`) are only tested against loose pieces, furniture props
 use boxes, trees are not tested, and parts inside one kit (flower box on its rail) have to be right by design.
 
+### Roadblocks (revision 8)
+* One boolean over all parts and mouldings of a building walled up windows or lost walls, and a DIFFERENCE with an empty first
+  mesh returns the cutters. Now every part and every moulding is cut on its own (For Each Geometry Element).
+  The build log checks it: `buildings with missing walls`, `buildings with walled-up openings` (3 of about 5,450 remain).
+* The glTF exporter walked through all instances once per object (`export_gn_mesh`) and evaluated the scene again for every
+  object with a modifier. `export_util.py` now hands it plain objects only: hours became about 5 minutes for 95 buildings.
+* A model that uses its opacity map as colour gave a texture without an image, and Godot refused the whole GLB.
+* After a failed import Godot writes `valid=false` into the `.import` file and doesn't try again: restore that file.
+
 ### Surroundings and Godot
 * `make_backdrop.py` adds parapets and stair boxes and skips the buildings that are generated; the `city.gdshader` windows have
   frames, curtains, blinds and weathering.
