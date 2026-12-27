@@ -73,6 +73,7 @@ me.from_pydata(verts, [], faces)
 for k, v in f_attr.items():
     add_attr(me, k, 'FACE', [float(x) for x in v])
 add_attr(me, 'eave', 'CORNER', c_eave)
+me.attributes.new('solver', 'INT', 'FACE')
 fp_ob = bpy.data.objects.new('SB_Footprints', me)
 c_in.objects.link(fp_ob)
 
@@ -212,6 +213,74 @@ for bid, st in sorted(B.items()):
         lod.tag(ob, 'Buildings', lv)
         objs.append(ob)
 
+# ------------------------------------------------------------------ are the walls whole and the windows open?
+bid_of = {f"B_{b['ref']}_LOD0": b['bid'] for b in data['buildings']}
+
+
+def bvh_of(me):
+    return BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons])
+
+
+def missing_wall(bvh, bid):
+    """square metres of the planned facade runs with nothing there (one ray per square metre)"""
+    n = 0
+    for sg in data['segments']:
+        L = math.dist(sg['start'], sg['end'])
+        if sg['bid'] != bid or L < .4:
+            continue
+        u = Vector((sg['end'][0] - sg['start'][0], sg['end'][1] - sg['start'][1], 0)) / L
+        out = Vector((-u.y, u.x, 0))
+        for i in range(1, int(L) + 1):
+            for k in range(int(max(0, sg['z1'] - sg['z0'] - .9)) + 1):
+                p = Vector((*sg['start'], sg['z0'] + .6 + k)) + u * min(L - .15, i - .4)
+                n += bvh.ray_cast(p + out * .12, -out, .6)[0] is None
+    return n
+
+
+def walled_up(bvh, bid):
+    """openings of the building that have wall in front of them"""
+    n = 0
+    for r in data['openings']:
+        if r['bid'] == bid:
+            c = json.loads(r['c']); out = Vector((-math.sin(r['yaw']), math.cos(r['yaw']), 0))
+            p = Vector((r['p'][0], r['p'][1], r['p'][2] + c['z'] + c['h'] / 2))
+            n += bvh.ray_cast(p + out * .8, -out, .84)[0] is not None
+    return n
+
+
+def pick_solvers():
+    """try the other boolean solvers on the parts of every building that lost wall or has walled-up openings"""
+    sol = fp_ob.data.attributes['solver'].data
+    part_i = [i for i, p in enumerate(data['parts']) if p['bid'] in B]
+    fixed = []
+    for ob in objs:
+        if ob.name not in bid_of:
+            continue
+        bid = bid_of[ob.name]
+        ob.modifiers[0].show_viewport = True
+
+        def defects():
+            fp_ob.data.update(); fp_ob.update_tag()
+            bvh = bvh_of(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data)
+            return missing_wall(bvh, bid) + walled_up(bvh, bid)
+        n0 = n = defects()
+        for f, i in enumerate(part_i):
+            if n and data['parts'][i]['bid'] == bid:
+                best = 0
+                for way in (1, 2):
+                    sol[f].value = way
+                    k = defects()
+                    if k < n:
+                        n, best = k, way
+                sol[f].value = best
+        ob.modifiers[0].show_viewport = False
+        if n0:
+            fixed.append(f'{ob.name} {n0} -> {n}')
+    log('walls cut with another solver:', ', '.join(fixed) or 'none')
+
+
+pick_solvers()
+
 # terrain, streets, furniture (or a flat ground plane without site data)
 origin = list(data['center_utm'])
 if site:
@@ -261,29 +330,7 @@ def group_of(name):
     return name
 
 
-# wall area that each building must have at least (street and courtyard runs minus the openings)
-want = {}
-for sg in data['segments']:
-    want[sg['bid']] = want.get(sg['bid'], 0) + math.dist(sg['start'], sg['end']) * (sg['z1'] - sg['z0'])
-for r in data['openings']:
-    c = json.loads(r['c']); want[r['bid']] = want.get(r['bid'], 0) - c['w'] * c['h']
-bid_of = {f"B_{b['ref']}_LOD0": b['bid'] for b in data['buildings']}
-want = {f"B_{b['ref']}_LOD0": want.get(b['bid'], 0) for b in data['buildings']}
 broken, walled = [], []
-
-
-def walled_up(me, bid):
-    """openings of the building that have wall in front of them"""
-    bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons])
-    n = 0
-    for r in data['openings']:
-        if r['bid'] == bid:
-            c = json.loads(r['c']); out = Vector((-math.sin(r['yaw']), math.cos(r['yaw']), 0))
-            p = Vector((r['p'][0], r['p'][1], r['p'][2] + c['z'] + c['h'] / 2))
-            n += bvh.ray_cast(p + out * .8, -out, .84)[0] is not None
-    return n
-
-
 tris, uniq, ntri, ninst = {}, {}, {}, {}
 for inst in dg.object_instances:
     src = inst.parent.original if inst.is_instance and inst.parent else inst.object.original
@@ -300,13 +347,12 @@ for inst in dg.object_instances:
         ninst[g] = ninst.get(g, 0) + 1
     else:
         n = sum(len(p.vertices) - 2 for p in m.polygons)
-        if src.name in want:
-            area = sum(p.area for p in m.polygons if abs(p.normal.z) < .3)
-            w = walled_up(m, bid_of[src.name])
+        if src.name in bid_of:
+            bvh = bvh_of(m); w = walled_up(bvh, bid_of[src.name]); gap = missing_wall(bvh, bid_of[src.name])
             if w:
                 walled.append(f'{src.name} {w}')
-            if area < .9 * want[src.name]:
-                broken.append(f'{src.name} {area:.0f} of {want[src.name]:.0f} m2')
+            if gap:
+                broken.append(f'{src.name} {gap} m2')
     g = group_of(src.name)
     tris[g] = tris.get(g, 0) + n
 groups = tris

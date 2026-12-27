@@ -134,11 +134,16 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
     # EXACT solver: Manifold silently dropped most walls of some multi-part buildings (e.g. 1854001PB8215S in
     # Huelva: 478 m2 of wall instead of ~6100 m2 -> a see-through building)
     # Each building part and each moulding is cut on its own, one simple prism at a time. All parts in one boolean (either
-    # solver) walled up the windows of whole buildings or lost their walls. build.py checks both
+    # solver) walled up the windows of whole buildings or lost their walls. Even so each solver fails on a few parts:
+    # build.py measures the result and picks another one for those ('solver' of the footprint)
     def cut_part(_, i):
         part = t.separate(mass, A('pid', 'INT').eq(i), 'FACE')[0]
         part = t.n('GeometryNodeMergeByDistance', {'Geometry': part, 'Distance': 0.0002})[0]
-        return t.boolean('DIFFERENCE', a=part, bs=[cutters], solver='EXACT')
+        cut = lambda kind: t.boolean('DIFFERENCE', a=part, bs=[cutters], solver=kind)
+        again = cut('EXACT')
+        again.s.node.inputs['Self Intersection'].default_value = True
+        way = t.sample_index(fp_s, A('solver', 'INT'), i, 'INT', 'FACE')
+        return t.switch('GEOMETRY', way.gt(0), cut('EXACT'), t.switch('GEOMETRY', way.gt(1), cut('MANIFOLD'), again))
     shell = t.join(t.each(fp_s, 'FACE', cut_part),
                    t.each(fused, 'INSTANCE', lambda e, i: t.boolean('DIFFERENCE', a=t.realize(e), bs=[cutters], solver='EXACT')))
     # the boolean scrambles material slots -> re-assign from the 'mid' face attribute (-1 = reveal of an opening,

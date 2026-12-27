@@ -529,7 +529,9 @@ use boxes, trees are not tested, and parts inside one kit (flower box on its rai
 ### Roadblocks (revision 8)
 * One boolean over all parts and mouldings of a building walled up windows or lost walls, and a DIFFERENCE with an empty first
   mesh returns the cutters. Now every part and every moulding is cut on its own (For Each Geometry Element).
-  The build log checks it: `buildings with missing walls`, `buildings with walled-up openings` (3 of about 5,450 remain).
+  Each boolean solver still fails on a few parts, so `build.py` shoots a ray at every square metre of facade and at every
+  opening, and tries the other solvers on the parts that fail (`pick_solvers`). The log reports what is left: `buildings with
+  missing walls` (none) and `buildings with walled-up openings` (15 of about 5,450).
 * The glTF exporter walked through all instances once per object (`export_gn_mesh`) and evaluated the scene again for every
   object with a modifier. `export_util.py` now hands it plain objects only: hours became about 5 minutes for 95 buildings.
 * A model that uses its opacity map as colour gave a texture without an image, and Godot refused the whole GLB.
