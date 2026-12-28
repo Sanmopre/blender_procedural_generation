@@ -1,6 +1,7 @@
 """Materials. Built so the glTF exporter maps them cleanly:
 image -> (Mix multiply constant tint) -> Base Color, roughness image, normal map."""
 import bpy, os
+import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEX = os.path.join(ROOT, 'textures')
@@ -38,6 +39,25 @@ def _img(path, non_color=False):
     return im
 
 
+def _brightened(path, tint):
+    """the picture times a tint with a part over 1, as a file. A glTF base colour factor ends at 1, and the exporter leaves out
+    the whole tint when a part of it is higher: such materials would come out darker and in another colour than in Blender"""
+    out = os.path.join(GEN, 'tinted', '{}_{}.jpg'.format(os.path.splitext(os.path.basename(path))[0], '_'.join(f'{round(t * 100)}' for t in tint)))
+    if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(path):
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        im = bpy.data.images.load(path)
+        px = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(px)      # sRGB values, as in the file
+        c = px.reshape(-1, 4)[:, :3]
+        lin = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4) * np.array(tint, np.float32)
+        lin = np.clip(lin, 0, 1)
+        px.reshape(-1, 4)[:, :3] = np.where(lin <= .0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - .055)
+        im.pixels.foreach_set(px)
+        im.filepath_raw = out; im.file_format = 'JPEG'
+        im.save(quality=95)
+        bpy.data.images.remove(im)
+    return out
+
+
 def pbr(name, tex, tint=None, uv=2.0, rough_mul=None, metal=0.0):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
@@ -46,7 +66,10 @@ def pbr(name, tex, tint=None, uv=2.0, rough_mul=None, metal=0.0):
     out = nt.nodes.new('ShaderNodeOutputMaterial'); out.location = (600, 0)
     bs = nt.nodes.new('ShaderNodeBsdfPrincipled'); bs.location = (300, 0)
     nt.links.new(bs.outputs[0], out.inputs[0])
-    d = nt.nodes.new('ShaderNodeTexImage'); d.image = _img(_tex(tex, 'diff')); d.location = (-500, 300)
+    path = _tex(tex, 'diff')
+    if tint and max(tint) > 1:
+        path, tint = _brightened(path, tint), None
+    d = nt.nodes.new('ShaderNodeTexImage'); d.image = _img(path); d.location = (-500, 300)
     col = d.outputs['Color']
     if tint:
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.location = (-150, 300)
