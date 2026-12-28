@@ -27,7 +27,7 @@ def plan(name, folder):
         with open(hill.write(folder), encoding='utf-8') as f:
             q = json.load(f)
         district.convert(q, folder, layout.load_style(q['style']))
-        run('scripts/prep.py', b, q['radius'], i, '--osm', s, '--ring', q['ring'], '--style', q['style'])
+        run('scripts/prep.py', b, q['radius'], i, '--osm', s, '--dem', folder / q['dem'], '--ring', q['ring'], '--style', q['style'])
         run('scripts/prep_site.py', i, b, s, folder / q['dem'], site)
     else:
         run('scripts/layout.py', name, b, s)
