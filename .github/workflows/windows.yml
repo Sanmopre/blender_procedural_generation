@@ -1,0 +1,91 @@
+# The tileset pipeline with detailed buildings on Windows, from the workspace to the validated tileset: run_pipeline.ps1
+# -Buildings blender of https://github.com/Sanmopre/spain_tileset_generator, with this version of the generator and the real
+# Blender, for a few buildings of La Latina in Madrid. That repository is public and cannot read this one, so the run is here;
+# it builds the tiler and the workspace (artifacts of its workflow "checks"), which saves this repository's minutes: Windows
+# counts double. By hand (Actions > windows > Run workflow), or when this file changes.
+name: windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      pipeline:
+        description: Branch of spain_tileset_generator
+        default: main
+  push:
+    paths: [".github/workflows/windows.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIPELINE: Sanmopre/spain_tileset_generator
+  BLENDER: "5.3.1"
+
+jobs:
+  district:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: powershell        # the one of Windows, as run_pipeline.ps1 is started by hand
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.PIPELINE }}
+          ref: ${{ inputs.pipeline || 'main' }}
+      - uses: actions/checkout@v7
+        with:
+          path: external/blender_procedural_generation
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+
+      - name: Tiler and workspace, built by the other repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($a in @(@("tiler-windows", "tiler\build\release"), @("workspace-latina", "ws\latina"))) {
+              $id = gh api "repos/$env:PIPELINE/actions/artifacts?name=$($a[0])&per_page=1" --jq '.artifacts[0].id'
+              if (-not $id) { throw "no artifact $($a[0]): run the workflow checks of $env:PIPELINE" }
+              cmd /c "gh api repos/$env:PIPELINE/actions/artifacts/$id/zip > artifact.zip"
+              if ($LASTEXITCODE -ne 0) { throw "cannot download $($a[0])" }
+              New-Item -ItemType Directory -Force $a[1] | Out-Null
+              & "$env:SystemRoot\System32\tar.exe" -xf artifact.zip -C $a[1]
+              if ($LASTEXITCODE -ne 0) { throw "cannot unpack $($a[0])" }
+              Remove-Item artifact.zip
+          }
+      - name: Set up as in the README
+        run: |
+          python -m venv .venv
+          .venv\Scripts\pip install -q -e "fetch-core[test]" -e "spain-fetch[test]"
+          cd tools; npm install --ignore-scripts 3d-tiles-validator; npm rebuild sharp
+      - name: Blender
+        run: |
+          $n = "blender-$env:BLENDER-windows-x64"
+          curl.exe -sSfL -o blender.zip "https://download.blender.org/release/Blender$($env:BLENDER -replace '\.\d+$','')/$n.zip"
+          & "$env:SystemRoot\System32\tar.exe" -xf blender.zip -C $env:RUNNER_TEMP
+          Remove-Item blender.zip
+          "BLENDER_EXE=$env:RUNNER_TEMP\$n\blender.exe" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+      - uses: actions/cache@v6
+        with:
+          path: |
+            external/blender_procedural_generation/textures
+            external/blender_procedural_generation/models
+          key: textures-windows-${{ hashFiles('external/blender_procedural_generation/assets/manifest.json', 'external/blender_procedural_generation/scripts/assets.py', 'external/blender_procedural_generation/scripts/*_textures.py') }}
+
+      - name: run_pipeline.ps1 -Buildings blender
+        run: |
+          '{"name": "windows", "center": [439850, 4473800], "radius": 25, "ring": 10, "style": "../styles/madrid_centro.json"}' | Out-File -Encoding ascii regions\es\districts\windows.json
+          .\run_pipeline.ps1 -Aoi regions\es\examples\madrid_latina_aoi.geojson -Name latina -Compress -Buildings blender -District regions\es\districts\windows.json `
+              -PinnedGenerator -Blender $env:BLENDER_EXE -Only blender,terrain,water,buildings,trees,roads,furniture,barriers,structures,district,landmarks,assemble
+      - name: The district is in the tileset
+        run: |
+          $d = Get-Content ws\latina\detail\windows\district.json -Raw | ConvertFrom-Json
+          $t = Get-ChildItem tiles\latina\district -Recurse -Filter *.glb
+          "$($d.buildings.Count) buildings, $($t.Count) tiles, $([math]::Round(($t | Measure-Object Length -Sum).Sum / 1MB)) MB" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          if (-not $d.buildings.Count -or -not $t.Count) { throw "the tileset has no detailed district" }

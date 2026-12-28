@@ -14,3 +14,5 @@ site/
 out/*.png
 godot/huelva_demo/city/textures/
 data/gen/
+# runs of tests/looks.py
+out/*/

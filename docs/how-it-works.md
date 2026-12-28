@@ -45,6 +45,22 @@ Different parts of one place can have different styles: see [Mix styles on a map
 `godot/procedural_buildings_import.gd` turns repeated pieces into MultiMeshes and sets the distances of the three levels of detail.
 The steps are in the project's README.
 
+## Checking a change
+
+```bash
+python -m pytest tests                                    # seconds, without Blender: every style up to the planned pieces
+python tests/looks.py urban hill --out out/before         # before your change
+python tests/looks.py urban hill --against out/before     # after it: out/looks/report.html
+```
+
+`tests/looks.py` builds the test scenes, stops at what is broken (missing walls, pieces that cut each other, black or pink
+pictures, a model without one of its levels of detail) and shows every photo before and now, with the triangles of each level. The
+scenes are the eight styles and `hill`, a small invented place on a steep street with a church, a courtyard and a large building:
+it goes the way of real map data, through `scripts/district.py` and its GLB.
+
+A different look is reported and never fails: looks change on purpose. GitHub runs the same for every pull request and compares with
+the pictures of main, which it renews after every merge (branch `looks`). There is nothing to update by hand.
+
 ## Installing
 
 - Python 3.11 or later with `bpy` (Blender as a Python module), `numpy`, `scipy`, `shapely` and `pillow`
