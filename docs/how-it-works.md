@@ -43,4 +43,4 @@ The steps are in the project's README.
 - Python 3.11 or later with `bpy` (Blender as a Python module), `numpy`, `scipy`, `shapely` and `pillow`
 - `python scripts/assets.py` downloads the textures and models, `python scripts/make_textures.py` makes the derived ones
 - Node 20 or later for the web models: `npm install` in `web/`
-- These pages: `pip install -r docs/requirements.txt`, then `mkdocs serve`
+- These pages: `git submodule update --init submodules/talos-style` for their look, `pip install -r docs/requirements.txt`, then `mkdocs serve`

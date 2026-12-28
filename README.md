@@ -14,9 +14,13 @@ python scripts/generate.py suburb                              # or any other st
 The documentation shows a 3D model of every style in the browser:
 
 ```bash
+git submodule update --init submodules/talos-style             # the look of the site
 pip install -r docs/requirements.txt
 mkdocs serve
 ```
+
+Its colours, font and glass are [talos-style](https://github.com/Sanmopre/talos-style). `.github/workflows/style.yml` takes over a new
+version of it once a day. What only this site has, such as the 3D viewer, is in `docs/assets/site.css` and uses the variables of the style.
 
 - Styles: `styles/*.json`, explained in `docs/make-a-style.md`
 - Several styles in one place, with transitions between them: `docs/area-types.md`

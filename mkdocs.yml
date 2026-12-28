@@ -1,25 +1,12 @@
 site_name: Procedural towns
 site_description: Styles of the Blender town generator, each with a 3D model to turn around
 use_directory_urls: false          # plain relative links: the built site also works from a folder or as an uploaded page
+hooks: [submodules/talos-style/mkdocs/talos_style.py]   # colours, font and glass: github.com/Sanmopre/talos-style
 theme:
   name: material
-  font:
-    text: Figtree
-    code: JetBrains Mono
   icon:
     logo: material/home-city
   features: [navigation.tabs, navigation.top, content.code.copy, toc.follow]
-  palette:
-    - media: '(prefers-color-scheme: light)'
-      scheme: default
-      primary: custom
-      accent: custom
-      toggle: { icon: material/weather-night, name: Dark }
-    - media: '(prefers-color-scheme: dark)'
-      scheme: slate
-      primary: custom
-      accent: custom
-      toggle: { icon: material/weather-sunny, name: Light }
 extra:
   generator: false
   social:
