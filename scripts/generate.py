@@ -34,6 +34,7 @@ def main():
         run(py, 'blender/build.py', '--', i, f'out/{n}', *([] if '--draft' not in flags else ['--no-export']), *([] if '--no-photos' in flags else ['--shots']), *(['--draft'] if '--draft' in flags else []))
         if not flags & {'--draft', '--no-web'}:
             run('node', 'web/optimize.mjs', f'out/{n}.glb', f'docs/models/{n}.glb')
+            run(py, 'scripts/share_textures.py', f'docs/models/{n}.glb', '--prune')
             run(py, 'scripts/make_docs.py', n)
 
 

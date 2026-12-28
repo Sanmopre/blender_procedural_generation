@@ -25,6 +25,9 @@ $glb = "$root\out\huelva_centro.glb"
 if (-not (Test-Path $glb)) { throw "missing $glb - build it first: .\run.ps1 -Region huelva -Radius 100 -ExtractHalf 250 -OsmHalf 400" }
 New-Item -ItemType Directory -Force "$proj\city", "$proj\import", "$proj\backdrop" | Out-Null
 Copy-Item $glb "$proj\city\huelva_centro.glb" -Force
+if (Test-Path "$root\out\textures") { Copy-Item "$root\out\textures" "$proj\city" -Recurse -Force }
+& $py -I "$root\scripts\share_textures.py" "$proj\city\huelva_centro.glb" --prune --godot
+if ($LASTEXITCODE) { throw "share_textures failed" }
 Copy-Item "$root\godot\procedural_buildings_import.gd" "$proj\import\procedural_buildings_import.gd" -Force
 
 if (-not $SkipBackdrop) {
