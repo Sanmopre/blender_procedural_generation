@@ -292,7 +292,7 @@ def build():
     _e.inputs['Emission Color'].default_value = (0.03, 1.0, 0.28, 1.0); _e.inputs['Emission Strength'].default_value = 2.5
     M['bulb'] = flat('Bulb_Lamp_Glass', (1.0, 0.85, 0.6), 0.2)
     _e = M['bulb'].node_tree.nodes['Principled BSDF']
-    _e.inputs['Emission Color'].default_value = (1.0, 0.72, 0.38, 1.0); _e.inputs['Emission Strength'].default_value = 1.0      # not over 1: Iris takes that for a light of its own, like those of airports, and would not let the lamp light its street
+    _e.inputs['Emission Color'].default_value = (1.0, 0.72, 0.38, 1.0); _e.inputs['Emission Strength'].default_value = 1.5
     M['iron'] = flat('Iron_Black', (0.025, 0.025, 0.028), 0.45, 0.8)
     M['alu_dark'] = flat('Alu_Dark', (0.12, 0.12, 0.13), 0.35, 0.7)
     M['ac'] = flat('AC_White', (0.8, 0.8, 0.78), 0.4)
