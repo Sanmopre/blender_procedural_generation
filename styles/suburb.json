@@ -98,23 +98,7 @@
     }
    }
   },
-  "things": [
-   {
-    "kit": "street_light",
-    "at": [9, 4.7],
-    "yaw": 180
-   },
-   {
-    "kit": "street_light",
-    "at": [-16, -4.7],
-    "yaw": 0
-   },
-   {
-    "kit": "street_light",
-    "at": [-4.6, 22],
-    "yaw": -90
-   }
-  ]
+  "things": []
  },
  "shots": {
   "aerial": [

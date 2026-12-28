@@ -590,6 +590,8 @@ a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
   above the belt line. Glass, lamps and pillars are regions of that skin, not boxes on it.
 * **Driving lanes stay empty**, for traffic of your own: cars only stand in parking lanes, and `StreetLife.off_road` checks the
   outline of each one against the lanes of every road.
+* **Tall road lights** (`Planner.road_lights`, kit `street_light`): 8, 9 or 10 m by the width of the road, every 30 m along both
+  curbs of roads with at least 5 m of lanes and parking. The post is on the pavement and the arm reaches 1 m over the lanes.
 * **Clutter**: scanned potted plants (176,000 triangles) and air conditioners used half of the triangles of a district. Balconies
   and roofs have `pot_plant` and `aircon` kits (300 to 900 triangles); the scans stay at street level, with a budget (`tris`).
 

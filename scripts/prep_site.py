@@ -601,6 +601,8 @@ for f in osm.get('fences', []) + gardens[0]:
 plan['given'] = given
 props = Planner(plan).run()
 street = given + street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
+street += [{'k': 'street_light|' + json.dumps({'arm': p_['arm'], 'c': plan['seed'] % 2, 'h': p_['h']}), 'p': [p_['x'], p_['y'], p_['z']], 'yaw': p_['yaw'], 's': [1, 1, 1]} for p_ in props if p_['k'] == 13]
+props = [p_ for p_ in props if p_['k'] != 13]
 _kc = {}
 for p_ in props:
     _kc[p_['k']] = _kc.get(p_['k'], 0) + 1

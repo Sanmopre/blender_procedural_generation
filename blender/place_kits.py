@@ -37,10 +37,19 @@ def traffic_light(mk, M, arm=0):
 
 
 @kit
-def street_light(mk, M, h=6.6):
-    """plain steel light, the arm towards +Y"""
-    f = M['steel']; mk.lathe([(.13, 0), (.13, .9), (.085, 1.0), (.06, h - .5)], 0, 0, f, 12)
-    mk.tube([(0, 0, h - .55), (0, .05, h - .2), (0, .25, h + .02), (0, 1.3, h + .12)], .045, f, 8); mk.box(-.15, .15, 1.15, 1.85, h + .06, h + .17, M['alu_dark'], .03); mk.box(-.11, .11, 1.25, 1.78, h + .045, h + .06, M['bulb'])
+def street_light(mk, M, h=9, arm=1.5, c=0):
+    """tall road light: a tapered steel post, the arm (metres) towards +Y over the lanes, a flat lamp that shines down"""
+    f = M['steel'] if c == 0 else M['alu_dark']; n = (16, 10, 6)[mk.lod]
+    mk.lathe([(.105, .02), (.105, 1.25), (.095, 1.3), (.05, h - .7)], 0, 0, f, n)
+    bend = [(0, .7 * (1 - math.cos(a * math.pi / 8)), h - .7 + .7 * math.sin(a * math.pi / 8)) for a in range(4)]
+    mk.tube(bend + [(0, max(arm - .5, .6), h + .06 * arm)], .04, f, (10, 7, 4)[mk.lod])
+    z = h + .06 * arm
+    mk.box(-.15, .15, arm - .55, arm + .2, z - .01, z + .07, M['alu_dark'], .025); mk.box(-.12, .12, arm - .32, arm + .17, z - .025, z - .008, M['bulb'])
+    if mk.lod < 2:                                                      # base plate with its bolts, service door, cooling ribs
+        mk.box(-.19, .19, -.19, .19, 0, .025, f, .004); mk.box(-.045, .045, -.112, -.098, .55, .95, M['alu_dark'], .004)
+        for u in (-.14, .14):
+            for v in (-.14, .14): mk.lathe([(.018, .025), (.018, .06), (.01, .065)], u, v, M['steel'], 6)
+        for i in range(5): mk.box(-.12, .12, arm - .28 + i * .09, arm - .26 + i * .09, z + .07, z + .095, M['alu_dark'])
 
 
 @kit
