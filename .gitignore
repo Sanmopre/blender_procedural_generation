@@ -15,3 +15,5 @@ out/*.png
 godot/huelva_demo/city/textures/
 data/gen/
 assets/people/some.npz
+# runs of tests/looks.py
+out/*/

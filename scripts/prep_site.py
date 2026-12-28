@@ -611,7 +611,8 @@ out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
        'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
        'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
-       'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {})}
+       'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {}),
+       'lanes': [{'pts': [[round(x, 3), round(y, 3)] for x, y in r['line'].coords], 'w': round(r['lanes'] * r['lw'], 3)} for r in roads]}      # stay empty (tests)
 json.dump(out, open(OUT, 'w'))
 print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),
