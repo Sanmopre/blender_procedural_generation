@@ -1,0 +1,35 @@
+# Takes over new versions of the style of the website (submodules/talos-style, https://github.com/Sanmopre/talos-style):
+# builds the site with it, and commits it to main if that works.
+name: style
+
+on:
+  schedule:
+    - cron: "41 5 * * *"      # once a day: this repository is private, so its minutes count
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: style
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Newest style
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          git submodule update --init --remote submodules/talos-style
+          git diff --quiet -- submodules/talos-style && echo "already the newest" && exit 0
+          pip install -q -r docs/requirements.txt
+          mkdocs build --strict -d /tmp/site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Style: talos-style $(git -C submodules/talos-style log -1 --format='%h %s')" -- submodules/talos-style
+          git push origin HEAD:main

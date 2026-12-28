@@ -1,0 +1,4 @@
+[submodule "submodules/talos-style"]
+	path = submodules/talos-style
+	url = https://github.com/Sanmopre/talos-style.git
+	branch = main
