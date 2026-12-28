@@ -3,7 +3,7 @@ fills the pedestrian streets, squares and sidewalks with improvised, plausible e
 
   cafe terraces with parasols in front of the bars, shade sails, light strings and bunting across narrow streets, a fountain
   or bandstand and a kiosk in the squares, planters, barrels, boards, fruit crates, utility cabinets, rubbish bags, covered
-  cars, drain gratings, utility covers, stains and fallen leaves.
+  cars, drain gratings, utility covers, stains and fallen leaves, and people.
 
 Output rows: {k: "kit|{parameters}" (blender/street_kits.py, facade_kits.py or an imported model), p, yaw, s}
 """
@@ -42,8 +42,8 @@ class StreetLife:
         self.rows.append({'k': kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False), 'p': [round(x, 3), round(y, 3), round(z, 4)],
                           'yaw': round(yaw, 4), 's': [round(s, 3)] * 3})
 
-    def model(self, n, x, y, /, yaw=0.0, s=1.0, ratio=.4, **kw):
-        self.put('model', x, y, yaw=yaw, s=s, n=n, ratio=ratio, **kw)
+    def model(self, n, x, y, /, yaw=0.0, s=1.0, ratio=.4, tris=None, **kw):
+        self.put('model', x, y, yaw=yaw, s=s, n=n, **({'tris': tris} if tris else {'ratio': ratio}), **kw)
 
     def free(self, x, y, r, area=None):
         return (area or self.walk_p).contains(Point(x, y).buffer(r * .9)) and all(math.hypot(x - a, y - b) > r + q + .15 for a, b, q in self.solid)
@@ -133,12 +133,12 @@ class StreetLife:
                     self.put('crates', *at(-.4, .12), yaw=sh['yaw'], seed=self.rnd.randrange(4)); self.take(x, y, .9)
                 else:
                     for u in (-1.4, -.9, -.4, .1):
-                        self.model(self.rnd.choice(['planter_box_01', 'potted_plant_01', 'potted_plant_02']), *at(u, .45), yaw=self.rnd.uniform(0, 6), ratio=.12)
+                        self.model(self.rnd.choice(['planter_box_01', 'potted_plant_01', 'potted_plant_02']), *at(u, .45), yaw=self.rnd.uniform(0, 6), tris=4500)
             elif self.rnd.random() < .55:
                 for u in (-sh['w'] / 2 - .28, sh['w'] / 2 + .28):
                     x, y = at(u, .42)
                     if self.free(x, y, .3):
-                        self.model('potted_plant_01', x, y, yaw=self.rnd.uniform(0, 6), ratio=.12, s=.95); self.take(x, y, .3)
+                        self.model('potted_plant_01', x, y, yaw=self.rnd.uniform(0, 6), tris=4500, s=.95); self.take(x, y, .3)
 
     def terrace(self, at, sh):
         x, y = at(0, 3.4)
@@ -154,7 +154,9 @@ class StreetLife:
 
     def set(self, x, y, line, c, parasol=True):
         """table, chairs and a parasol; line: direction of the row (the parasols of a terrace stay parallel)"""
-        self.model('outdoor_table_chair_set_01', x, y, yaw=line + math.pi / 2 + self.rnd.uniform(-.12, .12), ratio=.45)
+        yaw = line + math.pi / 2 + self.rnd.uniform(-.12, .12)
+        self.model('outdoor_table_chair_set_01', x, y, yaw=yaw, ratio=.45)
+        self.tables.append((x, y, yaw))
         self.take(x, y, 1.15)
         if parasol:
             self.put('parasol', x - .80 * math.sin(line), y + .80 * math.cos(line), yaw=line, c=c, r=1.35)
@@ -229,7 +231,7 @@ class StreetLife:
                             if r < .16: self.model(self.rnd.choice(['utility_box_01', 'utility_box_02']), x, y, yaw=yaw + math.pi)
                             elif r < .50 and self.edge.distance(Point(p.x + nx * 3.4, p.y + ny * 3.4)) > .9: self.put('planter', x + nx * .1, y + ny * .1, yaw=yaw, st='long', seed=self.rnd.randrange(4))
                             elif r < .56: self.model('trashbag', x, y, yaw=self.rnd.uniform(0, 6)); self.model('trashbag', x + tx / n * .5, y + ty / n * .5, yaw=self.rnd.uniform(0, 6), s=.85)
-                            elif r < .72: self.model(self.rnd.choice(['potted_plant_01', 'potted_plant_02']), x, y, yaw=self.rnd.uniform(0, 6), ratio=.12)
+                            elif r < .72: self.model(self.rnd.choice(['potted_plant_01', 'potted_plant_02']), x, y, yaw=self.rnd.uniform(0, 6), tris=4500)
                             else: break
                             self.take(x, y, .8)
                             break
@@ -320,14 +322,64 @@ class StreetLife:
                     if self.walk_p.contains(Point(px, py)):
                         self.put('traffic_light', px, py, yaw=math.atan2(d[1], d[0]) - math.pi / 2, arm=0); self.take(px, py, .4)
 
+    # ------------------------------------------------------------ people
+    def people(self):
+        """street["people"]: how many on their feet per 100 m2 of pavement; the same number decides how full terraces and benches are"""
+        rnd = random.Random(self.c['seed'] + 990); busy = lambda x, y: self.st_at(x, y).get('people', 1.0)
+        last = [None]
+
+        def who(names):                                                 # never the same one twice in a row
+            n = rnd.choice([a for a in names if a != last[0]] or names); last[0] = n; return n
+        put = lambda kit, v, x, y, yaw, up=0.0, s=None: self.put(kit, x, y, yaw=yaw, s=s or rnd.uniform(.96, 1.04), up=up, v=v, c=rnd.randrange(4))
+        for x, y, yaw in self.tables:                                   # the two chairs stand along the Y axis of the set
+            if rnd.random() < min(.75, .5 * busy(x, y)):
+                pair = [('sit_man', 1), ('sit_woman', -1)] if rnd.random() < .7 else [(rnd.choice(['sit_man', 'sit_woman']), rnd.choice([-1, 1]))]
+                for v, sg in pair:
+                    d = .56 * sg; put('sitter', v, x - math.sin(yaw) * d, y + math.cos(yaw) * d, yaw + (math.pi if sg > 0 else 0), s=.97)
+        for p in self.props:
+            if p['k'] == 1 and rnd.random() < min(.6, .4 * busy(p['x'], p['y'])):
+                two = rnd.random() < .4
+                for v, u in ((('sit_old', -.42), ('sit_friend', .42)) if two else ((rnd.choice(['sit_old', 'sit_friend']), rnd.uniform(-.45, .45)),)):
+                    c, s = math.cos(p['yaw']), math.sin(p['yaw']); put('sitter', v, p['x'] + c * u - s * .02, p['y'] + s * u + c * .02, p['yaw'] + math.pi, up=.05, s=1.0)
+        zone = self.walk.intersection(self.c['BOX'].buffer(-1.5)); zp = prep(zone.buffer(-.45))
+        if zone.is_empty:
+            return
+        x0, y0, x1, y1 = zone.bounds; n = zone.area / 100; tries = int(6 * n * (x1 - x0) * (y1 - y0) / zone.area)
+        WALK = ['man_walk', 'woman_walk', 'man_jacket', 'woman_dress', 'old_woman', 'student']
+        for _ in range(tries):                                          # (on average six tries per 100 m2: keep one in 6 / density)
+            x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+            if rnd.random() > busy(x, y) / 6 * 1.5 or not zp.contains(Point(x, y)) or not self.free(x, y, .45):
+                continue
+            e = self.edge.interpolate(self.edge.project(Point(x, y))); d = math.hypot(x - e.x, y - e.y)
+            along = math.atan2(y - e.y, x - e.x) + math.pi / 2 if d > .05 else self.ang        # parallel to the nearest front
+            q = rnd.random()
+            if q < .62 or d > 9:                                        # on their way, alone or two abreast
+                a = along + rnd.choice([0, math.pi]) + rnd.uniform(-.18, .18)
+                put('person', who(WALK), x, y, a - math.pi / 2); self.take(x, y, .45)
+                if rnd.random() < .38:
+                    v, w = (who(WALK), .72) if rnd.random() < .7 else ('boy', .62); u, t = x - math.sin(a) * w, y + math.cos(a) * w
+                    if zp.contains(Point(u, t)) and self.free(u, t, .2): put('person', v, u, t, a - math.pi / 2); self.take(u, t, .4)
+            elif q < .86:                                               # a chat: two or three facing each other
+                k = 3 if rnd.random() < .3 else 2; a0 = rnd.uniform(0, 6.28); r = .52 if k == 2 else .62; names = rnd.sample(['man_talk', 'woman_talk', 'tourist', 'old_man', 'woman_phone'], k)
+                if self.free(x, y, 1.0) and zp.contains(Point(x, y).buffer(r)):
+                    for i, v in enumerate(names):
+                        a = a0 + i * math.tau / k; put('person', v, x + r * math.cos(a), y + r * math.sin(a), a + math.pi / 2 + rnd.uniform(-.15, .15))
+                    self.take(x, y, 1.0)
+            else:                                                       # waiting, on the phone
+                put('person', who(['man_call', 'woman_phone', 'tourist', 'girl', 'old_man']), x, y, along + rnd.uniform(-1.2, 1.2)); self.take(x, y, .5)
+
     def run(self):
         zones = self.c.get('styles_here') or [self.st]                  # the styles choose
         life = [f for f in LIFE if any(f in st.get('life', LIFE) for st in zones)]
-        self.terraces = []
+        self.terraces, self.tables = [], []
         self.cars()
         for f in life:
+            if f == 'ground':                                           # (the ground goes around the people)
+                self.doing = None; self.people()
             self.doing = f if len(zones) > 1 else None
             getattr(self, f)()
+        if 'ground' not in life:
+            self.doing = None; self.people()
         return self.rows
 
 

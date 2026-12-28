@@ -38,11 +38,11 @@ def cutter(mk, M, w, h, z=0.0, arch='flat', rec=R):
 
 
 # ======================================================================== windows
-def pane(mk, M, w, h, z=0.0, arch='flat', i=0, rec=R, disp=False):
-    """what is seen through the glass: one picture over the whole opening"""
+def pane(mk, M, w, h, z=0.0, arch='flat', i=0, rec=R, disp=False, lit=False):
+    """what is seen through the glass: one picture over the whole opening. lit: one of the windows that light up at night"""
     y = .015 if mk.lod == 2 else -rec + .035
     o = outline(w, h, z, arch, seg=14 if mk.lod == 0 else 6)
-    m = (M['display'] if disp else M['pane'])[i]
+    m = M['display' if disp else 'pane_lit' if lit else 'pane'][i]
     mk.add(P3(o, y), [tuple(reversed(range(len(o))))], m, uvs=[(.5 - x / w, (q - z) / h) for x, q in o], closed=False)
 
 
@@ -823,9 +823,43 @@ def vent(mk, M):
 
 def grime(mk, M, L):
     """splash-back dirt at the foot of a wall"""
-    if mk.lod == 0:
+    if mk.lod < 2:
         a = L / 2
         mk.card((a, 0, 0), (-a, 0, 0), (-a, 0, .8), (a, 0, .8), M['grime_base'], (0, 0, L / 2.5, 1))
+
+
+def weather(mk, M, i=0):
+    """a stain 1 x 1 m, bottom left corner on the origin's height: 0-2 runs below a ledge, 3-4 rising damp, 5-7 fallen plaster"""
+    if mk.lod < 2:
+        mk.card((.5, 0, 0), (-.5, 0, 0), (-.5, 0, 1), (.5, 0, 1), M['weather'][i])
+
+
+def aircon(mk, M, seed=0):
+    """outdoor unit of an air conditioner on its brackets, .80 x .55 m: louvred case, fan behind a wire guard, pipes into the wall"""
+    if mk.lod == 2:
+        return
+    w, d0, d1, h = .40, .12, .40, .55; m, dk = M['ac'], M['ac_dark']; near = mk.lod == 0; fx = -.10
+    mk.box(-w, w, d0, d1, .02, h, m, .012)
+    for s in (-1, 1):                                                   # brackets
+        mk.box(s * .27, s * .30, 0, d1 + .02, -.03, .0, M['steel']); mk.box(s * .27, s * .30, 0, .03, -.26, 0, M['steel'])
+        if near: mk.tube([(s * .285, .02, -.24), (s * .285, d1 - .06, -.02)], .010, M['steel'], 4)
+    n = 24 if near else 10; y = d1 + .003; R0 = .215; cz = .285
+    ring = lambda r, o: [(fx + r * math.cos(-k * math.tau / n), y + o, cz + r * math.sin(-k * math.tau / n)) for k in range(n)]
+    mk.add(ring(R0, 0), [tuple(range(n))], dk, closed=False)            # the dark hole
+    if near:
+        for k in range(5):                                              # blades
+            a = k * math.tau / 5 + seed; P = lambda r, t: (fx + r * math.cos(a + t), y + .004, cz + r * math.sin(a + t))
+            mk.add([P(.05, -.3), P(.18, -.16), P(.185, .34), P(.05, .5)], [(3, 2, 1, 0)], M['steel'], closed=False)
+        for r in (.05, .085, .12, .155, .19):                           # wire guard: flat rings, two triangles a side
+            a, b = ring(r, .016), ring(r + .006, .016); mk.add(a + b, [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)], m, closed=False)
+        for k in range(4):
+            a = k * math.pi / 4 + .39; c, q = .215 * math.cos(a), .215 * math.sin(a); mk.tube([(fx - c, y + .013, cz - q), (fx + c, y + .013, cz + q)], .003, m, 3)
+        mk.sweep(ring(R0 + .006, .004), [(-.009, -.006), (.009, -.006), (.009, .016), (-.009, .016)], m, closed=True)
+        for k in range(9): mk.box(.19, .36, y - .004, y + .004, .08 + k * .05, .095 + k * .05, dk)
+        for k in range(8): mk.box(-w - .003, -w + .004, d0 + .04, d1 - .04, .10 + k * .05, .115 + k * .05, dk)
+        mk.box(.20, .34, y - .002, y + .003, .035, .06, M['sign'][2])   # maker's plate
+        mk.tube([(w + .03, .30, .16), (w + .05, .24, .10), (w + .05, .10, .06), (w + .05, -.02, .06)], .016, M['cable'], 5); mk.tube([(w, .30, .16), (w + .03, .30, .16)], .016, M['cable'], 5)
+        mk.tube([(-.2, .2, .02), (-.2, .16, -.12), (-.17, .03, -.40), (-.17, .02, -.9)], .008, m, 4)
 
 
 def medallion(mk, M):

@@ -12,6 +12,7 @@
  },
  "street": {
   "yard": {"cls": "gravel"},
+  "people": 0.8,
   "life": ["shop_fronts", "wall_side"],
   "skip": [0, 1, 3, 4, 5, 7, 8, 9, 11, 12]
  },

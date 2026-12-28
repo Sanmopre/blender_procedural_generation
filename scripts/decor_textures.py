@@ -2,6 +2,7 @@
 azulejo dados, rain streaks and splash grime, geraniums. Called by scripts/make_textures.py.
 
   pane_<n>.jpg      window interiors (curtains, blinds, rooms); one image spans one whole window opening
+  pane_<n>_lit.jpg  the same window at night with the light on (emission; dark where a blind or a curtain is thick)
   display_<n>.jpg   shop windows: 0 pharmacy, 1 bakery, 2 clothes, 3 cafe, 4 grocery, 5 books / general store
   azulejo_<n>_*.jpg glazed tile dados (diff / rough / nor), one image = 4 x 4 tiles = 0.56 m
   grime_*.png       RGBA stains (sill: streaks under a sill, base: splash zone above the pavement)
@@ -68,6 +69,7 @@ def make_panes(gen, h=640, w=512):
     for i in range(PANES):
         rnd = random.Random(100 + i)
         room = _room(h, w, rnd, warm=[.0, .6, 1., .3, .5, .2, .8, .0][i])
+        m = np.zeros((h, w, 1), bool)
         if i == 0:                                              # sheer curtain (visillo) over the whole window
             a = room * .25 + _curtain(h, w, i, (.62, .61, .57), 13)
         elif i in (1, 5):                                       # curtains parted to the sides
@@ -96,6 +98,18 @@ def make_panes(gen, h=640, w=512):
             a = np.where(((v >= .45) & (v < .462))[..., None], .28, a)
         else:                                                   # dark, unlit flat
             a = room * .45
+        # lit from inside: the room by its lamp, curtains and shades glow through
+        lamp = np.array([1., .80, .54] if i not in (3, 7) else [.92, .95, 1.], np.float32)
+        lx, ly = (.38, .24) if i % 2 else (.62, .28)
+        pool = .30 + .95 * np.exp(-(((u - lx) / .45) ** 2 + ((v - ly) / .42) ** 2))
+        room_c = room / max(room.max(), .01)
+        glow = np.clip(a / np.maximum(a.max(), .01), 0, 1) ** .8 if i != 7 else np.clip(room_c, 0, 1) ** .7
+        lit = (.20 + .80 * glow) * pool[..., None] * lamp
+        if i in (0, 4, 6):                                      # cloth in front of the lamp: brighter and flatter than the room
+            soft = np.array([1., .86, .62], np.float32) * (.55 + .30 * np.exp(-(((u - lx) / .5) ** 2 + ((v - ly) / .5) ** 2)))[..., None]
+            m = np.ones_like(m) if i == 0 else m
+            lit = np.where(m, soft * (.70 + .30 * glow), lit)
+        _save(lit, os.path.join(gen, f'pane_{i}_lit.jpg'))
         a = a * (1 - .35 * np.exp(-v * 9))[..., None]          # shadow of the lintel
         _save(a, os.path.join(gen, f'pane_{i}.jpg'))
     print('window interiors:', PANES)

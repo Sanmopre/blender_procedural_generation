@@ -16,6 +16,7 @@
   "yard": {"cls": "plaza"},
   "cars": 0.5,
   "lights": true,
+  "people": 1.3,
   "life": ["ground"],
   "skip": [6, 7, 11],
   "car_kinds": ["sedan", "suv", "sedan", "hatch", "van"]

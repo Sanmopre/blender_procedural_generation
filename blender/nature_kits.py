@@ -53,6 +53,17 @@ CROWN = {  # height of the trunk, crown: puffs [(x, y, z, radius)], cards, size 
     'fruit': (1.5, [(0, 0, 3.0, 1.45), (.8, .2, 2.7, 1.0), (-.6, .5, 2.8, 1.05), (0, -.7, 3.4, 1.0)], 300, .85, .12)}
 
 
+def trunk(mk, bark, r0, th, rnd):
+    """a grown stem: flared and ribbed at the roots, a little crooked, straight again where the limbs start"""
+    sg, n = ((14, 9), (8, 5), (5, 2))[mk.lod]; q = [rnd.uniform(0, 6.28) for _ in range(4)]; vs, uv = [], []; round_ = max(1, round(math.tau * r0))
+    for i in range(n + 1):
+        t = i / n; z = -.15 + (th + .15) * t; b = math.sin(math.pi * t) * r0 * .7; flare = math.exp(-max(z, 0) * 5); r = r0 * (1.02 - .20 * t + .55 * flare)
+        for j in range(sg + 1):
+            a = math.tau * (j % sg) / sg; k = r * (1 + (.05 + .16 * flare) * math.sin(5 * a + q[0]) + .05 * math.sin(2 * a + q[1] + 3 * t))
+            vs.append((b * math.cos(q[2] + 2 * t) + k * math.cos(a), b * math.sin(q[3] + 2 * t) + k * math.sin(a), z)); uv.append((round_ * j / sg, z))
+    mk.add(vs, [(i * (sg + 1) + j, i * (sg + 1) + j + 1, (i + 1) * (sg + 1) + j + 1, (i + 1) * (sg + 1) + j) for i in range(n) for j in range(sg)], bark, uvs=uv, smooth=True, closed=False)
+
+
 @kit
 def tree(mk, M, sp='oak', v=0):
     rnd = random.Random(f'{sp}{v}'); k = mk.lod
@@ -73,13 +84,14 @@ def tree(mk, M, sp='oak', v=0):
     th, puffs, n, s, r0 = CROWN[sp]
     bark = M['bark_world'].get(sp if sp == 'birch' else 'oak')
     puffs = [(x * rnd.uniform(.8, 1.25), y * rnd.uniform(.8, 1.25), z + rnd.uniform(-.3, .3), r * rnd.uniform(.9, 1.1)) for x, y, z, r in puffs]
-    mk.lathe([(r0 * 1.7, -.15), (r0 * 1.15, .25), (r0, 1.0), (r0 * .82, th)], 0, 0, bark, 12)
+    trunk(mk, bark, r0, th, rnd)
     if k < 2:
         for x, y, z, r in puffs:                                        # limbs into the crown
             mk.tube([(0, 0, th - .25), (x * .35, y * .35, th + (z - th) * .45), (x * .8, y * .8, z - r * .1)], r0 * .42, bark, 7)
-            for _ in range(3 if k == 0 else 1):
-                a = rnd.uniform(0, 6.28); mk.tube([(x * .5, y * .5, th + (z - th) * .6), (x + r * .7 * math.cos(a), y + r * .7 * math.sin(a), z + r * rnd.uniform(-.2, .6))], r0 * .16, bark, 5)
-    N, S = ((n, s), (int(n * .36), s * 1.5), (int(n * .1), s * 2.5))[k]
+            for _ in range(6 if k == 0 else 1):
+                a = rnd.uniform(0, 6.28); p, q = (x * .5, y * .5, th + (z - th) * .6), (x + r * .8 * math.cos(a), y + r * .8 * math.sin(a), z + r * rnd.uniform(-.3, .7)); b = tuple((u + w) / 2 + rnd.uniform(-.14, .14) for u, w in zip(p, q))
+                mk.tube([p, b, q], r0 * .16, bark, 5)
+    N, S = ((int(n * 1.8), s * .80), (int(n * .36), s * 1.5), (int(n * .1), s * 2.5))[k]
     tot = sum(p[3] ** 2 for p in puffs); zc = sum(p[2] for p in puffs) / len(puffs)
     for x, y, z, r in puffs:
         puff(mk, M['leaf'][sp], (x, y, z), (r, r, r * .82), max(3, int(N * r * r / tot)), S, rnd, (x * .4, y * .4, (z + zc) / 2 - .8))
@@ -177,3 +189,33 @@ def rock(mk, M, seed=0):
     rnd = random.Random(seed); n = 9
     mk.lathe([(.55, -.15), (.62, .1), (.5, .34), (.28, .48), (.05, .5)], 0, 0, M['wall'][20], n, smooth=False)
     mk.v = [(x * (1 + .28 * math.sin(3 * x + seed)), y * (1 + .25 * math.cos(4 * y + seed)), z * rnd.uniform(.85, 1.15)) for x, y, z in mk.v]
+
+
+@kit
+def pot_plant(mk, M, v=0):
+    """a plant in a pot for balconies and roofs, about .4 m wide and .8 m tall: a few hundred triangles instead of a scan's 20,000"""
+    rnd = random.Random(v + 50); r = (.17, .15, .19, .14)[v % 4]; h = (.30, .26, .34, .30)[v % 4]; g = 14 if mk.lod == 0 else 6
+    pot = (M['clay'], M['clay'], M['concrete'], M['sign'][2])[(v // 2) % 4]
+    if mk.lod == 2:
+        mk.box(-r, r, -r, r, 0, h, pot); puff(mk, M['leaf']['hedge'], (0, 0, h + .2), (.2, .2, .2), 3, .5, rnd, (0, 0, h), .2); return
+    mk.lathe([(r * .66, 0), (r * .92, h * .80), (r * 1.06, h * .80), (r * 1.08, h), (r * .94, h), (r * .92, h * .90)], 0, 0, pot, g)
+    mk.lathe([(r * .925, h * .88), (r * .925, h * .904), (.01, h * .915)], 0, 0, M['soil'], g)
+    near = mk.lod == 0; c = (0, 0, h)
+    if v % 4 == 0:                                                      # geranium: a dome of leaves with umbels
+        for i in range(26 if near else 9):
+            a = i * 2.4; q = .19 * math.sqrt((i + .5) / (26 if near else 9)); leaf(mk, (q * math.cos(a), q * math.sin(a), h + .17 - q * .5), .24 if near else .38, M['geranium'], rnd, c)
+    elif v % 4 == 1:                                                    # clipped bush
+        puff(mk, M['leaf']['hedge'], (0, 0, h + .23), (.22, .22, .25), 76 if near else 14, .19 if near else .34, rnd, c, .4)
+    elif v % 4 == 2:                                                    # young olive or lemon tree
+        mk.tube([(0, 0, h * .8), (.02, .01, h + .3), (0, 0, h + .55)], .014, M['bark_world']['oak'], 6)
+        puff(mk, M['leaf']['olive' if v < 4 else 'fruit'], (0, 0, h + .66), (.27, .27, .26), 52 if near else 15, .24 if near else .42, rnd, (0, 0, h + .4), .35)
+        if v >= 4 and near:
+            for i in range(5): a = i * 1.9; mk.lathe([(.008, -.03), (.03, -.01), (.03, .012), (.008, .03)], .22 * math.cos(a), .22 * math.sin(a), M['petal'][3], 7, z=h + .52 + .05 * (i % 3))
+    else:                                                               # sword leaves
+        n = 20 if near else 8
+        for i in range(n):
+            a = i * 2.39996; e = .45 + .95 * (i / n); L = rnd.uniform(.42, .62); w = .020 if near else .035; cs, sn = math.cos(a), math.sin(a); P = []
+            for t in (0, .5, 1): q = e - t * .55; P.append((L * t * math.cos(q) + .015, h * .9 + L * t * math.sin(q)))
+            row = [(cs * d - sn * o * w * k, sn * d + cs * o * w * k, z) for (d, z), k in zip(P, (.8, 1, .05)) for o in (-1, 1)]
+            N = [(-cs * .5, -sn * .5, .7)] * 6; mk.add(row, [(0, 1, 3, 2), (2, 3, 5, 4)], M['stem'], closed=False, normals=N, smooth=True)
+            mk.add(row, [(2, 3, 1, 0), (4, 5, 3, 2)], M['stem'], closed=False, normals=[(cs * .5, sn * .5, .7)] * 6, smooth=True)

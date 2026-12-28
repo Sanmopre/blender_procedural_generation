@@ -13,7 +13,7 @@ python scripts/generate.py my_town --draft
 | `title`, `about` | The words on these pages. |
 | `seed` | Another number gives another town of the same kind. |
 | `buildings` | Which families of building are used and how often, wall and roof materials, shop language, street names. |
-| `street` | Pavement width, parked cars, traffic lights, café tables, awnings, which street furniture is left out. |
+| `street` | Pavement width, parked cars, people (`people`: how many walk or stand per 100 m² of pavement; 1 when left out, 0 for none), traffic lights, café tables, awnings, which street furniture is left out. |
 | `look` | Another surface for a class of ground, such as cobbles in place of asphalt. |
 | `layout` | The two streets, and what stands on each of the four corners. |
 | `shots` | Camera, target and lens of the photos and of the camera buttons in the viewer. |
