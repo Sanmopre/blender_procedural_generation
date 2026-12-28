@@ -36,6 +36,28 @@ python scripts/generate.py my_town --draft
 A family is a function in `scripts/families.py`. It decides where openings, mouldings and pieces go on one stretch of wall. The
 pieces themselves are modelled in `blender/world_kits.py` and `blender/facade_kits.py`.
 
+## Buildings of a real place
+
+A footprint from a map says nothing about architecture, so `buildings.real` lists rules from size to family. The first rule that
+fits a building decides. A style needs them to be used in [a zone on a map](area-types.md).
+
+```json
+"real": [
+  {"area": [0, 30], "families": {"house": 1}, "height": [1, 1]},
+  {"area": [30, 330], "floors": [0, 3], "simple": true, "families": {"house": 1}, "height": [2, 2], "any": {"roof_mat": [2, 3, 4]}},
+  {"families": {"modern": 1, "condo": 1}, "height": [2, 3]}
+]
+```
+
+| Key | Meaning |
+|---|---|
+| `area`, `floors`, `simple` | Which buildings the rule is for: ground area in m², floors, and whether the outline is simple. |
+| `families` | Families and how often each one is used. |
+| `height` | Fewest and most floors, for zones with `"heights": "style"`. |
+| `all`, `any` | Fixed properties, and lists to pick one value from. |
+
+`street.yard` is the ground around those buildings: its surface class, the fence, and the trees.
+
 ## The layout
 
 Every corner (`ne`, `nw`, `sw`, `se`) has its own axes: `u` runs along the first street and `v` along the second one, both in

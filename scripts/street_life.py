@@ -15,6 +15,7 @@ from shapely import affinity
 from furniture import R as PROP_R
 
 
+LIFE = ['squares', 'shop_fronts', 'big_terraces', 'overhead', 'wall_side', 'ground']
 RAD = {'car': 2.3, 'truck': 5.0, 'tree': .9, 'fountain_big': 3.4, 'sculpture': 2.8, 'bus_shelter': 2.0, 'food_truck': 2.6, 'pool': 4.5, 'container': 3.3}      # clearance around things that the layout placed
 
 
@@ -24,6 +25,7 @@ class StreetLife:
         self.rnd = random.Random(c['seed'] + 77)
         self.rows, self.solid = [], [(p['x'], p['y'], PROP_R.get(p['k'], .4)) for p in props if p['k'] != 6]
         self.st = c.get('style', {})
+        self.st_at, self.doing = c.get('street_at') or (lambda x, y: self.st), None      # with zones the style depends on the place
         self.solid += [(r['p'][0], r['p'][1], RAD.get(r['k'].partition('|')[0], .7)) for r in c.get('given', [])]
         self.ped = c['ped'].intersection(c['BOX'].buffer(-1))
         self.ped_p, self.build_p = prep(self.ped), prep(c['BUILD'])
@@ -34,6 +36,8 @@ class StreetLife:
         self.lane_p = prep(self.lane)
 
     def put(self, kit, x, y, /, z=None, yaw=0.0, s=1.0, up=0.0, **kw):
+        if self.doing and self.doing not in self.st_at(x, y).get('life', LIFE):
+            return
         z = (self.c['surface_z'](x, y) if z is None else z) + up
         self.rows.append({'k': kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False), 'p': [round(x, 3), round(y, 3), round(z, 4)],
                           'yaw': round(yaw, 4), 's': [round(s, 3)] * 3})
@@ -268,7 +272,7 @@ class StreetLife:
                 if g.geom_type == 'Polygon' and g.area > 25:
                     m = g.minimum_rotated_rectangle.exterior.coords
                     e = max(zip(m, m[1:]), key=lambda s: math.dist(*s)); yaw = math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0])
-                    for _ in range(0 if self.st.get('cars') else 12):
+                    for _ in range(0 if self.st_at(g.centroid.x, g.centroid.y).get('cars') else 12):
                         x, y = rnd.uniform(g.bounds[0], g.bounds[2]), rnd.uniform(g.bounds[1], g.bounds[3])
                         if g.buffer(-.7).contains(Point(x, y)) and self.c['BOX'].buffer(-4).contains(Point(x, y)) and all(math.hypot(x - a, y - b) > 2.6 + q for a, b, q in self.solid):
                             self.model('covered_car', x, y, yaw=yaw + math.pi / 2, ratio=.6); self.take(x, y, 2.4)
@@ -276,8 +280,7 @@ class StreetLife:
     # ------------------------------------------------------------ traffic
     def cars(self):
         """street["cars"]: share of the parking spaces taken; one or two cars on the move in every street. street["lights"]: signals"""
-        rnd, dens = self.rnd, self.st.get('cars', 0)
-        kinds = self.st.get('car_kinds', ['hatch', 'sedan', 'suv', 'estate', 'hatch', 'van'])
+        rnd = self.rnd
         BOX = self.c['BOX'].buffer(-3.0)
         jun = self.c['junctions']
         cross = [LineString([x['a'], x['b']]) for x in self.c['crossings']]
@@ -285,15 +288,18 @@ class StreetLife:
         def put(p, yaw, r=2.2):
             P = Point(p)
             if BOX.contains(P) and self.free(p[0], p[1], r, prep(self.c['carr'].buffer(1.5))) and all(l.distance(P) > 4.6 for l in cross):
-                self.put('car', *p, yaw=yaw - math.pi / 2, st=rnd.choice(kinds), c=rnd.randrange(10)); self.take(*p, r)
-        for r in self.c['roads'] if dens else []:
+                self.put('car', *p, yaw=yaw - math.pi / 2, st=rnd.choice(self.st_at(*p).get('car_kinds', ['hatch', 'sedan', 'suv', 'estate', 'hatch', 'van'])), c=rnd.randrange(10)); self.take(*p, r)
+        for r in self.c['roads']:
+            m = r['line'].interpolate(.5, normalized=True)
+            if not self.st_at(m.x, m.y).get('cars'):
+                continue
             L, half = r['line'], r['lanes'] * r['lw'] / 2
             for sg, w in ((1, r['pl']), (-1, r['pr'])):
                 s = 3.5
                 while w and s < L.length - 3:
                     a, b = L.interpolate(s - .5), L.interpolate(s + .5); t = math.atan2(b.y - a.y, b.x - a.x); o = sg * (half + w / 2 - .12)
                     q = ((a.x + b.x) / 2 - math.sin(t) * o, (a.y + b.y) / 2 + math.cos(t) * o)
-                    if rnd.random() < dens and all(math.dist(q, j) > 13 for j in jun):
+                    if rnd.random() < self.st_at(*q).get('cars', 0) and all(math.dist(q, j) > 13 for j in jun):
                         put(q, t + (0 if sg < 0 or r['oneway'] else math.pi) + rnd.uniform(-.02, .02))
                     s += 5.7
             for sg in ((-1,) if r['oneway'] or r['lanes'] < 2 else (-1, 1)):    # moving, on the right-hand lane
@@ -301,25 +307,26 @@ class StreetLife:
                 o = 0 if r['lanes'] < 2 else sg * r['lw'] / 2; q = ((a.x + b.x) / 2 - math.sin(t) * o, (a.y + b.y) / 2 + math.cos(t) * o)
                 if all(math.dist(q, j) > 11 for j in jun):
                     put(q, t + (math.pi if sg > 0 else 0))
-        if self.st.get('lights'):
-            for x in self.c['crossings']:                               # a signal at the end of every zebra on the drivers' right
-                a, b = x['a'], x['b']; m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-                j = min(jun, key=lambda q: math.dist(q, m), default=None)
-                if j is None: continue
-                w = math.dist(a, b); d = ((m[0] - j[0]), (m[1] - j[1])); n = math.hypot(*d); d = (d[0] / n, d[1] / n)
-                right = (-d[1], d[0])                                    # of somebody driving towards the junction
-                for e in (a, b):
-                    if (e[0] - m[0]) * right[0] + (e[1] - m[1]) * right[1] > 0:
-                        px, py = e[0] + right[0] * .75 + d[0] * 2.7, e[1] + right[1] * .75 + d[1] * 2.7
-                        if self.walk_p.contains(Point(px, py)):
-                            self.put('traffic_light', px, py, yaw=math.atan2(d[1], d[0]) - math.pi / 2, arm=0); self.take(px, py, .4)
+        for x in self.c['crossings']:                                   # a signal at the end of every zebra on the drivers' right
+            a, b = x['a'], x['b']; m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            if not self.st_at(*m).get('lights'): continue
+            j = min(jun, key=lambda q: math.dist(q, m), default=None)
+            if j is None: continue
+            w = math.dist(a, b); d = ((m[0] - j[0]), (m[1] - j[1])); n = math.hypot(*d); d = (d[0] / n, d[1] / n)
+            right = (-d[1], d[0])                                    # of somebody driving towards the junction
+            for e in (a, b):
+                if (e[0] - m[0]) * right[0] + (e[1] - m[1]) * right[1] > 0:
+                    px, py = e[0] + right[0] * .75 + d[0] * 2.7, e[1] + right[1] * .75 + d[1] * 2.7
+                    if self.walk_p.contains(Point(px, py)):
+                        self.put('traffic_light', px, py, yaw=math.atan2(d[1], d[0]) - math.pi / 2, arm=0); self.take(px, py, .4)
 
     def run(self):
-        life = self.st.get('life', ['squares', 'shop_fronts', 'big_terraces', 'overhead', 'wall_side', 'ground'])
+        zones = self.c.get('styles_here') or [self.st]                  # the styles choose
+        life = [f for f in LIFE if any(f in st.get('life', LIFE) for st in zones)]
         self.terraces = []
-        if self.st.get('cars') or self.st.get('lights'):
-            self.cars()
-        for f in life:                                                  # the style chooses
+        self.cars()
+        for f in life:
+            self.doing = f if len(zones) > 1 else None
             getattr(self, f)()
         return self.rows
 

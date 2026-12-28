@@ -4,10 +4,16 @@
  "seed": 51,
  "about": "Stone cottages under slate and thatch, a church with its graveyard, a timber-framed inn, a barn, a green with a well and an oak, dry-stone walls, vegetable plots and sheep.",
  "buildings": {
+  "real": [
+   {"area": [0, 260], "floors": [0, 3], "simple": true, "families": {"cottage": 5, "timber": 1}, "height": [1, 2], "all": {"pitch": 44, "cap": 7}, "any": {"roof_mat": [2, 3, 3]}},
+   {"area": [260, 1200], "floors": [0, 2], "simple": true, "families": {"barn": 1}, "height": [1, 2], "all": {"pitch": 32, "cap": 6, "roof_mat": 3}},
+   {"families": {"regional": 1}, "height": [1, 2]}
+  ],
   "lang": "en",
   "streets": ["CHURCH LANE", "MILL LANE"]
  },
  "street": {
+  "yard": {"cls": "lawn", "trees": 9, "species": ["oak", "fruit"], "fence": {"kit": "drystone", "L": 1.0}},
   "sidewalk": 0,
   "life": [],
   "skip": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]

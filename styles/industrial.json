@@ -4,10 +4,16 @@
  "seed": 71,
  "about": "A logistics shed with loading docks and lorries, a brick factory with a sawtooth roof and chimney, silos with a pipe rack, a container yard behind chain-link fences.",
  "buildings": {
+  "real": [
+   {"area": [0, 350], "families": {"factory": 1}, "height": [2, 3]},
+   {"simple": true, "families": {"shed": 3, "factory": 2}, "height": [2, 2], "all": {"roof_mat": 6, "pitch": 9, "cap": 4}, "any": {"accent": [0, 1, 2, 3, 4, 5], "sign": ["KESTREL LOGISTICS", "ATLAS COLD STORE", "MERIDIAN WORKS", "", ""]}},
+   {"families": {"factory": 1}, "height": [2, 3]}
+  ],
   "lang": "en",
   "streets": ["FOUNDRY WAY", "DOCK ROAD"]
  },
  "street": {
+  "yard": {"cls": "concrete"},
   "sidewalk": 2.2,
   "cars": 0.01,
   "life": ["ground"],

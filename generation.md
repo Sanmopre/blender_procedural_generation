@@ -557,6 +557,22 @@ a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
 * The missing-wall check looks 0.7 m into the wall, because belfry openings and church doors are half a metre deep.
 * Web models (`web/optimize.mjs`): LOD0 only, repeated pieces as GPU instances, WebP, meshopt. About a fifth of the full GLB.
 
+## Revision 10: several styles in one place
+
+`prep.py` and `prep_site.py` take `--zones <file.geojson>`; without it their output is the same as before. For using it, read
+`docs/area-types.md`. Decisions worth knowing:
+
+* `scripts/style_map.py` looks a building up at a point displaced by a hash of its reference, up to half the transition. Every
+  building is decided on its own, so neighbouring tiles agree without exchanging anything.
+* The same rule exists in JavaScript (the map) and C++ (the simple buildings of the tiler) in spain_tileset_generator.
+  `python scripts/style_map.py` writes `data/style_map_vectors.json`; copy it to `tools/atlas/tests/` there and run both test
+  suites after any change to the rule.
+* `scripts/street_zones.py`: a street changes style only at crossings, because a paving that follows every building looks like
+  patches. Yards follow the closest building instead: when they followed the street, a family house stood on office paving.
+* Paving that differs by zone is a surface class with its material, `class@material`, up to the Geometry Nodes.
+* Blank party walls stay unpainted plaster only on buildings of an Andalusian zone; a tower keeps its own cladding.
+* Signs keep one language over the whole map (`lang`), or a transition would mix English and Spanish shops.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)

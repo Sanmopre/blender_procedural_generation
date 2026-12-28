@@ -7,11 +7,13 @@ Output JSON (local metric coords, origin = region center):
 
 --style <name>: styles/<name>.json, for the architecture; a layout made by scripts/layout.py brings its own outline and roofs.
 
-Usage: python prep.py data/barajas_center.json <radius_m> data/input.json [offset_x offset_y] [--osm data/osm.json] [--ring 25]
+Usage: python prep.py data/barajas_center.json <radius_m> data/input.json [offset_x offset_y] [--osm data/osm.json] [--ring 25] [--zones zones.geojson]
   --osm: an exposed facade only counts as a street front (doors, shops...) if an OSM street / path is nearby;
          otherwise it faces a private yard (windows only).
   --ring: metres of street around the selected buildings (the site box). Every building that reaches into it is
          generated too, so no street ends in blank walls; 0 = only the buildings inside the radius.
+  --zones: styles drawn on a map, mixed along the borders (scripts/style_map.py). Outside the zones, the style of the file's
+         "style_defaults" or --style.
 """
 import sys, os, json, math
 
@@ -29,6 +31,15 @@ PRESET = {}
 if '--style' in ARGS:
     import layout
     i = ARGS.index('--style'); PRESET = layout.load_style(ARGS[i + 1]); del ARGS[i:i + 2]
+ZONES = None
+if '--zones' in ARGS:
+    import style_map
+    i = ARGS.index('--zones'); ZONES = style_map.StyleMap.load(ARGS[i + 1], PRESET.get('name')); del ARGS[i:i + 2]
+    PRESETS = {n: style_map.load_style(n) for n in ZONES.styles()}
+    PRESET = dict(PRESETS.get(ZONES.defaults['style'], {}))
+    if ZONES.lang:
+        for q in [PRESET, *PRESETS.values()]:
+            q['buildings'] = {**q.get('buildings', {}), 'lang': ZONES.lang}
 LOOK = PRESET.get('buildings', {})
 SRC, RADIUS, OUT = ARGS[0], float(ARGS[1]), ARGS[2]
 OFFX, OFFY = (float(ARGS[3]), float(ARGS[4])) if len(ARGS) > 4 else (0.0, 0.0)
@@ -130,6 +141,43 @@ def inside(pt, poly):
     return c
 
 
+def bld_centroid(b):
+    pts = [p for f in b['footprint'] for p in f['exterior']]
+    return sum(p[0] for p in pts) / len(pts) - CX, sum(p[1] for p in pts) / len(pts) - CY
+
+
+def plot_of(b):
+    """what the rules of a style ask about a real building"""
+    q = [clean(p['exterior']) for part in b['parts'] if part['floors_above'] > 0 for p in part['polys']]
+    q = [r if area(r) > 0 else r[::-1] for r in q if len(r) > 2]
+    return {'area': sum(area(r) for r in q), 'simple': bool(q) and all(convex(r) and len(r) <= 8 for r in q),
+            'floors': max([part['floors_above'] for part in b['parts']] + [1])}
+
+
+# ---------------------------------------------------------------- zones: a style for every building, and floors where the style decides them
+own_look = {}
+if ZONES:
+    placed = style_map.Placed(ZONES, (CX, CY), d.get('crs', 'EPSG:25830'))
+    count = {}
+    for bi, b in enumerate(d['buildings']):
+        if not any(p['floors_above'] > 0 for p in b['parts']):
+            continue
+        at = bld_centroid(b); z = placed.zone_of(b['ref'], *at); name = ZONES.name(z)
+        own_look[bi] = {**PRESETS.get(name, {}).get('buildings', {}), 'zone': name}
+        count[name] = count.get(name, 0) + 1
+        if ZONES.heights_of(z) == 'style' and not b.get('style'):
+            q = plot_of(b); had = q.pop('floors'); mix = placed.shares(*at)
+            rng = {n: (facade.rule(PRESETS[n].get('buildings', {}), q) or {}).get('height') or [had, had] for n in {name, *mix} if n}
+            if name:
+                lo, hi = rng[name]
+                want = lo + int(style_map.unit(b['ref'], 5) * (hi - lo + 1))
+                t = 1 - max(mix.values())                               # inside a transition: towards the mean of what stands around
+                want = want * (1 - t) + sum(w * (sum(rng[n]) / 2 if n else had) for n, w in mix.items()) * t
+                for p in b['parts']:
+                    if p['floors_above'] > 0:
+                        p['floors_above'] = max(1, round(p['floors_above'] * want / had))
+    print('styles by zone:', count)
+
 # ---------------------------------------------------------------- all parts
 allparts = []
 for bi, b in enumerate(d['buildings']):
@@ -145,11 +193,6 @@ for bi, b in enumerate(d['buildings']):
             allparts.append({'b': bi, 'ref': b['ref'], 'floors': p['floors_above'], 'poly': poly, 'rf': p.get('roof'), 'role': p.get('role', 'main'),
                              'bbox': (min(x for x, _ in poly), min(y for _, y in poly),
                                       max(x for x, _ in poly), max(y for _, y in poly))})
-
-
-def bld_centroid(b):
-    pts = [p for f in b['footprint'] for p in f['exterior']]
-    return sum(p[0] for p in pts) / len(pts) - CX, sum(p[1] for p in pts) / len(pts) - CY
 
 
 # ---------------------------------------------------------------- selection + style
@@ -178,7 +221,12 @@ for bi, b in sorted(sel.items(), key=lambda kv: kv[1]['ref']):
     near = {q['b'] for q in allparts if q['b'] in styles and
             any(q['bbox'][0] < x1 + 4 and q['bbox'][2] > x0 - 4 and q['bbox'][1] < y1 + 4 and q['bbox'][3] > y0 - 4 for x0, y0, x1, y1 in boxes)}
     year = int(b['year'] or 1970)
-    st = facade.choose_style(b['ref'], year, b['use'] or '', max([p['floors_above'] for p in b['parts']] + [1]), [styles[n] for n in near], LOOK, b.get('style'))
+    look = own_look.get(bi, LOOK)
+    if not b['year'] and look.get('years'):                             # unknown: any year that suits the style
+        year = facade.random.Random(b['ref'] + 'year').randint(*look['years'])
+    st = facade.choose_style(b['ref'], year, b['use'] or '', max([p['floors_above'] for p in b['parts']] + [1]), [styles[n] for n in near], look, b.get('style'), plot_of(b))
+    if 'zone' in look:
+        st['zone'] = look['zone']
     st.update(year=year, use=b['use'] or '', ref=b['ref'])
     st.setdefault('ground_h', GROUND_H_SHOP if st['shops'] or st['family'] in ('eclectic', 'civic') else GROUND_H_RES)
     styles[bi] = st

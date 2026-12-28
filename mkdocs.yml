@@ -43,6 +43,7 @@ nav:
       - Medieval old town: styles/medieval.md
       - Industrial estate: styles/industrial.md
       - Seaside promenade: styles/seaside.md
+  - Mix styles on a map: area-types.md
   - Make your own style: make-a-style.md
   - How it works: how-it-works.md
   - Credits: credits.md

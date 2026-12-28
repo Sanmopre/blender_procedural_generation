@@ -42,6 +42,7 @@ class Planner:
         self.count = {}
         st = c.get('style', {})
         self.skip = set(st.get('skip', []))                     # kinds that this style does not have
+        self.style_at = c.get('street_at')                            # with zones: (x, y) -> "street" part of the style there
         self.taken = [(r['p'][0], r['p'][1], 1.0 if r['k'].startswith(('tree', 'park_bench', 'mailbox')) else .6) for r in c.get('given', [])]
         self.walk = c['side'].union(c['curb'])
         self.walk_p = prep(self.walk.buffer(0.02))
@@ -78,7 +79,7 @@ class Planner:
         return True
 
     def add(self, k, x, y, yaw, v=0, s=1.0, z=None, check=True):
-        if k in self.skip:
+        if k in (self.skip if self.style_at is None else self.style_at(x, y).get('skip', [])):
             return False
         if check:
             if any(math.hypot(x - a, y - b) < R[k] + r + .25 for a, b, r in self.taken):

@@ -23,6 +23,8 @@ then checks the result again and names whatever still overlaps.
 Layouts can also come from maps. With Spanish cadastre and OpenStreetMap extracts the same rules rebuild an existing town, on its
 real terrain. The Huelva data in `data/` is an example, and `run.ps1` shows the steps.
 
+Different parts of one place can have different styles: see [Mix styles on a map](area-types.md).
+
 ## In Godot
 
 `godot/styles_demo` is a small Godot 4.7 project that shows the full models one at a time. The import script

@@ -4,10 +4,17 @@
  "seed": 41,
  "about": "Detached family houses in timber siding and stone, with porches, garages and drives; gardens with pools, sheds, swings and barbecues behind board fences, hedges and picket fences.",
  "buildings": {
+  "real": [
+   {"area": [0, 30], "families": {"house": 1}, "height": [1, 1], "all": {"roof_mat": 2}},
+   {"area": [30, 330], "floors": [0, 3], "simple": true, "families": {"house": 1}, "height": [2, 2], "all": {"pitch": 34, "cap": 5}, "any": {"roof_mat": [2, 3, 4]}},
+   {"floors": [0, 3], "families": {"modern": 1}, "height": [2, 3]},
+   {"families": {"modern": 1, "condo": 1}, "height": [2, 3]}
+  ],
   "lang": "en",
   "streets": ["MAPLE ROAD", "ORCHARD CLOSE"]
  },
  "street": {
+  "yard": {"cls": "lawn", "trees": 9, "species": ["oak", "birch", "fruit"], "fence": {"kit": "hedge", "L": 1.5}},
   "sidewalk": 1.7,
   "cars": 0.01,
   "life": ["ground"],
