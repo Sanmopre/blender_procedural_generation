@@ -29,7 +29,7 @@ The package folder gets
                   Site_Ground is the ground
   blocks/textures/  the pictures of all blocks
 """
-import importlib.util, json, os, random, re, shutil, subprocess, sys, time
+import hashlib, importlib.util, json, os, random, re, shutil, subprocess, sys, time
 
 CONTRACT = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -55,9 +55,21 @@ def commit():
 
 
 def textures(py):
-    """a fresh checkout has none: they are downloaded and derived once"""
-    if not os.path.isdir(os.path.join(ROOT, 'textures', 'generated')):
-        run(py, 'scripts/assets.py'); run(py, 'scripts/make_textures.py')
+    """downloaded and derived once, and again (only what is missing) when a newer version asks for other ones"""
+    h = hashlib.sha256()
+    for f in ('assets/manifest.json', 'scripts/assets.py', 'scripts/make_textures.py', 'scripts/paving_textures.py'):
+        p = os.path.join(ROOT, f)
+        if os.path.exists(p):
+            with open(p, 'rb') as g:
+                h.update(g.read())
+    stamp = os.path.join(ROOT, 'textures', 'generated', 'made_for.txt')
+    if os.path.exists(stamp):
+        with open(stamp) as f:
+            if f.read() == h.hexdigest():
+                return
+    run(py, 'scripts/assets.py'); run(py, 'scripts/make_textures.py')
+    with open(stamp, 'w') as f:
+        f.write(h.hexdigest())
 
 
 def convert(q, folder, style):
