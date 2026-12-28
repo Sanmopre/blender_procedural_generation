@@ -1,0 +1,260 @@
+"""Street elements built with meshkit (see scripts/furniture.py for where they go).
+Origin at ground level, +Z up, +X along the street, +Y towards the street from a wall."""
+import math, random
+from facade_kits import P3, SQ, flowerbox, scroll
+
+KITS = {}
+
+
+def kit(f):
+    KITS[f.__name__] = f
+    return f
+
+
+def _cloth(mk, grid, mat, smooth=True):
+    """two-sided cloth from a grid of points"""
+    nj, ni = len(grid), len(grid[0])
+    vs = [p for r in grid for p in r]
+    fs = [(j * ni + i, j * ni + i + 1, (j + 1) * ni + i + 1, (j + 1) * ni + i) for j in range(nj - 1) for i in range(ni - 1)]
+    mk.add(vs, fs + [tuple(reversed(f)) for f in fs], mat, smooth=smooth, closed=False)
+
+
+@kit
+def parasol(mk, M, r=1.5, c=0, h=2.45):
+    """square cafe parasol with a valance and a granite foot"""
+    m = (M['sail'] + [M['cloth'][i] for i in (0, 2, 5, 1)] + [M['sail'][0]])[c]
+    mk.tube([(0, 0, 0), (0, 0, h + .42)], .024, M['frame'][1], 8)
+    mk.box(-.27, .27, -.27, .27, 0, .09, M['granite'], .015)
+    n = 6 if mk.lod == 0 else 2
+    for s in range(4):
+        a = s * math.pi / 2; ca, sa = math.cos(a), math.sin(a)
+        rot = lambda x, y, z: (x * ca - y * sa, x * sa + y * ca, z)
+        g = [[rot(r * v * (2 * i / n - 1), r * v, h + .40 * (1 - v) ** 1.15 - .05 * v * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)] for v in (.02, .35, .7, 1.0)]
+        _cloth(mk, g, m, False)
+        e = [p for p in g[-1]]
+        _cloth(mk, [e, [(p[0], p[1], p[2] - .17 - .02 * (i % 2)) for i, p in enumerate(e)]], m, False)
+        if mk.lod == 0:
+            mk.tube([rot(0, 0, h + .36), rot(r * .98, r * .98, h - .02)], .010, M['frame'][1], 4)
+            mk.tube([rot(0, 0, h - .25), rot(r * .5, r * .5, h + .15)], .008, M['frame'][1], 4)
+
+
+@kit
+def sail(mk, M, L=8.0, w=3.2, c=0, seed=0):
+    """shade sail (vela) across the street, along X, z 0 = fixing height; hangs in the middle"""
+    rnd = random.Random(seed); n, k = (14, 6) if mk.lod == 0 else (6, 3)
+    sag = L * .055; ph = rnd.uniform(0, 6)
+    g = [[(-L / 2 + .5 + (L - 1) * i / n, (w / 2) * (2 * j / k - 1) * (1 - .22 * math.sin(math.pi * i / n)),
+           -sag * math.sin(math.pi * i / n) + .05 * math.sin(3 * math.pi * i / n + ph) + .22 * (2 * j / k - 1) * math.cos(math.pi * i / n) * (1 if seed % 2 else -1))
+          for i in range(n + 1)] for j in range(k + 1)]
+    _cloth(mk, g, M['sail'][c])
+    for s, i in ((-1, 0), (1, n)):
+        for j in (0, k):
+            p = g[j][i]
+            mk.tube([(s * L / 2, p[1] * 1.12, p[2] + .06), p], .006, M['steel'], 4)
+
+
+@kit
+def bulbs(mk, M, L=8.0, seed=0):
+    """string of light bulbs across the street, along X, z 0 = fixing height"""
+    n = 20 if mk.lod == 0 else 8; sag = L * .06
+    f = lambda u: (-L / 2 + L * u, 0, -4 * sag * u * (1 - u))
+    mk.tube([f(i / n) for i in range(n + 1)], .006, M['cable'], 4)
+    k = round(L / .55)
+    for i in range(1, k):
+        p = f(i / k)
+        mk.lathe([(.012, -.07), (.012, 0)], p[0], p[1], M['cable'], 5, z=p[2])
+        mk.lathe([(.008, -.17), (.032, -.145), (.036, -.12), (.022, -.085), (.013, -.065)], p[0], p[1], M['bulb'], 8, z=p[2])
+
+
+@kit
+def garland(mk, M, L=8.0, seed=0):
+    """paper bunting for the fair (fiestas)"""
+    sag = L * .05; f = lambda u: (-L / 2 + L * u, 0, -4 * sag * u * (1 - u))
+    mk.tube([f(i / 14) for i in range(15)], .004, M['letters'], 3)
+    k = round(L / .30); rnd = random.Random(seed)
+    for i in range(k):
+        a, b = f((i + .12) / k), f((i + .88) / k); y = rnd.uniform(-.07, .07)
+        t = [a, b, ((a[0] + b[0]) / 2, y, a[2] - .28)]
+        mk.add(t, [(0, 1, 2), (2, 1, 0)], M['cloth'][rnd.randrange(6)], closed=False)
+
+
+@kit
+def planter(mk, M, st='square', seed=0):
+    """stone or corten planter with a shaped shrub and flowers"""
+    rnd = random.Random(seed)
+    m = M['granite'] if st != 'steel' else M['frame'][3]
+    if st == 'round':
+        mk.lathe([(.36, 0), (.40, .05), (.38, .10), (.52, .48), (.58, .53), (.58, .62), (.50, .62)], 0, 0, M['concrete'], 20)
+        mk.lathe([(.50, .55), (.50, .60)], 0, 0, M['soil'], 16); z, a, b = .6, .42, .42
+    else:
+        a, b = (.55, .55) if st == 'square' else (.95, .32); z = .58
+        for x0, x1, y0, y1 in ((-a, a, -b, -b + .06), (-a, a, b - .06, b), (-a, -a + .06, -b, b), (a - .06, a, -b, b)):
+            mk.box(x0, x1, y0, y1, .04, .62, m, .012)
+        mk.box(-a + .05, a - .05, -b + .05, b - .05, 0, z - .02, M['soil'])
+        a -= .1; b -= .1
+    n = (190 if mk.lod == 0 else 40 if mk.lod == 1 else 12) * (1 if a < .7 else 2)
+    H = rnd.uniform(.55, 1.0) if st != 'long' else .5
+    for i in range(n):                                                  # leafy cards in a dome that starts on the soil
+        t = rnd.uniform(0, math.tau); u = rnd.random() ** 1.3; q = math.sqrt(1 - u * u) * rnd.random() ** .4
+        p = (a * 1.12 * q * math.cos(t), b * 1.12 * q * math.sin(t), z - .08 + H * .72 * u)
+        flower = q > .55 and rnd.random() < .42
+        c = rnd.randrange(4); u0, v0 = (c % 2) * .5, (c // 2) * .5
+        s = rnd.uniform(.20, .32) * (1 if mk.lod == 0 else 1.7 if mk.lod == 1 else 2.6); yaw = rnd.uniform(0, math.tau); til = rnd.uniform(-.7, .7)
+        dx, dy = math.cos(yaw) * s / 2, math.sin(yaw) * s / 2; ux, uy, uz = -math.sin(yaw) * math.sin(til) * s, math.cos(yaw) * math.sin(til) * s, math.cos(til) * s
+        mk.card((p[0] - dx, p[1] - dy, p[2]), (p[0] + dx, p[1] + dy, p[2]), (p[0] + dx + ux, p[1] + dy + uy, p[2] + uz), (p[0] - dx + ux, p[1] - dy + uy, p[2] + uz),
+                M['geranium'] if flower else M['foliage'][2], (u0, v0, u0 + .5, v0 + .5))
+
+
+@kit
+def fountain_big(mk, M, r=2.6):
+    """octagonal stone basin, turned column, two bowls with falling water"""
+    s = M['stone']; g = M['granite']
+    ring = lambda q: [(q * math.cos(math.pi / 8 + k * math.pi / 4), q * math.sin(math.pi / 8 + k * math.pi / 4), 0) for k in range(8)]
+    mk.prism([(p[0], p[1]) for p in ring(r + .55)], 0, .14, g, 'xy')
+    mk.sweep(ring(r), [(-.16, .10), (.16, .10), (.16, .20), (.10, .26), (.10, .54), (.18, .60), (.20, .68), (.14, .72), (-.16, .72)], s, normal=(0, 0, 1), ccw=True, closed=True)
+    mk.prism([(p[0], p[1]) for p in ring(r - .1)], .14, .56, M['water'], 'xy')
+    mk.lathe([(.55, .1), (.55, .75), (.42, .82), (.26, .95), (.20, 1.25), (.27, 1.42), (.30, 1.50), (.62, 1.60), (1.05, 1.78), (1.10, 1.86), (1.02, 1.86), (.25, 1.74)], 0, 0, s, 24)
+    mk.lathe([(.96, 1.78), (.99, 1.83)], 0, 0, M['water'], 24)
+    mk.lathe([(.18, 1.7), (.13, 1.95), (.16, 2.2), (.12, 2.35), (.34, 2.48), (.52, 2.58), (.52, 2.63), (.10, 2.58), (.08, 2.8), (.13, 2.9), (.10, 3.02), (.02, 3.12)], 0, 0, s, 18)
+    k = 16 if mk.lod == 0 else 8 if mk.lod == 1 else 0
+    for i in range(k):                                                  # water threads
+        a = i * math.tau / k; c, q = math.cos(a), math.sin(a)
+        mk.tube([((1.08 + .34 * t) * c, (1.08 + .34 * t) * q, 1.84 - 1.28 * t * t) for t in (0, .25, .5, .75, 1)], .008, M['letters'], 4)
+        if i % 2 == 0:
+            mk.tube([((.51 + .22 * t) * c, (.51 + .22 * t) * q, 2.62 - .8 * t * t) for t in (0, .33, .66, 1)], .006, M['letters'], 4)
+
+
+@kit
+def kiosk(mk, M, c=2, name='PRENSA'):
+    """hexagonal press / flower kiosk with a metal dome"""
+    f = M['frame'][c]; R0 = 1.35
+    P = [(R0 * math.cos(k * math.pi / 3), R0 * math.sin(k * math.pi / 3)) for k in range(6)]
+    mk.prism([(x * 1.08, y * 1.08) for x, y in P], 0, .12, M['granite'], 'xy')
+    mk.prism([(x * .93, y * .93) for x, y in P], .1, 2.55, f, 'xy')
+    for k in range(6):
+        a, b = P[k], P[(k + 1) % 6]
+        mk.tube([(a[0], a[1], .1), (a[0], a[1], 2.6)], .05, f, 8)
+        q = .955; A, B = (a[0] * q, a[1] * q), (b[0] * q, b[1] * q)
+        mk.card((A[0], A[1], 1.0), (B[0], B[1], 1.0), (B[0], B[1], 2.25), (A[0], A[1], 2.25), M['display'][(k * 5 + 5) % 6 if k % 2 else 5])
+        if mk.lod == 0:
+            for z in (.95, 2.3):
+                mk.tube([(A[0] * 1.02, A[1] * 1.02, z), (B[0] * 1.02, B[1] * 1.02, z)], .022, f, 6)
+            for j in range(1, 4):
+                x, y = A[0] + (B[0] - A[0]) * j / 4, A[1] + (B[1] - A[1]) * j / 4
+                mk.tube([(x * 1.02, y * 1.02, .2), (x * 1.02, y * 1.02, .85)], .015, f, 5)
+    hx = lambda q, z: [(q * math.cos(k * math.pi / 3), q * math.sin(k * math.pi / 3), z) for k in range(6)]
+    rings = [hx(1.75, 2.52), hx(1.78, 2.72), hx(1.60, 2.80), hx(1.35, 3.05), hx(.9, 3.32), hx(.3, 3.48), hx(.14, 3.52), hx(.12, 3.75), hx(.02, 4.0)]
+    vs = [p for r in rings for p in r]
+    fs = [(j * 6 + i, j * 6 + (i + 1) % 6, (j + 1) * 6 + (i + 1) % 6, (j + 1) * 6 + i) for j in range(len(rings) - 1) for i in range(6)] + [tuple(reversed(range(6))), tuple((len(rings) - 1) * 6 + i for i in range(6))]
+    mk.add(vs, fs, f)
+    if mk.lod == 0:
+        t = type(mk)(0); t.text(name, .15, M['brass'], 0, 0, 0, .012, 1.4)
+        for k in range(6):
+            mk.merge(t, (1.545 * math.cos((k + .5) * math.pi / 3), 1.545 * math.sin((k + .5) * math.pi / 3), 2.62), (k + .5) * math.pi / 3 - math.pi / 2)
+
+
+@kit
+def grate(mk, M, L=1.0):
+    """drain grating, module of the central channel; lies flush with the pavement"""
+    if mk.lod == 2:
+        return
+    mk.box(-L / 2, L / 2, -.11, .11, -.02, .004, M['cont_hole'])
+    for s in (-1, 1):
+        mk.box(-L / 2, L / 2, s * .11, s * .135, -.02, .012, M['iron_grate'])
+    n = 26 if mk.lod == 0 else 10
+    for i in range(n):
+        x = -L / 2 + L * (i + .5) / n
+        mk.box(x - .011, x + .011, -.11, .11, -.01, .011, M['iron_grate'])
+
+
+@kit
+def cover(mk, M, st=0):
+    """utility covers: 0 square water, 1 round sewer, 2 telecom double"""
+    if mk.lod == 2:
+        return
+    m = M['iron_grate']
+    if st == 1:
+        mk.lathe([(.36, -.02), (.36, .008)], 0, 0, M['concrete'], 28, smooth=False); mk.lathe([(.31, -.02), (.31, .012)], 0, 0, m, 28, smooth=False)
+        if mk.lod == 0:
+            for r in (.08, .16, .24):
+                mk.tube([(r * math.cos(i * math.tau / 20), r * math.sin(i * math.tau / 20), .012) for i in range(20)], .010, M['bronze'], 4, closed=True)
+        return
+    a, b = (.20, .20) if st == 0 else (.62, .36)
+    mk.box(-a - .04, a + .04, -b - .04, b + .04, -.02, .007, M['concrete']); mk.box(-a, a, -b, b, -.02, .011, m)
+    if mk.lod == 0:
+        n = 5 if st == 0 else 13
+        for i in range(n):
+            for j in range(5 if st == 0 else 7):
+                x, y = -a + 2 * a * (i + .5) / n, -b + 2 * b * (j + .5) / (5 if st == 0 else 7)
+                mk.box(x - .022, x + .022, y - .006, y + .006, .01, .015, M['bronze']) if (i + j) % 2 else mk.box(x - .006, x + .006, y - .022, y + .022, .01, .015, M['bronze'])
+
+
+@kit
+def spot(mk, M, k=0, r=.8, h=0):
+    """ground decal: 0-2 stains, 3 fallen leaves"""
+    if mk.lod == 2 or (mk.lod and k < 3):
+        return
+    z = .012 + .002 * h
+    mk.card((-r, -r, z), (r, -r, z), (r, r, z), (-r, r, z), M['stain'][k] if k < 3 else M['leaves'])
+
+
+@kit
+def bandstand(mk, M):
+    """octagonal bandstand (templete) for the middle of a square"""
+    R0 = 3.4; st, ir = M['stone'], M['frame'][2]
+    O = lambda q: [(q * math.cos(math.pi / 8 + k * math.pi / 4), q * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)]
+    mk.prism(O(R0 + .1), 0, .9, st, 'xy'); mk.prism(O(R0 + .25), .82, .95, M['cornice'], 'xy'); mk.prism(O(R0 + .2), 0, .18, M['granite'], 'xy')
+    for i in range(5):                                                  # steps
+        mk.box(R0 * .9, R0 + .25 + .30 * (5 - i), -1.0, 1.0, 0, .19 * (i + 1) - .02, M['granite'], .01)
+    for k, (x, y) in enumerate(O(R0 - .1)):
+        mk.lathe([(.13, .95), (.13, 1.1), (.08, 1.16), (.055, 1.3), (.05, 3.6), (.09, 3.72), (.13, 3.85), (.13, 3.95)], x, y, ir, 12)
+        x1, y1 = O(R0 - .1)[(k + 1) % 8]
+        if k != 7:
+            n = 14 if mk.lod == 0 else 6
+            for i in range(1, n):
+                a, b = x + (x1 - x) * i / n, y + (y1 - y) * i / n
+                mk.tube([(a, b, .95), (a, b, 1.85)], .010, ir, 5)
+        for z in (1.02, 1.85, 3.9, 3.55):
+            if z > 3 or k != 7:
+                mk.tube([(x, y, z), (x1, y1, z)], .025 if z > 3 else .018, ir, 6)
+        if mk.lod == 0:
+            n = 9
+            for i in range(n):
+                q = (i + .5) / n; a, b = x + (x1 - x) * q, y + (y1 - y) * q; ux, uy = (x1 - x) / 2.5, (y1 - y) / 2.5
+                scroll(mk, lambda s, z: (a + ux * s, b + uy * s, z), 0, 3.72, .11, ir, 1 if i % 2 else -1, .009)
+    rings = [[(x, y, z) for x, y in O(q)] for q, z in ((3.75, 3.95), (3.8, 4.08), (3.2, 4.45), (2.3, 4.95), (1.4, 5.4), (.5, 5.75), (.2, 5.85), (.2, 6.2), (.02, 6.7))]
+    vs = [p for r in rings for p in r]
+    fs = [(j * 8 + i, j * 8 + (i + 1) % 8, (j + 1) * 8 + (i + 1) % 8, (j + 1) * 8 + i) for j in range(len(rings) - 1) for i in range(8)] + [tuple(reversed(range(8))), tuple((len(rings) - 1) * 8 + i for i in range(8))]
+    mk.add(vs, fs, M['roof_tile3'])
+
+
+@kit
+def advert(mk, M, k=0):
+    """lit information panel / street map (mupi)"""
+    f = M['frame'][3]
+    mk.box(-.66, .66, -.11, .11, .28, 2.55, f, .03); mk.box(-.45, .45, -.08, .08, 0, .3, M['steel'])
+    for s in (-1, 1):
+        y = s * .114
+        p = [(.57, y, .45), (-.57, y, .45), (-.57, y, 2.38), (.57, y, 2.38)]
+        mk.card(*(p if s > 0 else [(-a, b, c) for a, b, c in p]), M['display'][(k + (s > 0)) % 6])
+
+
+@kit
+def crates(mk, M, seed=0):
+    """fruit crates in front of a greengrocer"""
+    rnd = random.Random(seed); w = M['rafter']
+    for i in range(3):
+        for j in range(2):
+            x, y, z = -.62 + i * .62, .28 + j * .42, .34 + (1 - j) * .22
+            if mk.lod == 0:
+                for a, b, c, d in ((-.28, .28, -.19, -.175), (-.28, .28, .175, .19), (-.28, -.265, -.19, .19), (.265, .28, -.19, .19)):
+                    for q in (0, .09):
+                        mk.box(x + a, x + b, y + c, y + d, z + q, z + q + .07, w)
+            mk.box(x - .27, x + .27, y - .18, y + .18, z, z + .06, w)
+            m = [M['cloth'][2], M['cloth'][3], M['sail'][2], M['cont_lid'][0], M['igloo'][0]][rnd.randrange(5)]
+            if mk.lod < 2:
+                for a in range(6):
+                    for b in range(4):
+                        r = .046
+                        mk.lathe([(r * .4, -r * .9), (r * .95, -r * .3), (r * .95, r * .3), (r * .4, r * .9)], x - .23 + a * .092 + rnd.uniform(-.01, .01), y - .14 + b * .092, m, 7, z=z + .11 + rnd.uniform(0, .02))
+    mk.box(-.95, .95, .10, .48, 0, .54, w); mk.box(-.95, .95, .48, .90, 0, .33, w)

@@ -5,13 +5,15 @@ Every building is an empty B_<ref> (catastro extras) with three meshes B_<ref>_L
 Props_<Category>_LOD<n> objects whose GN output stays instanced (one glTF mesh per kit). LOD distances: lod.py.
 """
 import bpy, sys, os, json, math, time
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util'):
     sys.modules.pop(m, None)
-import materials, kits, main_tree, site_build, lod
+import materials, kits, main_tree, site_build, lod, kit_library, collisions
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 INPUT = os.path.join(ROOT, argv[0] if argv else 'data/input.json')
@@ -34,6 +36,10 @@ data = json.load(open(INPUT))
 # terrain + streets for this region (scripts/prep_site.py), optional
 SITE_PATH = os.path.join(os.path.dirname(INPUT), 'site_' + os.path.basename(INPUT))
 site = json.load(open(SITE_PATH)) if os.path.exists(SITE_PATH) else None
+if '--only' in argv:                     # quick test: a few buildings
+    _ids = {int(x) for x in argv[argv.index('--only') + 1].split(',')}
+    for k in ('buildings', 'segments', 'openings', 'trims', 'decor'):
+        data[k] = [r for r in data[k] if r['bid'] in _ids]
 B = {b['bid']: b for b in data['buildings']}
 
 
@@ -46,7 +52,6 @@ def coll(name, hide=False):
 
 
 c_in = coll('SB_Inputs', hide=True)
-c_pl = coll('SB_Plants', hide=True)
 c_out = coll('SB_Buildings')
 
 # ------------------------------------------------------------------ input meshes
@@ -56,7 +61,7 @@ def add_attr(me, name, domain, values, typ='FLOAT'):
 
 
 verts, faces, f_attr, c_eave = [], [], {k: [] for k in ('height', 'roof', 'bid', 'wallmat')}, []
-for p in data['parts']:
+for p in (p for p in data['parts'] if p['bid'] in B):
     base = len(verts)
     verts += [(x, y, 0.0) for x, y in p['poly']]
     faces.append(tuple(range(base, base + len(p['poly']))))
@@ -68,25 +73,20 @@ me.from_pydata(verts, [], faces)
 for k, v in f_attr.items():
     add_attr(me, k, 'FACE', [float(x) for x in v])
 add_attr(me, 'eave', 'CORNER', c_eave)
+me.attributes.new('solver', 'INT', 'FACE')
 fp_ob = bpy.data.objects.new('SB_Footprints', me)
 c_in.objects.link(fp_ob)
 
-SEG_KEYS = ['sx', 'sy', 'dx', 'dy', 'L', 'z0', 'z1', 'floors', 'ff', 'win', 'street', 'bid', 'seg', 'roof',
-            'bay_w', 'ground_h', 'balcony_p', 'shops', 'rejas', 'scheme', 'bands', 'surround', 'wallmat',
-            'awning_p', 'plants_p', 'ac_p', 'blind_color', 'garage_p', 'shutters', 'ext_s', 'ext_e']
+SEG_KEYS = ['sx', 'sy', 'dx', 'dy', 'L', 'z0', 'z1', 'floors', 'win', 'street', 'bid', 'seg', 'roof', 'wallmat']
 sv, se, sa = [], [], {k: [] for k in SEG_KEYS}
 for si, s in enumerate(data['segments']):
     (x0, y0), (x1, y1) = s['start'], s['end']
     L = math.hypot(x1 - x0, y1 - y0)
     st = B[s['bid']]
     rec = {'sx': x0, 'sy': y0, 'dx': (x1 - x0) / L, 'dy': (y1 - y0) / L, 'L': L, 'z0': s['z0'], 'z1': s['z1'],
-           'floors': s['floors'], 'ff': s['first_floor'], 'win': s['windows'], 'street': s['street'],
-           'bid': s['bid'], 'seg': si, 'roof': data['parts'][s['part']]['roof'],
-           'bay_w': st['bay_w'], 'ground_h': st['ground_h'], 'balcony_p': st['balcony_p'], 'shops': st['shops'],
-           'rejas': st['rejas'], 'scheme': st['scheme'], 'bands': st['bands'], 'surround': st['surround'],
-           'wallmat': st['wall_mat'], 'awning_p': st['awning_p'], 'plants_p': st['plants_p'], 'ac_p': st['ac_p'],
-           'blind_color': st['blind_color'], 'garage_p': st['garage_p'], 'shutters': st['shutters'],
-           'ext_s': s.get('ext_s', 0.0), 'ext_e': s.get('ext_e', 0.0)}
+           'floors': s['floors'], 'win': s['windows'], 'street': s['street'], 'bid': s['bid'], 'seg': si,
+           'roof': data['parts'][s['part']]['roof'],
+           'wallmat': st['wall_mat']}
     sv += [(x0, y0, 0.0), (x1, y1, 0.0)]
     se.append((2 * si, 2 * si + 1))
     for k in SEG_KEYS:
@@ -98,44 +98,6 @@ for k in SEG_KEYS:
 sg_ob = bpy.data.objects.new('SB_Segments', me)
 c_in.objects.link(sg_ob)
 log('inputs', len(data['parts']), 'parts', len(data['segments']), 'segments')
-
-# ------------------------------------------------------------------ plant models (CC0 Poly Haven)
-PLANTS = ['planter_box_01', 'planter_box_02', 'potted_plant_04', 'planter_box_01', 'potted_plant_04']
-done = {}
-for i, name in enumerate(PLANTS):
-    if name in done:
-        src = done[name]
-        ob = src.copy()
-        c_pl.objects.link(ob)
-        continue
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'models', name, f'{name}.gltf'))
-    new = [o for o in bpy.data.objects if o not in before and o.type == 'MESH']
-    for o in list(bpy.data.objects):
-        if o not in before and o.type != 'MESH':
-            bpy.data.objects.remove(o)
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in new:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = new[0]
-    if len(new) > 1:
-        bpy.ops.object.join()
-    ob = bpy.context.view_layer.objects.active
-    ob.parent = None
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    # origin at bottom centre
-    xs = [v.co.x for v in ob.data.vertices]; ys = [v.co.y for v in ob.data.vertices]; zs = [v.co.z for v in ob.data.vertices]
-    cx, cy, z0 = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, min(zs)
-    for v in ob.data.vertices:
-        v.co.x -= cx; v.co.y -= cy; v.co.z -= z0
-    ob.location = (0, 0, 0)
-    dims = (max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs))
-    log('plant', name, 'dims %.2f %.2f %.2f' % dims)
-    ob.name = f'Plant_{name}'
-    for c in ob.users_collection:
-        c.objects.unlink(ob)
-    c_pl.objects.link(ob)
-    done[name] = ob
 
 # ------------------------------------------------------------------ materials, kits, trees
 M = materials.build()
@@ -150,7 +112,68 @@ UVS = {name: materials.UV_SCALE.get(name, 1.0) for name in MATS}
 uv_tree = main_tree.uv_group(MATS, UVS)
 K = kits.build_all(M)
 log('kits built', len([g for g in bpy.data.node_groups]))
-tree = main_tree.build(M, K, uv_tree, list(MATS.values()))
+
+
+def hide(c):
+    scene.view_layers[0].layer_collection.children[c.name].exclude = True
+    return c
+
+
+# planned facade pieces: one mesh per kind and level of detail, points that say where each one goes
+def key_mat(k):
+    a, _, i = k.partition(':')
+    return M[a][int(i)] if i else M[a]
+
+
+trim_keys = sorted({r['m'] for r in data['trims']}) or ['stone']
+cut_specs = sorted({r['c'] for r in data['openings']})
+kit_specs = sorted({r['k'] for r in data['decor']})
+c_cut = hide(kit_library.cutters(cut_specs, -1))
+c_kits = []
+for lv in (0, 1, 2):
+    c, n = kit_library.collection(f'SB_Kits_L{lv}', kit_specs, M, lv)
+    c_kits.append(hide(c))
+    log(f'facade kits LOD{lv}: {len(kit_specs)} kinds, {n} tris')
+
+
+# nothing may cut through anything else (collisions.py)
+def shape_of(specs, colls):
+    """spec -> the mesh used for the test: the middle level, or the close one for what only exists there"""
+    r = {}
+    for i, k in enumerate(specs):
+        near, mid = (c.objects[f'{c.name}_{i:04d}'].data for c in colls[:2])
+        r[k] = mid if len(mid.polygons) else near
+    return r.__getitem__
+
+
+space = collisions.Space()
+_base = (lambda r: site['bases'].get(str(r['bid']), 0.0)) if site else (lambda r: 0.0)
+_cube = [Vector((x, y, z)) for z in (-.5, .5) for y in (-.5, .5) for x in (-.5, .5)]
+for r in data['trims']:
+    c = (r['c'][0], r['c'][1], r['c'][2] + _base(r))
+    space.add('trim', _cube, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)], collisions.matrix(c, r['yaw'], r['s']))
+data['decor'] = collisions.settle(data['decor'], shape_of(kit_specs, c_kits), collisions.LOOSE, space, _base, log, 'facades', data['openings'])
+
+
+def point_object(name, rows, index):
+    """rows: planned pieces; index: row -> number of the thing to instance"""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([r.get('p') or r['c'] for r in rows], [], [])
+    ob = bpy.data.objects.new(name, me)
+    c_in.objects.link(ob)
+    add_attr(me, 'kit', 'POINT', [index(r) for r in rows], 'INT')
+    for k, f in (('bid', lambda r: r.get('bid', 0)), ('yaw', lambda r: r['yaw']), ('op', lambda r: r.get('op', 0)),
+                 ('sx', lambda r: r.get('s', (1, 1, 1))[0]), ('sy', lambda r: r.get('s', (1, 1, 1))[1]), ('sz', lambda r: r.get('s', (1, 1, 1))[2])):
+        add_attr(me, k, 'POINT', [float(f(r)) for r in rows])
+    return ob
+
+
+rank = lambda keys: {k: i for i, k in enumerate(keys)}
+ci, ti, ki = rank(cut_specs), rank(trim_keys), rank(kit_specs)
+op_ob = point_object('SB_Openings', data['openings'], lambda r: ci[r['c']])
+tr_ob = point_object('SB_Trims', data['trims'], lambda r: ti[r['m']])
+de_ob = point_object('SB_Decor', data['decor'], lambda r: ki[r['k']])
+tree = main_tree.build(M, K, uv_tree, list(MATS.values()), [key_mat(k) for k in trim_keys])
 log('main tree nodes', len(tree.nodes))
 for ng in bpy.data.node_groups:
     for l in ng.links:
@@ -181,11 +204,82 @@ for bid, st in sorted(B.items()):
         getattr(mi, ids['Footprints']).value = fp_ob
         getattr(mi, ids['Segments']).value = sg_ob
         getattr(mi, ids['Building ID']).value = bid
-        getattr(mi, ids['Plants']).value = c_pl
+        for k, v in (('Openings', op_ob), ('Trims', tr_ob), ('Decor', de_ob), ('Cutters', c_cut),
+                     ('Kits L0', c_kits[0]), ('Kits L1', c_kits[1]), ('Kits L2', c_kits[2])):
+            getattr(mi, ids[k]).value = v
         getattr(mi, ids['LOD']).value = lv
         getattr(mi, ids['Kits']).value = kits
+        mod.show_viewport = False           # (the operators that import models re-evaluate the scene every time)
         lod.tag(ob, 'Buildings', lv)
         objs.append(ob)
+
+# ------------------------------------------------------------------ are the walls whole and the windows open?
+bid_of = {f"B_{b['ref']}_LOD0": b['bid'] for b in data['buildings']}
+
+
+def bvh_of(me):
+    return BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons])
+
+
+def missing_wall(bvh, bid):
+    """square metres of the planned facade runs with nothing there (one ray per square metre)"""
+    n = 0
+    for sg in data['segments']:
+        L = math.dist(sg['start'], sg['end'])
+        if sg['bid'] != bid or L < .4:
+            continue
+        u = Vector((sg['end'][0] - sg['start'][0], sg['end'][1] - sg['start'][1], 0)) / L
+        out = Vector((-u.y, u.x, 0))
+        for i in range(1, int(L) + 1):
+            for k in range(int(max(0, sg['z1'] - sg['z0'] - .9)) + 1):
+                p = Vector((*sg['start'], sg['z0'] + .6 + k)) + u * min(L - .15, i - .4)
+                n += bvh.ray_cast(p + out * .12, -out, .6)[0] is None
+    return n
+
+
+def walled_up(bvh, bid):
+    """openings of the building that have wall in front of them"""
+    n = 0
+    for r in data['openings']:
+        if r['bid'] == bid:
+            c = json.loads(r['c']); out = Vector((-math.sin(r['yaw']), math.cos(r['yaw']), 0))
+            p = Vector((r['p'][0], r['p'][1], r['p'][2] + c['z'] + c['h'] / 2))
+            n += bvh.ray_cast(p + out * .8, -out, .84)[0] is not None
+    return n
+
+
+def pick_solvers():
+    """try the other boolean solvers on the parts of every building that lost wall or has walled-up openings"""
+    sol = fp_ob.data.attributes['solver'].data
+    part_i = [i for i, p in enumerate(data['parts']) if p['bid'] in B]
+    fixed = []
+    for ob in objs:
+        if ob.name not in bid_of:
+            continue
+        bid = bid_of[ob.name]
+        ob.modifiers[0].show_viewport = True
+
+        def defects():
+            fp_ob.data.update(); fp_ob.update_tag()
+            bvh = bvh_of(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data)
+            return missing_wall(bvh, bid) + walled_up(bvh, bid)
+        n0 = n = defects()
+        for f, i in enumerate(part_i):
+            if n and data['parts'][i]['bid'] == bid:
+                best = 0
+                for way in (1, 2):
+                    sol[f].value = way
+                    k = defects()
+                    if k < n:
+                        n, best = k, way
+                sol[f].value = best
+        ob.modifiers[0].show_viewport = False
+        if n0:
+            fixed.append(f'{ob.name} {n0} -> {n}')
+    log('walls cut with another solver:', ', '.join(fixed) or 'none')
+
+
+pick_solvers()
 
 # terrain, streets, furniture (or a flat ground plane without site data)
 origin = list(data['center_utm'])
@@ -193,7 +287,7 @@ if site:
     origin = origin + [site['z0']]
     for bid, par in parents.items():
         par.location.z = site['bases'].get(str(bid), 0.0)
-    site_objs = site_build.build(scene, site, M, uv_tree, list(MATS.values()), c_in, c_out, fp_ob, log)
+    site_objs = site_build.build(scene, site, M, uv_tree, list(MATS.values()), c_in, c_out, fp_ob, log, space, shape_of)
 else:
     gx = [v[0] for v in verts]; gy = [v[1] for v in verts]
     pad = 18
@@ -208,6 +302,9 @@ else:
     site_objs = [bpy.data.objects.new('Ground', me)]
     c_out.objects.link(site_objs[0])
 ground = None
+kit_library.finish()
+for ob in objs:
+    ob.modifiers[0].show_viewport = True
 
 scene['catastro_center_utm'] = data['center_utm']
 scene['crs'] = data['crs']
@@ -233,6 +330,7 @@ def group_of(name):
     return name
 
 
+broken, walled = [], []
 tris, uniq, ntri, ninst = {}, {}, {}, {}
 for inst in dg.object_instances:
     src = inst.parent.original if inst.is_instance and inst.parent else inst.object.original
@@ -249,9 +347,17 @@ for inst in dg.object_instances:
         ninst[g] = ninst.get(g, 0) + 1
     else:
         n = sum(len(p.vertices) - 2 for p in m.polygons)
+        if src.name in bid_of:
+            bvh = bvh_of(m); w = walled_up(bvh, bid_of[src.name]); gap = missing_wall(bvh, bid_of[src.name])
+            if w:
+                walled.append(f'{src.name} {w}')
+            if gap:
+                broken.append(f'{src.name} {gap} m2')
     g = group_of(src.name)
     tris[g] = tris.get(g, 0) + n
 groups = tris
+log('buildings with missing walls:', ', '.join(broken) or 'none')
+log('buildings with walled-up openings:', ', '.join(walled) or 'none')
 for key in sorted(groups):
     extra = f"  ({ninst[key]} instances, unique meshes {sum(uniq[key].values())} tris)" if key in uniq else ''
     log(f'{key:24s} tris {groups[key]:9d}{extra}')
@@ -263,27 +369,30 @@ log('saved blend')
 
 if EXPORT:
     import export_util
-    kit_objs = [o for o in objs if '_kits_' in o.name]
+    kit_objs = [o for o in objs + site_objs if '_kits_' in o.name or o.name.startswith('Props_')]
     holders, kit_copies = export_util.instances_to_objects(kit_objs, c_out, log)
+    holders.update(export_util.bake([o for o in objs + site_objs if o not in kit_objs], c_out))
+    kit_objs = objs + site_objs
     export_util.swap_names(kit_objs, holders)
     for o in kit_objs:                    # not exported: skip their (heavy) evaluation during the export
-        o.modifiers[0].show_viewport = False
+        for m in o.modifiers:
+            m.show_viewport = False
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action='DESELECT')
-    for ob in list(parents.values()) + [o for o in objs if o not in kit_objs] + site_objs + \
-            list(holders.values()) + kit_copies:
+    for ob in list(parents.values()) + list(holders.values()) + kit_copies:
         ob.select_set(True)
-    kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=True, export_extras=True,
-              export_yup=True, export_gn_mesh=True, export_copyright=CREDIT)
+    # export_gn_mesh stays off: with it the exporter walks through all instances once per object (hours for a city)
+    kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=False, export_extras=True,
+              export_yup=True, export_gn_mesh=False, export_copyright=CREDIT)
     if WEBP:     # EXT_texture_webp (supported by Godot 4); ~5x smaller than JPEG/PNG in the GLB
         kw.update(export_image_format='WEBP', export_image_quality=88)
     bpy.ops.export_scene.gltf(**kw)
     log('exported', OUT + '.glb', os.path.getsize(OUT + '.glb') // 1024, 'KB')
-    for o in kit_copies + list(holders.values()):       # back to the GN objects for the previews
-        bpy.data.objects.remove(o)
+    bpy.data.batch_remove(kit_copies + list(holders.values()))       # back to the GN objects for the previews
     for o in kit_objs:
         o.name = o.name[:-3] if o.name.endswith('_gn') else o.name
-        o.modifiers[0].show_viewport = True
+        for m in o.modifiers:
+            m.show_viewport = True
     bpy.context.view_layer.update()
 
 if RENDER:

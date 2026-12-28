@@ -1,0 +1,494 @@
+"""Facade planner. Called by prep.py: decides the architecture of every building and places every opening, moulding
+and piece of decoration on its facades and flat roofs. Nothing is modelled here; the output is three point lists that
+blender/main_tree.py instances:
+
+  openings  {c: opening shape (cut out of the wall), p, yaw, bid}
+  trims     {m: material key, c: centre, s: size, yaw, bid, op}   op 1 = fused with the wall and cut by the openings,
+                                                                  op 2 = laid over it (parapets, copings)
+  decor     {k: "kit|{parameters}" (blender/facade_kits.py), p, yaw, bid, s}
+
+Five families of building, picked by year and use and kept different from their neighbours:
+  eclectic  1900-1955 bourgeois block: pilasters or quoins, pediments, bulged balconies, balustrade with urns
+  andaluz   lime-washed or albero walls, glazed bays (cierros), pot-bellied grilles, tiled dado, flower pots
+  regional  brick and glazed tile, arched windows, rafter eaves
+  block     1960-90 housing block: brick, sliding windows, blinds, awnings, laundry, air conditioning
+  modern    from 1992: big openings, glass balconies, thin frames, polished stone base
+  civic     public buildings: rusticated ground floor, arches, flags
+"""
+import json, math, random
+
+NAMES = ['FARMACIA', 'PANADERÍA', 'BAR', 'FRUTERÍA', 'CAFETERÍA', 'PELUQUERÍA', 'FERRETERÍA', 'ESTANCO', 'MERCERÍA',
+         'CARNICERÍA', 'LIBRERÍA', 'ULTRAMARINOS', 'HELADERÍA', 'FLORISTERÍA', 'ZAPATERÍA', 'BODEGA', 'JOYERÍA', 'MODAS LOLA']
+DISPLAY = [0, 1, 3, 4, 3, 2, 5, 5, 2, 1, 5, 4, 1, 4, 2, 4, 5, 2]       # which window display goes with each trade
+STREETS = ['C/ MARINA', 'C/ PUERTO', 'C/ RÁBIDA', 'C/ PALOS', 'C/ BOCAS', 'C/ TETUÁN', 'C/ MÉNDEZ N.', 'C/ CONCEPCIÓN']
+# wall materials (blender/materials.py M['wall']): 0 white 1 cream 2 ochre 3 salmon 4 red brick 5 brown brick 6 almagra
+# 7 lime 8 albero 9 pale blue 10 old brick 11 mosaic tile
+WALLS = {'eclectic': [1, 3, 2, 9, 0], 'andaluz': [7, 8, 0, 6], 'regional': [10, 7, 6], 'block': [4, 5, 11, 1], 'modern': [0, 11, 5, 1], 'civic': [2, 7, 1]}
+
+
+def family(year, use, rnd):
+    if 'publicServices' in use:
+        return 'civic' if year < 1975 else 'modern'
+    if year < 1962:
+        return rnd.choice(['eclectic', 'andaluz', 'regional', 'eclectic', 'andaluz'])
+    return 'block' if year < 1992 else 'modern'
+
+
+def choose_style(ref, year, use, maxf, near):
+    """near: styles of the neighbours decided so far (avoid the same wall or family next door)"""
+    rnd = random.Random(ref)
+    best = None
+    for k in range(12):
+        fam = family(year, use, rnd)
+        wall = rnd.choice(WALLS[fam])
+        clash = sum((n['wall_mat'] == wall) * 3 + (n['family'] == fam) for n in near)
+        if best is None or clash < best[0]:
+            best = (clash, fam, wall)
+    _, fam, wall = best
+    old = fam in ('eclectic', 'andaluz', 'regional', 'civic')
+    st = {'family': fam, 'wall_mat': wall, 'upper_h': 3.3 if fam in ('eclectic', 'civic') else 3.15 if old else 2.95,
+          'fr': rnd.choice({'eclectic': [1, 0, 2, 4], 'andaluz': [2, 1, 4], 'regional': [1, 2], 'block': [0, 0, 1], 'modern': [3, 3, 0], 'civic': [1, 2]}[fam]),
+          'dado': {'eclectic': rnd.choice([0, 4]), 'andaluz': rnd.choice([1, 2, 3]), 'regional': rnd.choice([1, 2, 3]), 'block': rnd.choice([0, 5]), 'modern': 5, 'civic': 0}[fam],
+          'rustic': 1 if fam == 'civic' or (fam == 'eclectic' and rnd.random() < .5) else 0,
+          'corner': rnd.choice(['quoins', 'pilasters', 'none']) if fam in ('eclectic', 'civic') else 'none',
+          'sur': {'eclectic': 'mould', 'andaluz': rnd.choice(['flat', 'azul']), 'regional': rnd.choice(['brick', 'azul']), 'block': 'none', 'modern': rnd.choice(['none', 'flat']), 'civic': rnd.choice(['quoin', 'mould'])}[fam],
+          'bal': {'eclectic': rnd.choice(['belly', 'scroll', 'stone']), 'andaluz': rnd.choice(['classic', 'belly']), 'regional': rnd.choice(['classic', 'scroll']), 'block': rnd.choice(['bars', 'classic']), 'modern': rnd.choice(['glass', 'bars']), 'civic': 'stone'}[fam],
+          'arched': 1 if fam in ('regional', 'civic') and rnd.random() < .7 else 0,
+          'bay_w': {'eclectic': 2.75, 'andaluz': 2.85, 'regional': 2.7, 'block': 3.0, 'modern': 3.3, 'civic': 3.1}[fam] + rnd.uniform(0, .35),
+          'pitched': 0 if fam == 'eclectic' and rnd.random() < .7 else 1 if old else (1 if maxf <= 2 or rnd.random() < .3 else 0),
+          'cornice': {'eclectic': rnd.choice(['dentils', 'modillions']), 'civic': 'modillions', 'andaluz': 'plain', 'regional': 'plain', 'block': 'thin', 'modern': 'thin'}[fam],
+          'awning': rnd.randrange(6), 'blind': rnd.randrange(3), 'number': rnd.randrange(1, 60),
+          'street': rnd.choice(STREETS), 'seed': rnd.randrange(1 << 30)}
+    st['shops'] = 0 if fam == 'civic' else 1 if ('retail' in use or 'office' in use or maxf >= 3 and rnd.random() < .7) else 0
+    return st
+
+
+class Facades:
+    def __init__(self):
+        self.openings, self.trims, self.decor = [], [], []
+        self.shops = []            # for the street planner (terraces, boards, crates)
+        self.shop_i = 0
+
+    # ------------------------------------------------------------ local frame of the current run
+    def at(self, u, out=0.0, z=0.0):
+        g = self.g
+        return [round(g['sx'] + g['dx'] * u - g['dy'] * out, 4), round(g['sy'] + g['dy'] * u + g['dx'] * out, 4), round(z, 4)]
+
+    def put(self, kit, u, z, /, out=0.0, s=(1, 1, 1), yaw=0.0, **kw):
+        self.decor.append({'k': kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False), 'p': self.at(u, out, z),
+                           'yaw': round(self.g['yaw'] + yaw, 5), 'bid': self.bid, 's': [round(v, 4) for v in s]})
+
+    def cut(self, u, z, /, **kw):
+        self.openings.append({'c': json.dumps(kw, sort_keys=True), 'p': self.at(u, 0, z), 'yaw': round(self.g['yaw'], 5), 'bid': self.bid})
+
+    def strip(self, m, u0, u1, y0, y1, z0, z1, op=1):
+        self.trims.append({'m': m, 'c': self.at((u0 + u1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), 's': [round(u1 - u0, 4), round(y1 - y0, 4), round(z1 - z0, 4)],
+                           'yaw': round(self.g['yaw'], 5), 'bid': self.bid, 'op': op})
+
+    # ------------------------------------------------------------ openings
+    def window(self, u, z, w, h, sill, arch='flat', fr=0, sur='none', hood=None, rec=.20, blind=None, simple=False, **frame):
+        rnd = self.rnd
+        self.cut(u, z, w=w, h=h, z=sill, arch=arch, rec=rec)
+        self.put('pane', u, z, w=w, h=h, z=sill, arch=arch, i=rnd.randrange(8), rec=rec)
+        self.put('frame', u, z, w=w, h=h, z=sill, arch=arch, fr=fr, rec=rec, **frame)
+        if sill > .2:
+            self.put('sill', u, z, w=w, z=sill, stone=self.st['family'] != 'modern')
+        if sur != 'none':
+            self.put('surround', u, z, w=w, h=h, z=sill, arch=arch, st=sur, mat='stone' if sur == 'quoin' else 'cornice')
+        if hood:
+            self.put('hood', u, z, w=w, z=round(sill + h + (.17 if sur == 'mould' else .13), 3), st=hood)
+        if blind and arch == 'flat' and rnd.random() < .75:
+            self.put('blind', u, z, w=round(w - .02, 3), h=h, z=sill, frac=rnd.choice([.15, .3, .5, .75, 1.0]), c=self.st['blind'], rec=rec)
+
+    def upper_cell(self, u, z, bw, kind, f, top, above, flowers):
+        """one bay of one upper floor. kind: W window, B balcony, M glazed bay, L long balcony door"""
+        st, rnd, fam = self.st, self.rnd, self.st['family']
+        fr, sur = st['fr'], st['sur']
+        H = st['upper_h']
+        free = above not in ('B', 'M', 'L')
+        if fam == 'block':
+            w = min(1.9 if kind == 'W' else 1.6, bw - .9)
+            w = round(w * 10) / 10
+            if kind == 'W':
+                self.window(u, z, w, 1.35, 1.0, fr=fr, blind=True, leaves=2, handle=False)
+                if rnd.random() < .14:
+                    self.put('laundry', u, z + .80, w=1.6, seed=rnd.randrange(6))
+                elif rnd.random() < .30:
+                    self.ac(u, z + .18)
+            else:
+                self.window(u, z, w, 2.25, 0.0, fr=fr, blind=True, leaves=2, handle=False)
+                self.put('balcony', u, z, w=round(min(bw - .35, w + 1.1), 2), st=st['bal'], d=.95, box=rnd.randrange(5) if rnd.random() < flowers else None)
+                self.balcony_life(u, z, w, .95)
+            if rnd.random() < .28:
+                self.put('awning', u, z + (2.45 if kind == 'W' else 2.36), w=round(w + .4, 2), c=st['awning'], d=.85, drop=.6)
+            return
+        if fam == 'modern':
+            if kind == 'W':
+                w = min(rnd.choice([1.2, 2.0]), round(bw - .7, 1))
+                self.window(u, z, w, 1.75, .70, fr=fr, sur=sur, leaves=1 if w < 1.5 else 2, handle=False, th=.045)
+            else:
+                w = min(2.2, round(bw - .6, 1))
+                self.window(u, z, w, 2.35, 0.0, fr=fr, leaves=2, handle=False, th=.045)
+                self.put('balcony', u, z, w=round(min(bw - .2, w + .8), 2), st=st['bal'], d=1.15, box=None)
+                self.balcony_life(u, z, w, 1.15)
+            return
+        arch = 'round' if st['arched'] and (f == 1 or top) else 'segment' if fam == 'regional' else 'flat'
+        hood = None
+        if fam in ('eclectic', 'civic') and free and not top:
+            hood = 'pediment' if f == 1 else 'arc' if f == 2 else 'cornice'
+            hood = hood if arch == 'flat' else None
+        if fam in ('eclectic', 'civic') and top and arch == 'flat':
+            hood = None
+        if kind == 'M':
+            self.cut(u, z, w=1.3, h=2.5, z=0.0, arch='flat', rec=.2)
+            self.put('mirador', u, z, w=1.75, h=round(H - .38, 2), fr=0 if fam == 'andaluz' and rnd.random() < .6 else fr, i=rnd.randrange(8), roof=above != 'M')
+        elif kind in ('B', 'L'):
+            w = 1.1 if bw > 2.4 else 1.0
+            h = (2.4 if fam in ('eclectic', 'civic') else 2.3) - (.15 if top else 0)
+            self.window(u, z, w, h, 0.0, arch=arch, fr=fr, sur=sur, hood=hood, leaves=2, panel=.42, bars=1, transom=0 if arch == 'round' else .42)
+            if kind == 'B':
+                self.put('balcony', u, z, w=round(min(bw - .3, 2.1), 2), st=st['bal'], d=.62, box=rnd.randrange(8) if st['bal'] != 'stone' and rnd.random() < flowers else None)
+                self.balcony_life(u, z, w, .62)
+            if fam == 'andaluz' and rnd.random() < .3:
+                self.put('awning', u, z + h + .20, w=round(w + .4, 2), c=st['awning'], d=.75, drop=.55)
+        else:
+            w, h, s = (1.1, 1.65, .85) if fam in ('eclectic', 'civic') else (1.1, 1.45, .95)
+            if fam in ('eclectic', 'civic') and top:
+                w, h, s = 1.1, 1.4, .95
+            if top and fam in ('andaluz', 'regional'):
+                h, s = 1.3, .9
+            sh = fam in ('andaluz', 'regional') and arch != 'round' and self.shut and bw > 2.6 and rnd.random() < .85
+            self.window(u, z, w, h, s, arch=arch, fr=fr, sur='flat' if sh and sur == 'azul' else sur, hood=hood, leaves=2, bars=2 if fam != 'regional' else 1, blind=fam == 'andaluz' and not sh)
+            if sh and sur != 'brick':
+                self.put('shutters', u, z, w=w, h=h, z=s, fr=fr, out=.03)
+            elif sh:
+                self.put('shutters', u, z, w=w, h=h, z=s, fr=fr)
+            if rnd.random() < flowers * .8:
+                self.put('box_flowers', u, z + s + .02, w=w, seed=rnd.randrange(6), out=.02)
+            elif fam != 'civic' and rnd.random() < .10:
+                self.ac(u, z + .12)
+
+    def ac(self, u, z):
+        self.put('model', u, z, n='exterior_aircon_unit', ratio=.4, wall=True, far=False, s=(.66, .66, .66))
+
+    def balcony_life(self, u, z, w, d):
+        rnd = self.rnd
+        if rnd.random() < .45:
+            n = rnd.choice(['potted_plant_01', 'potted_plant_02', 'potted_plant_04', 'planter_pot_clay'])
+            self.put('model', u + rnd.choice([-1, 1]) * (w / 2 + .20), z + .022, n=n, ratio=.12 if 'potted' in n else .3, far=False, out=round(d * .47, 3), yaw=rnd.uniform(0, 6.28), s=({'potted_plant_01': .7, 'potted_plant_02': .85, 'potted_plant_04': 1.5}.get(n, 1.5),) * 3)
+
+    # ------------------------------------------------------------ one run of facade
+    def run(self, g, st, street_name):
+        """g: segment with sx, sy, dx, dy, yaw, L, z0, z1, floors, ff, win, street, bid, roof"""
+        self.g, self.st, self.bid = g, st, g['bid']
+        self.rnd = rnd = random.Random(st['seed'] * 31 + g['seg'])
+        fam, L, z0, z1, H = st['family'], g['L'], g['z0'], g['z1'], st['upper_h']
+        gh = st['ground_h']
+        street, low = g['street'], z0 <= 0.01
+        flat = not g['roof']
+        self.shut = rnd.random() < .6
+        wall = f'wall:{st["wall_mat"]}'
+        if g['win'] and street:
+            self.trim(g, st, wall)
+        elif g['win']:
+            self.strip('cornice', -.04, L + .04, -.1, .06, z1 - .22, z1 - (.02 if flat else .24 - .02))
+        if flat:
+            self.parapet(g, st, wall)
+        elif g['win']:
+            n = max(1, round(L / 1.0)); q = L / n
+            kind = 'rafter' if fam in ('regional', 'andaluz') else 'mould'
+            if g.get('eave'):
+                for i in range(n):
+                    self.put('eave', q * (i + .5), z1, s=(q, 1, 1), L=1.0, st=kind, tile='roof_tile2' if fam == 'andaluz' else 'roof_tile')
+        if not g['win'] or L < 1.5:
+            return
+        m0, m1 = (g['in_s'], g['in_e'])                                 # inner corners: keep clear of the other wall
+        deep = 1.35 if street else .35
+        m0, m1 = m0 * deep, m1 * deep
+        if L - m0 - m1 < 1.5:
+            return
+        nb = max(1, int((L - m0 - m1 - .5) / st['bay_w']))
+        bw = (L - m0 - m1) / nb
+        self.m0 = m0
+        upper = range(max(1, g['ff']), g['floors'])
+        if not street:
+            for f in range(g['ff'] + g['on_roof'], g['floors']):         # the first row would sit behind the tiles
+                z = 0 if f == 0 else gh + (f - 1) * H
+                for b in range(nb):
+                    u = m0 + (b + .5) * bw
+                    w = min(1.1, round(bw - .5, 1))
+                    if w < .5 or rnd.random() < .08:
+                        continue
+                    self.window(u, z, w, 1.3, 1.0, fr=0 if fam != 'regional' else 1, blind=True, leaves=2 if w > .8 else 1, handle=False)
+                    r = rnd.random()
+                    if f > 0 and r < .13: self.put('laundry', u, z + .8, w=1.6, seed=rnd.randrange(6))
+                    elif r < .30 and f > 0: self.ac(u, z + .15)
+                    elif r < .38 and f > 0: self.put('dish', u + bw * .42, z + 1.5)
+                    elif r < .46: self.put('vent', u + bw * .4, z + .4)
+            return
+        kinds = self.columns(nb, bw, fam, g['floors'])
+        flowers = {'andaluz': .75, 'regional': .5, 'eclectic': .3, 'block': .3, 'modern': 0, 'civic': .0}[fam]
+        for f in upper:
+            z = gh + (f - 1) * H
+            for b in range(nb):
+                def cell(f):                                            # no bay under the eaves, no balcony on top of a bay
+                    k = kinds[b](f)
+                    if k == 'M' and f == g['floors'] - 1:
+                        k = 'B'
+                    return 'W' if k == 'B' and f > 1 and kinds[b](f - 1) == 'M' else k
+                k, ab = cell(f), cell(f + 1) if f + 1 < g['floors'] else 'W'
+                if bw < 1.6:
+                    if bw > 1.1:
+                        self.window(m0 + (b + .5) * bw, z, .7, 1.4, .95, fr=st['fr'], sur='flat', leaves=1, bars=2)
+                    continue
+                self.upper_cell(m0 + (b + .5) * bw, z, bw, k, f, f == g['floors'] - 1, ab, flowers)
+        if low:
+            self.ground(g, st, nb, bw, kinds)
+        self.wall_stuff(g, st, nb, bw, kinds, street_name)
+
+    def columns(self, nb, bw, fam, floors):
+        rnd = self.rnd
+        c = (nb - 1) / 2
+        out = []
+        base = rnd.randrange(2)
+        for b in range(nb):
+            i = min(b, nb - 1 - b)                                      # symmetric facades
+            if fam == 'eclectic':
+                centre = abs(b - c) < .6
+                if centre and nb >= 3: out.append(lambda f: 'M' if f in (1, 2) else 'B')
+                elif i % 2 == base: out.append(lambda f, t=floors: 'B' if f < t - 1 else 'W')
+                else: out.append(lambda f: 'B' if f == 1 else 'W')
+            elif fam == 'andaluz':
+                k = 'M' if i % 3 == base and nb > 1 else 'B' if i % 3 == (base + 1) % 3 else 'W'
+                out.append(lambda f, k=k: k if not (k == 'M' and f > 2) else 'B')
+            elif fam == 'regional':
+                out.append(lambda f, i=i: 'B' if (i + f) % 2 == base else 'W')
+            elif fam == 'civic':
+                centre = abs(b - c) < .6
+                out.append(lambda f, q=centre: 'B' if q and f == 1 else 'W')
+            else:
+                k = 'B' if i % 2 == base else 'W'
+                out.append(lambda f, k=k: k)
+        return out
+
+    # ------------------------------------------------------------ ground floor
+    def ground(self, g, st, nb, bw, kinds):
+        rnd, fam, L = self.rnd, st['family'], g['L']
+        gh = st['ground_h']
+        door = rnd.randrange(nb) if nb < 4 else nb // 2
+        doorless = L < 4 or rnd.random() < .15
+        gar = None
+        if fam in ('block', 'modern') and nb >= 3 and bw >= 3.0 and rnd.random() < .5:
+            gar = 0 if door != 0 else nb - 1
+        solid = []                                                      # intervals without wall at the foot (no dado stains)
+        for b in range(nb):
+            u = self.m0 + (b + .5) * bw
+            if b == door and not doorless and bw > 2.2:
+                w = 1.5; h = min(3.0 if st['arched'] or fam in ('eclectic', 'civic') else 2.6, gh - .62)
+                style, arch = {'eclectic': ('panel', 'round' if gh > 3.6 else 'flat'), 'andaluz': ('panel', 'flat'), 'regional': ('panel', 'round'),
+                               'civic': ('panel', 'round'), 'block': (rnd.choice(['modern', 'iron']), 'flat'), 'modern': ('modern', 'flat')}[fam]
+                if fam == 'eclectic' and rnd.random() < .5:
+                    style = 'iron'
+                self.cut(u, 0, w=w, h=h, z=0.0, arch=arch, rec=.28)
+                self.put('door', u, 0, w=w, h=h, st=style, arch=arch, num=st['number'])
+                self.put('surround', u, 0, w=w, h=h, z=0.0, arch=arch, st='quoin' if fam in ('civic', 'eclectic', 'regional') else 'flat', mat='stone' if fam != 'modern' else 'cornice')
+                solid.append((u - 1.05, u + 1.05))
+                if fam != 'modern' and bw > 2.6:
+                    self.put('lantern', u + 1.08, 2.45, st=1 if fam in ('eclectic', 'civic') else 0)
+                if fam == 'civic':
+                    for i, k in enumerate((0, 1, 2)):
+                        self.put('flag', u + (i - 1) * .75, gh + .70, out=.626, kind=k)
+            elif b == gar:
+                self.cut(u, 0, w=2.7, h=2.5, z=0.0, arch='flat', rec=.18)
+                self.put('garage', u, 0, w=2.7, h=2.5, st=rnd.randrange(3))
+                solid.append((u - 1.4, u + 1.4))
+            elif st['shops'] and bw > 2.2:
+                self.shop(u, bw - (.9 if st['corner'] == 'quoins' and b in (0, nb - 1) else 0), gh, fam)
+                solid.append((u - bw / 2 + .1, u + bw / 2 - .1))
+            elif bw >= 1.7:
+                if fam in ('andaluz', 'regional', 'eclectic', 'civic'):
+                    arch = 'round' if st['arched'] or fam == 'civic' else 'flat'
+                    h = 1.85 if arch == 'round' else 1.6
+                    self.window(u, 0, 1.15, h, 1.0, arch=arch, fr=st['fr'], sur=st['sur'] if st['sur'] != 'brick' else 'flat', leaves=2, bars=2)
+                    if arch == 'round':
+                        self.put('reja', u, 0, w=1.15, h=h, z=1.0, st='flat')
+                    else:
+                        self.put('reja', u, 0, w=1.15, h=h, z=1.0, st='bulge' if fam == 'andaluz' else 'scroll')
+                else:
+                    self.window(u, 0, min(1.6, round(bw - .7, 1)), 1.4, 1.1, fr=st['fr'], blind=True, leaves=2, handle=False)
+                    self.put('reja', u, 0, w=min(1.6, round(bw - .7, 1)), h=1.4, z=1.1, st='flat')
+        # splash-back dirt where the wall meets the ground
+        out = .062 if fam != 'civic' else .064
+        edge = 0.0
+        for a, b in sorted(solid) + [(L, L)]:
+            q = a - edge
+            if q > .5:
+                n = max(1, round(q / 2.5))
+                for i in range(n):
+                    self.put('grime', edge + q * (i + .5) / n, 0.02, out=out, s=(q / n / 2.5, 1, 1), L=2.5)
+            edge = max(edge, b)
+
+    def shop(self, u, bw, gh, fam):
+        rnd = self.rnd
+        i = (self.shop_i * 7 + 3) % len(NAMES); self.shop_i += 1
+        w = max(1.3, min(math.floor((bw - .72) * 5) / 5, 3.6)); h = 2.8
+        wood = fam in ('eclectic', 'andaluz', 'regional') and rnd.random() < .7
+        closed = 0.0 if wood else rnd.choice([0, 0, 0, .25, 1.0])
+        c = rnd.choice([1, 2, 4, 3]); sign = rnd.randrange(4); side = rnd.choice([-1, 1])
+        self.cut(u, 0, w=w, h=h, z=0.0, arch='flat', rec=.22)
+        self.put('pane', u, 0, w=w, h=h, z=0.0, i=DISPLAY[i], disp=True, rec=.20)
+        self.put('shop', u, 0, w=w, h=h, st='wood' if wood else 'alu', name=NAMES[i], c=c, closed=closed, sign=sign, side=side)
+        if i == 0:
+            self.put('blade_sign', u + bw / 2 - .12, 3.0, st='cross')
+        elif rnd.random() < .5:
+            self.put('blade_sign', u + bw / 2 - .12, 2.95, name=NAMES[i].split()[0], sign=rnd.randrange(3))
+        if closed < .9 and rnd.random() < .55:
+            self.put('awning', u, h - .04 if not wood else h + .16, out=.102 if wood else .012, w=round(w - .1, 2), c=rnd.randrange(6), d=1.25, drop=.55, name=NAMES[i])
+        if rnd.random() < .35:
+            self.put('model', u - side * (w / 2 + .18), 3.55, n='security_camera_01', ratio=.3, wall=True, far=False)
+        g = self.g
+        x = self.at(u, 0, 0)
+        self.shops.append({'x': x[0], 'y': x[1], 'yaw': g['yaw'], 'w': w, 'trade': NAMES[i], 'open': closed < .9, 'bid': self.bid})
+
+    # ------------------------------------------------------------ mouldings
+    def trim(self, g, st, wall):
+        fam, L, z0, z1, H, gh = st['family'], g['L'], g['z0'], g['z1'], st['upper_h'], st['ground_h']
+        flat = not g['roof']; low = z0 <= .01
+        S = self.strip
+        if low:
+            m = f'dado:{st["dado"]}'
+            top = {'eclectic': .95, 'andaluz': 1.0, 'regional': 1.0, 'block': .9, 'modern': gh - .12, 'civic': .75}[fam]
+            if st['shops'] and fam != 'modern':
+                top = .55
+            S(m, -.05, L + .05, -.12, .05, -1.2, top)
+            if fam in ('andaluz', 'regional'):
+                S('dado:1', -.06, L + .06, -.1, .062, top, top + .06)
+            elif fam != 'modern':
+                S('stone', -.07, L + .07, -.1, .075, top, top + .07)
+            if st['rustic']:                                            # horizontal channelled courses
+                z, q = top + .07, .40
+                n = max(1, round((gh - .24 - z) / q)); q = (gh - .24 - z) / n
+                for i in range(n):
+                    S('stone', -.055, L + .055, -.1, .055, z + i * q + .025, z + (i + 1) * q)
+            if g['floors'] > 1:
+                S('stone' if fam != 'modern' else 'cornice', -.07, L + .07, -.1, .07, gh - .20, gh - .07)
+                S('stone' if fam != 'modern' else 'cornice', -.11, L + .11, -.1, .11, gh - .07, gh + .0)
+        if fam in ('eclectic', 'regional', 'civic', 'block'):
+            for f in range(max(2, g['ff'] + 1), g['floors']):
+                z = gh + (f - 1) * H
+                if fam == 'regional':
+                    S('wall:10' if st['wall_mat'] != 10 else 'cornice', -.03, L + .03, -.1, .035, z - .16, z - .02)
+                elif fam != 'block' or st['wall_mat'] in (4, 5):
+                    S('cornice', -.05, L + .05, -.1, .05, z - .15, z - .02)
+        if flat:
+            thin = st['cornice'] == 'thin'
+            if thin:
+                S('cornice', -.10, L + .10, -.1, .10, z1 - .16, z1)
+            else:
+                S('cornice', -.06, L + .06, -.1, .06, z1 - .50, z1 - .42)
+                S('cornice', -.14, L + .14, -.1, .14, z1 - .24, z1 - .15)
+                S('cornice', -.30, L + .30, -.1, .30, z1 - .15, z1 - .06)
+                S('cornice', -.35, L + .35, -.1, .35, z1 - .06, z1)
+                if st['cornice'] == 'dentils':
+                    n = max(1, round(L)); q = L / n
+                    for i in range(n):
+                        self.put('dentils', q * (i + .5), z1 - .24, L=round(q, 2), n=5)
+                elif st['cornice'] == 'modillions':
+                    n = max(1, round(L / .62)); q = L / n
+                    for i in range(n):
+                        self.put('modillion', q * (i + .5), z1 - .15)
+        else:
+            S('cornice', -.07, L + .07, -.1, .07, z1 - .52, z1 - .36)
+        if st['corner'] == 'quoins' and L > 3:
+            zq = gh if st['rustic'] else max(z0, 1.05)
+            n = int((z1 - .5 - max(zq, z0)) / .38)
+            if n > 1:
+                self.put('quoins', 0, max(zq, z0), n=n, side=1); self.put('quoins', L, max(zq, z0), n=n, side=-1)
+
+    def parapet(self, g, st, wall):
+        L, z1, fam = g['L'], g['z1'], st['family']
+        if g['street'] and g['win'] and fam in ('eclectic', 'civic') and L > 2.5:
+            n = max(1, round(L / 2.2)); q = L / n
+            for i in range(n):
+                self.put('balustrade', q * (i + .5), z1, L=round(q, 2))
+                if i % 2 == 0 and i > 0 and fam == 'eclectic':
+                    self.put('urn', q * i, z1 + 1.083)
+            self.put('urn', 0.0, z1 + 1.083)
+            self.strip('cornice', L - .17, L + .03, -.31, .03, z1 - .05, z1 + 1.08, 2)
+        else:
+            self.strip(wall, 0, L, -.25, 0, z1 - .05, z1 + 1.0, 2)
+            self.strip('cornice' if fam != 'andaluz' else 'stone', -.04, L + .04, -.29, .05, z1 + 1.0, z1 + 1.08, 2)
+
+    # ------------------------------------------------------------ loose things between the bays
+    def wall_stuff(self, g, st, nb, bw, kinds, street_name):
+        rnd, fam, L, gh, H = self.rnd, st['family'], g['L'], st['ground_h'], st['upper_h']
+        low = g['z0'] <= .01
+        for b in range(1, nb):                                          # on the piers between two bays
+            u = self.m0 + b * bw
+            if st['corner'] == 'pilasters' and g['floors'] > 2 and (nb < 5 or b % 2 == 0) and bw > 2.6:
+                self.put('pilaster', u, max(gh, g['z0']), h=round(g['z1'] - .5 - max(gh, g['z0']), 2))
+                continue
+            for f in range(max(1, g['ff']), g['floors']):
+                z = gh + (f - 1) * H; r = rnd.random()
+                if fam == 'andaluz' and r < .5 and bw > 2.7 and not self.shut:
+                    self.put('wallpot', u, z + 1.35, seed=rnd.randrange(6))
+                    if rnd.random() < .5: self.put('wallpot', u, z + 1.95, seed=rnd.randrange(6))
+                elif fam == 'block' and r < .14:
+                    self.put('dish', u, z + 1.2)
+                elif fam == 'eclectic' and r < .3 and f == 1 and st['corner'] == 'none' and bw > 2.8:
+                    self.put('medallion', u, z + 1.8)
+            if low and fam == 'andaluz' and rnd.random() < .6 and not st['shops']:
+                for q in (1.35, 1.9):
+                    self.put('wallpot', u, q, seed=rnd.randrange(6))
+            elif low and fam in ('block', 'regional') and not st['shops'] and rnd.random() < .3:
+                self.put('meterbox', u, .55, out=.012)
+        if low and L > 4 and fam not in ('modern',):                    # rainwater pipe near one end of the run
+            self.put('downpipe', .20 if g['seg'] % 2 else L - .20, .02, h=round(g['z1'] - (.56 if not g['roof'] else .5), 2), bands=2)
+        if low and L > 4:
+            self.put('plate', .75, 3.0 if gh > 3.6 else 2.75, out=.056 if st['rustic'] or fam == 'modern' else 0, text=street_name)
+            if L > 7 and not st['shops'] and fam != 'modern':
+                self.put('lantern', self.m0 + bw * (1 if nb > 1 else .1), 3.0, st=0)
+        if fam == 'civic' and g['floors'] > 1 and L > 8:
+            self.put('model', L / 2, g['z1'] - 1.12, n='lion_head', ratio=.3, wall=True, far=False, s=(1.3, 1.3, 1.3))
+
+    # ------------------------------------------------------------ flat roofs
+    def roof(self, poly, z, st, bid):
+        from shapely.geometry import Polygon, Point
+        self.g = {'sx': 0, 'sy': 0, 'dx': 1, 'dy': 0, 'yaw': 0}
+        self.bid, self.st = bid, st
+        rnd = self.rnd = random.Random(st['seed'] + int(z * 100) + len(self.decor))
+        P = Polygon(poly).buffer(0)
+        inner = P.buffer(-1.0)
+        if inner.is_empty or P.area < 14:
+            return
+        e = max(zip(poly, poly[1:] + poly[:1]), key=lambda s: math.dist(*s))
+        yaw = math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0])
+        done = []
+        want = [('stair', 2.4)] if P.area > 70 else []
+        want += rnd.sample([('solar', 2.3), ('pergola', 2.6), ('clothesline', 2.0), ('clothesline', 2.0), ('skylight', 1.1), ('antenna', .8), ('antenna', .8), ('plants', .9), ('plants', .9), ('vent', .5), ('vent', .5)],
+                           min(11, 2 + int(P.area / 22)))
+        x0, y0, x1, y1 = inner.bounds
+        for k, r in want:
+            for _ in range(40):
+                x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+                if P.buffer(-r - .3).contains(Point(x, y)) and all(math.hypot(x - a, y - b) > r + c + .3 for a, b, c in done):
+                    done.append((x, y, r))
+                    break
+            else:
+                continue
+            q = yaw + rnd.choice([0, math.pi / 2, math.pi, -math.pi / 2])
+            if k == 'stair':
+                self.g = {'sx': x, 'sy': y, 'dx': math.cos(q), 'dy': math.sin(q), 'yaw': q}
+                self.strip(f'wall:{st["wall_mat"]}', -1.6, 1.6, -1.3, 1.3, z, z + 2.5, 2)
+                self.strip('stone', -1.72, 1.72, -1.42, 1.42, z + 2.5, z + 2.62, 2)
+                self.strip(f'frame:{st["fr"]}', -.42, .42, 1.25, 1.33, z, z + 2.05, 2)
+                self.g = {'sx': 0, 'sy': 0, 'dx': 1, 'dy': 0, 'yaw': 0}
+            elif k == 'plants':
+                for i in range(rnd.randint(2, 4)):
+                    self.decor.append({'k': 'model|' + json.dumps({'far': False, 'n': rnd.choice(['potted_plant_01', 'potted_plant_02', 'planter_box_01', 'potted_plant_04']), 'ratio': .12}, sort_keys=True),
+                                       'p': [round(x + rnd.uniform(-.7, .7), 3), round(y + rnd.uniform(-.7, .7), 3), z], 'yaw': rnd.uniform(0, 6), 'bid': bid, 's': [1, 1, 1]})
+            else:
+                name, kw = {'solar': ('solar', {'n': rnd.choice([2, 3])}), 'pergola': ('pergola', {'seed': rnd.randrange(3)}), 'clothesline': ('clothesline', {'seed': rnd.randrange(5)}),
+                            'skylight': ('skylight', {}), 'antenna': ('antenna', {}), 'vent': ('vent_cowl', {})}[k]
+                if k == 'solar': q = math.pi                            # panels face south
+                self.decor.append({'k': name + '|' + json.dumps(kw), 'p': [round(x, 3), round(y, 3), z], 'yaw': round(q, 4), 'bid': bid, 's': [1, 1, 1]})

@@ -32,6 +32,8 @@ xs = [p[0] for part in inp['parts'] for p in part['poly']]
 ys = [p[1] for part in inp['parts'] for p in part['poly']]
 X0, X1 = math.floor(min(xs) - MARGIN), math.ceil(max(xs) + MARGIN)
 Y0, Y1 = math.floor(min(ys) - MARGIN), math.ceil(max(ys) + MARGIN)
+if 'site_box' in inp:                       # (the buildings of the outer ring stick out of it)
+    X0, Y0, X1, Y1 = inp['site_box']
 BOX = box(X0, Y0, X1, Y1)
 BIG = box(X0 - 40, Y0 - 40, X1 + 40, Y1 + 40)       # work area (avoid boundary artefacts)
 
@@ -196,6 +198,7 @@ for w in osm['ways']:
         if pts[0] == pts[-1] and len(pts) >= 4:
             ped_areas.append(Polygon(pts).buffer(0))
 
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 # ------------------------------------------------------------------ areas
 FREE = BIG.difference(BUILD)
 BEDGE = BUILD.boundary
@@ -262,6 +265,14 @@ ped = unary_union([l.buffer(8.0) for l in ped_lines] + ped_areas)
 ped = ped.intersection(FREE).difference(road_all)
 ped = ped.difference(side.intersection(road_all.buffer(3.0)))
 ped = ped.buffer(-0.05).buffer(0.05)
+# the pavement runs up to the facades: strips narrower than ~2.6 m and corners left between the paved band and the
+# buildings are street too, not private yards (they used to get a yard wall in front of finished facades)
+rest = FREE.difference(road_all).difference(side).difference(ped)
+fat = rest.buffer(-1.3).buffer(1.3)
+ped_touch = ped.buffer(0.1)
+near = [g for g in (lambda q: q.geoms if hasattr(q, 'geoms') else [q])(rest.difference(fat)) if g.intersects(ped_touch)] + \
+    [g for g in (lambda q: q.geoms if hasattr(q, 'geoms') else [q])(rest) if g.area < 120 and g.intersects(ped_touch)]
+ped = unary_union([ped] + near).buffer(0.02).buffer(-0.02).difference(side)
 side = side.difference(ped)
 green = unary_union(green_areas).intersection(FREE).difference(road_all).difference(side).difference(ped) if green_areas else Polygon()
 public = unary_union([asphalt, gutter, curb, side, ped, green])
@@ -327,9 +338,12 @@ def rings(geom, clip=BOX):
     return out
 
 
+import street_life
+ANG = street_life.main_angle(BUILD)
+pave, plaza_list, drain_lines = street_life.pavement(ped, BUILD, ped_lines, BOX, ANG)
 AREAS = {  # cls: (geometry, dz above terrain)
     'asphalt': (asphalt, 0.0), 'gutter': (gutter, 0.005), 'curb': (curb, 0.16), 'sidewalk': (side, 0.15),
-    'setts': (ped, 0.03), 'grass': (green, 0.04), 'ground': (ground, 0.0)}
+    'setts': (ped, 0.02), 'slabs': (pave['slabs'], 0.03), 'mosaic': (pave['mosaic'], 0.03), 'brickpave': (pave['brickpave'], 0.03), 'grass': (green, 0.04), 'ground': (ground, 0.0)}
 areas_out = {k: {'dz': dz, 'polys': rings(g)} for k, (g, dz) in AREAS.items()}
 
 # ------------------------------------------------------------------ curb lines (road boundary, road on the LEFT)
@@ -452,7 +466,6 @@ for n in osm['nodes']:
         pts.append({'xy': [round(p[0], 3), round(p[1], 3)], 'kind': k})
 
 # ------------------------------------------------------------------ street furniture plan (scripts/furniture.py)
-sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from furniture import Planner
 from shapely.prepared import prep as _prep
 _cls = [(_prep(curb.buffer(0.01)), 0.16), (_prep(side.buffer(0.01)), 0.15), (_prep(green), 0.04), (_prep(ped), 0.03)]
@@ -476,11 +489,13 @@ for r in roads:
             except Exception:
                 pass
 park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
-props = Planner({'side': side, 'curb': curb, 'ped': ped, 'green': green, 'tree_plazas': tree_plazas, 'yard': yard.intersection(BOX), 'carr': carr,
+plan = {'side': side, 'curb': curb, 'ped': ped, 'green': green, 'tree_plazas': tree_plazas, 'yard': yard.intersection(BOX), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
                  'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
-                 'seed': int(abs(CX * 7 + CY * 3)) % 100000}).run()
+                 'seed': int(abs(CX * 7 + CY * 3)) % 100000}
+props = Planner(plan).run()
+street = street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
 _kc = {}
 for p_ in props:
     _kc[p_['k']] = _kc.get(p_['k'], 0) + 1
@@ -489,11 +504,12 @@ out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
        'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
        'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
-       'axes': axes, 'points': pts, 'walls': walls, 'props': props}
+       'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs)}
 json.dump(out, open(OUT, 'w'))
 print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),
       'curb lines', len(curb_lines), 'walls', len(walls), 'stops', len(stops), 'points', len(pts), 'context', len(context))
 print('props', len(props), 'by kind', dict(sorted(_kc.items())))
+print('street pieces', len(street), dict(__import__('collections').Counter(r['k'].partition('|')[0] for r in street)))
 print('bases', bases)
 print({k: (len(v['polys']), round(AREAS[k][0].intersection(BOX).area)) for k, v in areas_out.items()})

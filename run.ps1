@@ -45,7 +45,7 @@ if (-not (Test-Path $Cat)) {      # (catastro of other UTM zones, e.g. Huelva EP
 if (-not (Test-Path $Osm)) {
     & $Py scripts\extract_osm.py "$Ws\raw\osm\$($P.Pbf)" $CenterX $CenterY $OsmHalf $Osm
 }
-python scripts\prep.py $Cat $Radius "data\input_$Name.json" $OffsetX $OffsetY --osm $Osm
+& $Py scripts\prep.py $Cat $Radius "data\input_$Name.json" $OffsetX $OffsetY --osm $Osm
 if (-not $NoSite) {
     & $Py scripts\prep_site.py "data\input_$Name.json" $Cat $Osm `
         "$Ws\norm\dem_orthometric.tif" "data\site_input_$Name.json"

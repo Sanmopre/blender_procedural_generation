@@ -32,7 +32,7 @@ out/barajas_buildings.glb  (+ out/barajas_buildings.blend for tweaking the node 
   analysis (which wall faces the street / courtyard / a lower neighbour / a party wall),
   per-building style parameters derived from catastro *year of construction* and *use*.
   These become attributes on the input mesh.
-* **Geometry Nodes**: everything geometric: massing extrusion, window/door/shop placement
+* (Before revision 8, see there for what changed.) **Geometry Nodes**: everything geometric: massing extrusion, window/door/shop placement
   (bays per wall, floors), boolean window recesses, window/balcony/railing/blind/awning/
   grille/door/shop kit pieces, plinths, floor bands, cornices, parapets, pitched tile roofs
   with eaves, rooftop clutter, plants, UVs and materials.
@@ -497,6 +497,51 @@ The generated block covers only 283 × 275 m. So that the world doesn't end at i
   * `-- --shot=x,y,z,tx,ty,tz,hour,file.png` takes single views (repeatable).
 * **Measured** (RTX 2080 Ti, 1600×900, Ultra): 35–45 fps while flying over the old town.
 
+## Revision 8: a much richer city, varied pavement, nothing colliding
+
+### Planned pieces instead of pieces scattered by nodes
+* `scripts/facade.py` (called by `prep.py`) designs every facade: one of six families (`eclectic`, `andaluz`, `regional`,
+  `block`, `modern`, `civic`) from the year, use and size, then every opening, moulding, balcony, sign and roof object. It
+  writes point lists (`openings`, `trims`, `decor`, `shops`) into the input json.
+* A piece is named by a string, `kit|{json parameters}`. `blender/facade_kits.py` and `blender/street_kits.py` build each
+  distinct one once per level of detail as a plain mesh (`blender/meshkit.py`: boxes, sweeps, lathes), or import a model
+  (`model|{"n": ...}`). `blender/kit_library.py` puts them in collections, and the node trees pick them by index
+  (Collection Info → Pick Instance). New piece = new function in the kit file + one `put()` in the planner.
+* Facade frame: +X along the wall (left for someone looking at it), +Y outwards, +Z up.
+* `prep.py --ring 25` also generates every building that reaches into the site box, so streets have two finished sides.
+
+### Streets (`scripts/street_life.py`, `scripts/paving_textures.py`)
+* Pavements (granite setts in fans, slabs, Portuguese-style mosaic, brick, hydraulic tiles) are generated as 8 m textures and
+  turned to follow each street, with stains, leaves, grates and covers laid over them, so no repeat is visible.
+* Terraces with parasols, shade sails, light strings, garlands, planters, fountains, kiosks, a bandstand, adverts, crates.
+  These are improvised: they follow rules (free width, distance to doors), not source data.
+
+### No collisions (`blender/collisions.py`)
+Runs inside `build.py` with the real meshes, triangle against triangle (BVH trees in a 2 m grid):
+1. fixed pieces (balconies, frames, shop fronts...) are laid first; where two meet, mostly in inner corners, the one listed in
+   `YIELD` goes, and when two openings meet the second one is closed, with its hole and what stands on it;
+2. loose pieces (`LOOSE`, `STREET`) are shifted, then shrunk, and left out if nothing fits;
+3. `audit()` counts the pairs that still cut each other. The build log must say `pieces that still cut each other: none`.
+
+`FITS` lists pieces that are made to touch. Limits: mouldings (`trims`) are only tested against loose pieces, furniture props
+use boxes, trees are not tested, and parts inside one kit (flower box on its rail) have to be right by design.
+
+### Roadblocks (revision 8)
+* One boolean over all parts and mouldings of a building walled up windows or lost walls, and a DIFFERENCE with an empty first
+  mesh returns the cutters. Now every part and every moulding is cut on its own (For Each Geometry Element).
+  Each boolean solver still fails on a few parts, so `build.py` shoots a ray at every square metre of facade and at every
+  opening, and tries the other solvers on the parts that fail (`pick_solvers`). The log reports what is left: `buildings with
+  missing walls` (none) and `buildings with walled-up openings` (15 of about 5,450).
+* The glTF exporter walked through all instances once per object (`export_gn_mesh`) and evaluated the scene again for every
+  object with a modifier. `export_util.py` now hands it plain objects only: hours became about 5 minutes for 95 buildings.
+* A model that uses its opacity map as colour gave a texture without an image, and Godot refused the whole GLB.
+* After a failed import Godot writes `valid=false` into the `.import` file and doesn't try again: restore that file.
+
+### Surroundings and Godot
+* `make_backdrop.py` adds parapets and stair boxes and skips the buildings that are generated; the `city.gdshader` windows have
+  frames, curtains, blinds and weathering.
+* The import script has a `Street` range (0-45, 45-140, 140-600 m).
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)
@@ -566,8 +611,8 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
   beyond 400 m.
 * Use `cat_dwellings` / `cat_units` to estimate bay widths and number of doors.
 * Read OSM `building:levels`, `roof:shape`, shop tags (OSM shop names → sign text).
-* Miradores (glazed bay windows), corner chamfers (chaflanes) in Ensanche-style blocks,
-  roof terraces with pergolas, solar panels on newer roofs, graffiti decals on medianeras.
+* Corner chamfers (chaflanes) in Ensanche-style blocks,
+  roof terraces with pergolas, graffiti decals on medianeras.
 * Straight-skeleton roofs for concave footprints (bpypolyskel-like) instead of the flat
   fallback.
 * Run per catastro tile in batch to fill the whole Barajas tileset database.

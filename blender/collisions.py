@@ -1,0 +1,229 @@
+"""Keeps the planned pieces out of each other. The planners (scripts/facade.py, street_life.py) place things by rule;
+here, with the real meshes at hand, every piece is tested triangle by triangle against its neighbours:
+
+  * structure (balconies, window frames, shop fronts, mouldings...) never moves;
+  * loose pieces (plants, laundry, signs, lamps, awnings, parasols...) are placed one by one, most important first. One
+    that would cut through something already there is shifted a little, then shrunk, and left out if nothing works.
+
+Pieces that are made to touch (a pane in its frame, a flower box on its sill) are listed in FITS.
+"""
+import math, collections
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+# loose pieces, in the order in which they claim their place, with the moves that are tried (metres: along the wall,
+# outwards, up) and the scales. Street pieces: see STREET
+SHIFT = [(0, 0, 0)]
+SIDE = [(0, 0, 0), (.12, 0, 0), (-.12, 0, 0), (.25, 0, 0), (-.25, 0, 0), (.4, 0, 0), (-.4, 0, 0), (.6, 0, 0), (-.6, 0, 0)]
+UPDOWN = [(x, 0, z) for z in (0, -.2, .2, -.4) for x in (0, .15, -.15, .3, -.3, .5, -.5)]
+OUT = [(0, y, z) for y in (0, .05, .1, .16) for z in (0, -.06, .06, -.14)]          # mounted in front of a moulding
+OUTDOWN = [(x, y, z) for y in (.06, .12) for z in (0, -.25, .25) for x in (0, .2, -.2, .45, -.45)]
+POT = [(x, y, 0) for y in (0, -.05, .05) for x in (0, -.08, .08, -.16, .16, -.26, .26, .4, -.4)]
+LOOSE = collections.OrderedDict([
+    ('awning', (OUT, (1, .92))), ('downpipe', (SIDE, (1,))), ('blade_sign', (UPDOWN + OUTDOWN, (1,))), ('urn', (SHIFT, (1,))), ('flag', (UPDOWN, (1, .8))), ('lantern', (UPDOWN + OUTDOWN, (1, .8))),
+    ('plate', (UPDOWN, (1, .8))), ('pilaster', (SHIFT, (1,))), ('medallion', (SIDE, (1, .8))), ('meterbox', (SIDE, (1,))), ('box_flowers', (SHIFT, (1,))),
+    ('model:exterior_aircon_unit', (UPDOWN, (1, .8))), ('laundry', (UPDOWN, (1,))), ('dish', (UPDOWN, (1, .75))), ('wallpot', (UPDOWN, (1, .8))),
+    ('model:security_camera_01', (UPDOWN + OUTDOWN, (1,))), ('model:lion_head', (SIDE, (1, .8))), ('vent', (UPDOWN, (1,))), ('model', (POT, (1, .8, .62, .48)))])
+STREET = collections.OrderedDict([
+    ('model', ([(0, 0, 0)] + [(r * math.cos(a), r * math.sin(a), 0) for r in (.3, .6, 1.0) for a in (0, 1.57, 3.14, 4.71)], (1,))),
+    ('crates', (SIDE, (1,))), ('advert', (SIDE, (1,))), ('planter', (SIDE, (1, .85))),
+    ('parasol', ([(0, 0, 0)] + [(x, y, 0) for x in (-.2, .2) for y in (-.2, .2)], (1, .9, .8))),
+    ('sail', ([(0, y, z) for z in (0, .5, -.5, 1.0, 1.6) for y in (0, .8, -.8)], (1, .9, .8, .7))),
+    ('bulbs', ([(0, y, z) for z in (0, .4, -.4, .9, 1.4) for y in (0, .8, -.8)], (1, .94, .86, .78))),
+    ('garland', ([(0, y, z) for z in (0, .4, -.4, .9, 1.4) for y in (0, .8, -.8)], (1, .94, .86, .78)))])
+# fixed pieces that give way when two of them meet (inner corners, crossing roofs), first to go first. When two
+# windows or balconies meet, the whole second opening goes, with its hole in the wall and what stands on it
+YIELD = ('clothesline', 'solar', 'antenna', 'skylight', 'blind', 'shutters', 'sill', 'surround', 'hood', 'dentils', 'modillion', 'urn', 'quoins', 'balustrade', 'eave')
+FLAT = {'grime', 'spot', 'grate', 'cover', 'pane'}            # lie on a surface, nothing to hit
+FITS = {frozenset(p) for p in (('box_flowers', 'sill'), ('box_flowers', 'surround'), ('blind', 'frame'), ('dentils', 'dentils'), ('modillion', 'modillion'),
+                                  ('quoins', 'quoins'), ('eave', 'eave'), ('balustrade', 'balustrade'), ('balustrade', 'urn'),
+                                  ('pilaster', 'trim'), ('downpipe', 'trim'))}
+
+
+def kind(spec):
+    n = spec.partition('|')[0]
+    if n == 'model':
+        import json
+        m = json.loads(spec.partition('|')[2])['n']
+        return 'model:' + m
+    return n
+
+
+class Space:
+    CELL = 2.0
+
+    def __init__(self):
+        self.shape, self.cells, self.items, self.trees = {}, collections.defaultdict(list), [], {}
+
+    def geo(self, spec, me):
+        if spec not in self.shape:
+            me.calc_loop_triangles()
+            vs = [v.co.copy() for v in me.vertices]
+            self.shape[spec] = (vs, [tuple(t.vertices) for t in me.loop_triangles])
+        return self.shape[spec]
+
+    def world(self, vs, m):
+        w = [m @ v for v in vs]
+        return w, [min(v[a] for v in w) for a in range(3)], [max(v[a] for v in w) for a in range(3)]
+
+    def keys(self, lo, hi):
+        C = self.CELL
+        for x in range(math.floor(lo[0] / C), math.floor(hi[0] / C) + 1):
+            for y in range(math.floor(lo[1] / C), math.floor(hi[1] / C) + 1):
+                for z in range(math.floor(lo[2] / C), math.floor(hi[2] / C) + 1):
+                    yield x, y, z
+
+    def add(self, k, vs, fs, m, tag=None):
+        w, lo, hi = self.world(vs, m)
+        i = len(self.items)
+        self.items.append((k, w, fs, lo, hi, tag))
+        for c in self.keys(lo, hi):
+            self.cells[c].append(i)
+        return i
+
+    def remove(self, tag):
+        for i, it in enumerate(self.items):
+            if it[5] == tag:
+                self.items[i] = ('-', [], [], [1e9] * 3, [-1e9] * 3, None)
+
+    def tree(self, i):
+        if i not in self.trees:
+            self.trees[i] = BVHTree.FromPolygons(self.items[i][1], self.items[i][2])
+        return self.trees[i]
+
+    def hits(self, k, vs, fs, m, tag=None, skip=None, first=True):
+        """kinds of the pieces that this one would cut"""
+        w, lo, hi = self.world(vs, m)
+        seen, t, out = set(), None, []
+        for c in self.keys(lo, hi):
+            for i in self.cells.get(c, ()):
+                if i in seen or i == skip:
+                    continue
+                seen.add(i)
+                k2, _, _, l2, h2, tag2 = self.items[i]
+                if any(hi[a] <= l2[a] or h2[a] <= lo[a] for a in range(3)) or frozenset((k, k2)) in FITS:
+                    continue
+                if tag is not None and tag == tag2:
+                    continue
+                t = t or BVHTree.FromPolygons(w, fs)
+                if t.overlap(self.tree(i)):
+                    out.append(k2)
+                    if first:
+                        return out
+        return out
+
+
+# street furniture that comes from node kits or imported lamps: (half length, half width, height) boxes; the wall
+# lantern (6) sticks out of the wall along +X
+PROP_BOX = {0: (.25, .25, 3.0), 1: (.9, .35, .9), 2: (.25, .25, 1.0), 3: (.09, .09, .85), 4: (.3, .3, 1.1), 5: (.24, .24, 3.9), 6: (.42, .2, .95),
+            7: (.8, .7, 1.7), 8: (1.5, .4, .85), 9: (.3, .06, 2.6), 10: (.65, .35, .8), 11: (.2, .2, 2.4), 12: (.2, .2, 1.6)}
+
+
+def settle_props(props, space, log=print):
+    out, moved, gone = [], 0, 0
+    for p in props:
+        a, b, h = PROP_BOX.get(p['k'], (.3, .3, 1.0))
+        x0 = .03 if p['k'] == 6 else -a
+        x1 = 2 * a if p['k'] == 6 else a
+        vs = [Vector((x, y, z)) for z in (.05, h) for y in (-b, b) for x in (x0, x1)]
+        fs = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
+        tries = [(0, 0, 0)]
+        if p['k'] == 6:
+            tries = [(0, y, z) for z in (0, .5, -.4, 1.0) for y in (0, .4, -.4, .8, -.8, 1.3, -1.3, 1.8, -1.8)]
+        elif p['k'] not in (0, 11):
+            tries += [(r * math.cos(q), r * math.sin(q), 0) for r in (.5, 1.0) for q in (0, 1.57, 3.14, 4.71)]
+        for n, d in enumerate(tries):
+            m = matrix((p['x'], p['y'], p['z']), p['yaw'], (p['s'],) * 3, d)
+            if not space.hits(f"prop:{p['k']}", vs, fs, m):
+                space.add(f"prop:{p['k']}", vs, fs, m)
+                q = m @ Vector((0, 0, 0))
+                out.append({**p, 'x': round(q.x, 3), 'y': round(q.y, 3), 'z': round(q.z, 3)}); moved += n > 0
+                break
+        else:
+            gone += 1
+    log(f'collisions furniture: {len(out)} kept ({moved} moved) {gone} removed')
+    return out
+
+
+def matrix(p, yaw, s, d=(0, 0, 0), q=1.0):
+    return Matrix.Translation(p) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Translation(d) @ Matrix.Diagonal((s[0] * q, s[1] * q, s[2] * q, 1))
+
+
+def rule(table, k):
+    return table.get(k) or table.get(k.partition(':')[0])
+
+
+def rank(table, k):
+    keys = list(table)
+    return keys.index(k) if k in table else keys.index(k.partition(':')[0])
+
+
+def settle(rows, mesh_of, table, space, base=lambda r: 0.0, log=print, name='', openings=None):
+    """moves, shrinks or drops the loose rows; returns the rows that stay. openings: cut rows, edited in place when an
+    opening has to go"""
+    fixed, loose = [], []
+    for r in rows:
+        k = kind(r['k'])
+        if k in FLAT:
+            continue
+        (loose if rule(table, k) else fixed).append((k, r))
+    place = lambda r, d=(0, 0, 0), q=1.0: matrix(Vector((r['p'][0], r['p'][1], r['p'][2] + base(r))), r['yaw'], r['s'], d, q)
+    tag = lambda r: (r.get('bid'), *r['p'])
+    dropped, holes = collections.Counter(), {}
+    for k, r in sorted(fixed, key=lambda e: YIELD[::-1].index(e[0]) + 1 if e[0] in YIELD else 0):      # the solid ones first
+        geo, m = space.geo(r['k'], mesh_of(r['k'])), place(r)
+        if tag(r) in holes:
+            continue
+        if [h for h in space.hits(k, *geo, m, tag(r), first=False) if h != 'trim']:
+            dropped[k] += 1
+            r['drop'] = True
+            if k not in YIELD:
+                holes[tag(r)] = r
+                space.remove(tag(r))
+            continue
+        space.add(k, *geo, m, tag=tag(r))
+    if holes:
+        near = lambda r: any(h['bid'] == r['bid'] and math.dist(h['p'][:2], r['p'][:2]) < 1.3 and -.4 < r['p'][2] - h['p'][2] < 2.9 for h in holes.values())
+        loose = [(k, r) for k, r in loose if not near(r)]
+        rows = [r for r in rows if tag(r) not in holes and not (rule(table, kind(r['k'])) and near(r))]
+        if openings is not None:
+            openings[:] = [r for r in openings if tag(r) not in holes]
+    rows = [r for r in rows if not r.get('drop')]
+    if dropped:
+        log(f'collisions {name}: fixed pieces that gave way: ' + ', '.join(f'{k} {n}' for k, n in dropped.most_common()) + f'; {len(holes)} openings closed')
+    why = collections.Counter()
+    gone, stat = set(), collections.defaultdict(lambda: [0, 0, 0])
+    for k, r in sorted(loose, key=lambda e: rank(table, e[0])):
+        shifts, scales = rule(table, k)
+        vs, fs = space.geo(r['k'], mesh_of(r['k']))
+        for n, (q, d) in enumerate((q, d) for q in scales for d in shifts):
+            m = place(r, d, q)
+            if not space.hits(k, vs, fs, m):
+                if n:
+                    c, s = math.cos(r['yaw']), math.sin(r['yaw'])
+                    r['p'] = [round(r['p'][0] + d[0] * c - d[1] * s, 4), round(r['p'][1] + d[0] * s + d[1] * c, 4), round(r['p'][2] + d[2], 4)]
+                    r['s'] = [round(v * q, 4) for v in r['s']]
+                    stat[k][1] += 1
+                space.add(k, vs, fs, place(r))
+                stat[k][0] += 1
+                break
+        else:
+            gone.add(id(r)); stat[k][2] += 1
+            why[k, space.hits(k, vs, fs, place(r))[0]] += 1
+    log(f'collisions {name}: ' + ', '.join(f'{k} {a} kept ({b} moved) {c} removed' for k, (a, b, c) in sorted(stat.items())))
+    if why:
+        log('  removed because of: ' + ', '.join(f'{a} / {b} {n}' for (a, b), n in why.most_common(12)))
+    return [r for r in rows if id(r) not in gone]
+
+
+def audit(space):
+    """counts the pairs of pieces that still cut each other, by kind (mouldings run through the pieces on purpose)"""
+    pairs = collections.Counter()
+    for i, (k, w, fs, lo, hi, tag) in enumerate(space.items):
+        if k in ('trim', '-'):
+            continue
+        for k2 in space.hits(k, w, fs, Matrix.Identity(4), tag, skip=i, first=False):
+            if k2 != 'trim':
+                pairs[tuple(sorted((k, k2)))] += 1
+    return {p: n // 2 for p, n in pairs.most_common()}

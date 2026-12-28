@@ -9,6 +9,7 @@ RANGES = {
     'Trees': [(0, 45), (45, 170), (170, 900)],
     'Lamps': [(0, 35), (35, 140), (140, 450)],
     'Medium': [(0, 35), (35, 110), (110, 300)],      # benches, containers, fountains, bike racks, planters
+    'Street': [(0, 45), (45, 140), (140, 600)],       # terraces, sails, fountains, planters (scripts/street_life.py)
     'Small': [(0, 25), (25, 70)],                    # bollards, bins, signs, parking meters
 }
 

@@ -25,7 +25,18 @@
       "brown_planks_03": "wooden doors, benches",
       "bark_platanus": "plane tree bark (platano de sombra)",
       "tree_bark_03": "sophora tree bark (acacia del Japon)",
-      "chinese_hackberry_bark": "privet tree bark (aligustre)"
+      "chinese_hackberry_bark": "privet tree bark (aligustre)",
+      "painted_plaster_wall": "painted plaster facades (pale tints)",
+      "red_plaster_weathered": "weathered terracotta / almagra plaster facades",
+      "grey_plaster_02": "weathered party walls (medianeras), old concrete",
+      "red_brick_03": "old red brick facades",
+      "square_tiled_wall": "1970s ceramic mosaic facades",
+      "marble_01": "limestone / marble plinths, shopfronts and trims",
+      "granite_tile_03": "polished granite shopfront cladding",
+      "patterned_terracotta_tiling": "terrace floors (azoteas)",
+      "clay_roof_tiles_03": "pitched roofs (flat tiles)",
+      "fine_grained_wood": "varnished window frames, shutters, eave rafters",
+      "wood_table_001": "varnished mahogany entrance doors"
     }
   },
   "polyhaven_models": {
@@ -36,15 +47,48 @@
       "water_manhole_cover": "manhole covers",
       "planter_box_01": "balcony planters",
       "planter_box_02": "balcony planters",
-      "potted_plant_04": "balcony pot plants"
+      "potted_plant_04": "balcony pot plants",
+      "exterior_aircon_unit": "split AC condensers on facades",
+      "lion_head": "stone lion-head keystones over portals",
+      "security_camera_01": "cameras over shops",
+      "industrial_wall_lamp": "shopfront lamps",
+      "propane_tank": "butane bottles on balconies",
+      "planter_pot_clay": "clay pots on window sills and terraces",
+      "potted_plant_01": "large potted plants at portals and terraces",
+      "potted_plant_02": "large potted plants at portals and terraces",
+      "outdoor_table_chair_set_01": "cafe terraces",
+      "wine_barrel_01": "bar barrels",
+      "standing_chalkboard_01": "menu boards",
+      "utility_box_01": "street cabinets",
+      "utility_box_02": "street cabinets",
+      "trashbag": "rubbish bags",
+      "covered_car": "parked cars under a cover"
     }
   },
   "polyhaven_model_maps": {
     "res": "2k",
     "items": {
-      "jacaranda_tree": {"maps": ["leaves_diff", "leaves_alpha"], "use": "scanned pinnate leaves -> sophora foliage cards"},
-      "tree_small_02": {"maps": ["leaves_diff", "leaves_alpha"], "use": "scanned elliptic leaves -> privet foliage cards"},
-      "island_tree_02": {"maps": ["leaves_diff", "leaves_alpha"], "use": "scanned leaf texture -> plane tree foliage cards (palmate cut-outs)"}
+      "jacaranda_tree": {
+        "maps": [
+          "leaves_diff",
+          "leaves_alpha"
+        ],
+        "use": "scanned pinnate leaves -> sophora foliage cards"
+      },
+      "tree_small_02": {
+        "maps": [
+          "leaves_diff",
+          "leaves_alpha"
+        ],
+        "use": "scanned elliptic leaves -> privet foliage cards"
+      },
+      "island_tree_02": {
+        "maps": [
+          "leaves_diff",
+          "leaves_alpha"
+        ],
+        "use": "scanned leaf texture -> plane tree foliage cards (palmate cut-outs)"
+      }
     }
   }
 }

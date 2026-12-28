@@ -24,6 +24,7 @@ import numpy as np
 import tifffile
 from PIL import Image
 import shapely
+import shapely.affinity
 from shapely.geometry import Polygon, box
 from shapely.geometry.polygon import orient
 
@@ -242,9 +243,9 @@ glb.mesh('Water', np.array([[-60000, w, -60000], [60000, w, -60000], [60000, w, 
          uv=np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float))
 
 # ------------------------------------------------------------------ city
-PALETTE = [(0.93, 0.91, 0.86), (0.95, 0.94, 0.91), (0.90, 0.86, 0.76), (0.93, 0.83, 0.62),
-           (0.86, 0.76, 0.60), (0.96, 0.92, 0.80), (0.82, 0.80, 0.77), (0.88, 0.72, 0.58),
-           (0.97, 0.96, 0.94), (0.91, 0.88, 0.80)]
+PALETTE = [(0.90, 0.88, 0.82), (0.94, 0.93, 0.90), (0.88, 0.80, 0.62), (0.90, 0.72, 0.42), (0.80, 0.62, 0.42),
+           (0.94, 0.87, 0.68), (0.76, 0.75, 0.72), (0.84, 0.58, 0.42), (0.62, 0.32, 0.22), (0.68, 0.42, 0.30),
+           (0.72, 0.80, 0.84), (0.93, 0.80, 0.72)]
 cat = json.load(open(CAT))
 CHUNK = 500.0
 chunks = {}
@@ -252,7 +253,8 @@ lim = box(-HALF + 50, -HALF + 50, HALF - 50, HALF - 50)
 nparts = 0
 
 
-def ring_walls(coords, z_lo, z_hi, P, N, U, I):
+def ring_walls(coords, z_lo, z_hi, P, N, U, I, plain=False):
+    """plain: no windows (parapets, stair houses): the shader paints none where UV.y < 0"""
     pts = np.asarray(coords)[:-1]
     q = np.roll(pts, -1, 0)
     L = np.linalg.norm(q - pts, axis=1)
@@ -273,12 +275,15 @@ def ring_walls(coords, z_lo, z_hi, P, N, U, I):
     N.append(np.repeat(n3, 4, 0))
     uu = np.stack([u0, u0 + L, u0 + L, u0], -1)
     vv = np.stack([np.zeros(k), np.zeros(k), np.full(k, z_hi - z_lo), np.full(k, z_hi - z_lo)], -1)
-    U.append(np.stack([uu, vv], -1).reshape(-1, 2))
+    U.append(np.stack([uu, vv - 9.0 if plain else vv], -1).reshape(-1, 2))
     o = base + np.arange(k)[:, None] * 4
     I.append(np.concatenate([o + [0, 1, 2], o + [0, 2, 3]]))
 
 
+GENERATED = set(site.get('refs', []))       # already in the site GLB, some of them reach out of the site box
 for b in cat['buildings']:
+    if b['ref'] in GENERATED:
+        continue
     rnd = random.Random(b['ref'])
     tint = rnd.choice(PALETTE)
     seed = rnd.random()
@@ -307,21 +312,39 @@ for b in cat['buildings']:
                 n0 = sum(len(x) for x in P)
                 for rg in [p.exterior] + list(p.interiors):
                     ring_walls(rg.coords, zb, zt, P, N, U, I)
-                # roof (constrained triangulation keeps courtyards open)
-                tris = shapely.constrained_delaunay_triangles(p)
-                tv = []
-                for t in tris.geoms:
-                    c3 = np.asarray(t.exterior.coords)[:3]
-                    if (c3[1, 0] - c3[0, 0]) * (c3[2, 1] - c3[0, 1]) - (c3[1, 1] - c3[0, 1]) * (c3[2, 0] - c3[0, 0]) < 0:
-                        c3 = c3[::-1]
-                    tv.append(c3)
-                if tv:
-                    tv = np.asarray(tv).reshape(-1, 2)
-                    base = sum(len(x) for x in P)
-                    P.append(to_gl(tv[:, 0], tv[:, 1], np.full(len(tv), zt)))
-                    N.append(np.tile([0.0, 1.0, 0.0], (len(tv), 1)))
-                    U.append(np.zeros((len(tv), 2)))
-                    I.append((base + np.arange(len(tv))).reshape(-1, 3))
+                # roof (constrained triangulation keeps courtyards open), sunk behind a parapet near the site
+                def flat(g, z):
+                    tv = []
+                    for t in shapely.constrained_delaunay_triangles(g).geoms:
+                        c3 = np.asarray(t.exterior.coords)[:3]
+                        if (c3[1, 0] - c3[0, 0]) * (c3[2, 1] - c3[0, 1]) - (c3[1, 1] - c3[0, 1]) * (c3[2, 0] - c3[0, 0]) < 0:
+                            c3 = c3[::-1]
+                        tv.append(c3)
+                    if tv:
+                        tv = np.asarray(tv).reshape(-1, 2)
+                        base = sum(len(x) for x in P)
+                        P.append(to_gl(tv[:, 0], tv[:, 1], np.full(len(tv), z)))
+                        N.append(np.tile([0.0, 1.0, 0.0], (len(tv), 1)))
+                        U.append(np.zeros((len(tv), 2)))
+                        I.append((base + np.arange(len(tv))).reshape(-1, 3))
+                inner = p.buffer(-0.28, join_style='mitre')
+                if fl > 1 and math.hypot(cent.x, cent.y) < 900 and inner.geom_type == 'Polygon' and inner.area > 12:
+                    flat(p.difference(inner), zt)
+                    flat(inner, zt - 0.55)
+                    for rg in [orient(inner, 1.0).exterior] + list(orient(inner, 1.0).interiors):
+                        ring_walls(rg.coords[::-1], zt - 0.55, zt, P, N, U, I, plain=True)
+                    if inner.area > 60:                                 # stair house, sometimes a second box
+                        q = p.minimum_rotated_rectangle.exterior.coords
+                        yaw = math.degrees(math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0]))
+                        for w_, d_, h_ in ((1.6, 1.3, 2.5), (0.9, 0.7, 1.3))[:1 + (rnd.random() < 0.6)]:
+                            x_, y_ = cent.x + rnd.uniform(-3, 3), cent.y + rnd.uniform(-3, 3)
+                            hut = shapely.affinity.rotate(box(x_ - w_, y_ - d_, x_ + w_, y_ + d_), yaw)
+                            if inner.buffer(-0.4).contains(hut):
+                                hut = orient(hut, 1.0)
+                                ring_walls(hut.exterior.coords, zt - 0.55, zt - 0.55 + h_, P, N, U, I, plain=True)
+                                flat(hut, zt - 0.55 + h_)
+                else:
+                    flat(p, zt)
                 n1 = sum(len(x) for x in P)
                 C.append(np.tile([tint[0], tint[1], tint[2], seed], (n1 - n0, 1)))
                 nparts += 1

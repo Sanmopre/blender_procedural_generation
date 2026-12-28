@@ -50,6 +50,15 @@ def _import_model(name, coll, ratio=None):
     if len(meshes) > 1:
         bpy.ops.object.join()
     ob = bpy.context.view_layer.objects.active
+    for m in ob.data.materials:                      # some models use their opacity map as the colour of a grille: the
+        b = m and m.node_tree.nodes.get('Principled BSDF')       # exporter then writes a texture without an image
+        src = b and b.inputs['Base Color'].links and b.inputs['Base Color'].links[0].from_node
+        if src and getattr(src, 'image', None) and 'opacity' in src.image.filepath:
+            for k in ('Base Color', 'Alpha'):
+                for l in list(b.inputs[k].links):
+                    m.node_tree.links.remove(l)
+            b.inputs['Base Color'].default_value = (.045, .045, .05, 1)
+            b.inputs['Alpha'].default_value = 1
     for n in new_names:
         o = bpy.data.objects.get(n)
         if o is not None and o != ob:
@@ -121,11 +130,11 @@ def build_props(coll):
     return models, man
 
 
-def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print):
+def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=None, shape_of=None):
     import props_kits, props_tree, lod
     K = props_kits.build_all(M, uv_tree)
     models, manhole = build_props(c_in)
-    tree = site_tree.build(M, uv_tree, MATS, present={k for k, v in site['areas'].items() if v['polys']})
+    tree = site_tree.build(M, uv_tree, MATS, present={k for k, v in site['areas'].items() if v['polys']}, angle=site.get('angle', 0.0))
 
     # terrain grid
     T = site['terrain']
@@ -162,6 +171,9 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print):
     context = _obj('SB_Context', me, c_in)
     # planned street props (scripts/furniture.py)
     P = site.get('props', [])
+    if space is not None:
+        import collisions
+        P = collisions.settle_props(P, space, log)
     me = bpy.data.meshes.new('SB_Props'); me.from_pydata([(p['x'], p['y'], p['z']) for p in P], [], [])
     for key in ('k', 'v', 'yaw', 's'):
         _add_attr(me, key, 'POINT', [float(p[key]) for p in P])
@@ -195,5 +207,35 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print):
             ids = {s.name: s.identifier for s in g.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
             getattr(mod.properties.inputs, ids['Points']).value = props
             lod.tag(ob, cat, lv)
+            objs.append(ob)
+
+    # improvised street life (scripts/street_life.py): one object per level, output = instances
+    rows = site.get('street', [])
+    if rows:
+        import kit_library
+        from gn import Tree
+        specs = sorted({r['k'] for r in rows}); idx = {k: i for i, k in enumerate(specs)}
+        colls = []
+        for lv in range(3):
+            c, n = kit_library.collection(f'SB_StreetKits_L{lv}', specs, M, lv)
+            scene.view_layers[0].layer_collection.children[c.name].exclude = True
+            colls.append(c)
+            log(f'street kits LOD{lv}: {len(specs)} kinds, {n} tris')
+        if space is not None:
+            rows = collisions.settle(rows, shape_of(specs, colls), collisions.STREET, space, log=log, name='street')
+            log('pieces that still cut each other:', collisions.audit(space) or 'none')
+        me = bpy.data.meshes.new('SB_Street'); me.from_pydata([r['p'] for r in rows], [], [])
+        _add_attr(me, 'kit', 'POINT', [idx[r['k']] for r in rows], 'INT')
+        _add_attr(me, 'yaw', 'POINT', [r['yaw'] for r in rows]); _add_attr(me, 's', 'POINT', [r['s'][0] for r in rows])
+        pts = _obj('SB_Street', me, c_in)
+        for lv in range(3):
+            c = colls[lv]
+            t = Tree(f'SB_Street_L{lv}', ins=[('Geometry', 'GEO')], outs=[('Geometry', 'GEO')])
+            oi = t.n('GeometryNodeObjectInfo', None, transform_space='ORIGINAL'); oi.node.inputs['Object'].default_value = pts
+            ci = t.n('GeometryNodeCollectionInfo', {'Separate Children': True, 'Reset Children': True}); ci.node.inputs['Collection'].default_value = c
+            t.out(Geometry=t.instance(oi['Geometry'], ci[0], pick=True, idx=t.attr('kit', 'INT'), rot=t.euler(0, 0, t.attr('yaw')), scale=t.attr('s')))
+            ob = _obj(f'Street_kits_LOD{lv}', bpy.data.meshes.new(f'Street_kits_LOD{lv}'), c_out)
+            ob.modifiers.new('Street', 'NODES').node_group = t.tree
+            lod.tag(ob, 'Street', lv)
             objs.append(ob)
     return objs
