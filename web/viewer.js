@@ -118,8 +118,11 @@ class Viewer {
     try {
       const data = await this.fetch(`${this.base}models/${name}.glb`, s.bytes, (n) => { if (run === this.run) { this.bar.style.width = Math.min(100, n / s.bytes * 100) + '%'; this.words.textContent = `Loading ${s.title}, ${(n / 1e6).toFixed(1)} of ${(s.bytes / 1e6).toFixed(1)} MB`; } }, () => run !== this.run);
       if (run !== this.run) return;
-      this.words.textContent = `Preparing ${s.title}`; await new Promise((r) => setTimeout(r, 30));
-      const g = await this.loader.parseAsync(data, ''); if (run !== this.run) return this.free(g.scene);
+      this.words.textContent = `Preparing ${s.title}`;
+      const from = data.byteLength / s.bytes * 100;      // the rest are its pictures, files that the styles share
+      this.loader.manager.onProgress = (_, done, all) => { if (run === this.run) { this.bar.style.width = from + (100 - from) * done / all + '%'; this.words.textContent = `Loading the materials of ${s.title}, ${done} of ${all}`; } };
+      await new Promise((r) => setTimeout(r, 30));
+      const g = await this.loader.parseAsync(data, `${this.base}models/`); if (run !== this.run) return this.free(g.scene);
       this.show(g.scene);
     } catch (e) { if (run !== this.run) return; console.error(e); this.words.textContent = 'The 3D model could not be loaded. Here is a photo of it.'; this.bar.parentElement.hidden = true; }
   }
