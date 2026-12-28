@@ -4,10 +4,15 @@
  "seed": 21,
  "about": "Dense city blocks: brick lofts with fire escapes and water towers next to recent flats with glass balconies, traffic lights, parked cars, a pocket park with a food truck.",
  "buildings": {
+  "real": [
+   {"area": [0, 70], "families": {"loft": 1}, "height": [2, 4]},
+   {"families": {"loft": 5, "condo": 5}, "height": [5, 9]}
+  ],
   "lang": "en",
   "streets": ["MERCER ST", "CANAL ST"]
  },
  "street": {
+  "yard": {"cls": "concrete"},
   "cars": 0.8,
   "lights": true,
   "life": ["shop_fronts", "wall_side", "ground"],

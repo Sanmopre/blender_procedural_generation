@@ -1,13 +1,15 @@
 """Site preparation: terrain (DEM) + street areas / markings / furniture points from OSM, for one region.
 
 usage (venv python: numpy, scipy, tifffile, shapely):
-  prep_site.py <input_region.json> <catastro_all.json> <osm.json> <dem.tif> <out_site.json> [margin]
+  prep_site.py <input_region.json> <catastro_all.json> <osm.json> <dem.tif> <out_site.json> [margin] [--zones zones.geojson]
 
 All output coordinates are local to the region's center_utm (same frame as input_region.json);
 heights are relative to z0 (orthometric DEM height at the region centre, stored in the output).
 
 Invented towns (scripts/layout.py) use it too: <osm.json> then also has surfaces, rows (things) and fences, <dem.tif> is "-"
 (gentle relief or a beach, from the layout), and the "street" part of the style says what stands in the streets.
+
+--zones: paving, street furniture, traffic and yards follow the styles drawn on a map (scripts/style_map.py, scripts/street_zones.py).
 
 2D work only (polygon offsets/unions with shapely); every bit of 3D geometry is made in Blender GN
 (blender/site_tree.py).
@@ -20,6 +22,9 @@ from shapely.geometry import LineString, Polygon, MultiPolygon, Point, box, Geom
 from shapely.ops import unary_union, substring
 from shapely.geometry.polygon import orient
 
+ZFILE = None
+if '--zones' in sys.argv:
+    _i = sys.argv.index('--zones'); ZFILE = sys.argv[_i + 1]; del sys.argv[_i:_i + 2]
 INP, CAT, OSM, DEM, OUT = sys.argv[1:6]
 MARGIN = float(sys.argv[6]) if len(sys.argv) > 6 else 25.0
 
@@ -28,7 +33,7 @@ cat = json.load(open(CAT))
 osm = json.load(open(OSM))
 CX, CY = inp['center_utm']
 OX, OY = osm['center_utm']
-STYLE = osm.get('style', {})
+STYLE = osm.get('style') or {k: v for k, v in inp.get('style', {}).items() if k != 'seed'}     # (a real place: the style given to prep.py)
 ST = STYLE.get('street', {})                # see docs/make-a-style.md
 sel_refs = {b['ref']: b['bid'] for b in inp['buildings']}
 
@@ -141,6 +146,17 @@ for b in cat['buildings']:
                     context.append({'ref': b['ref'], 'poly': [list(map(lambda v: round(v, 3), c)) for c in list(orient(g.simplify(0.05), 1).exterior.coords)[:-1]],
                                     'floors': fl, 'year': int(b['year']) if str(b.get('year', '')).isdigit() else 1960})
 BUILD = unary_union(bld_polys)
+ZN = None                                   # streets and yards by zone
+if ZFILE:
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import style_map, street_zones
+    _m = style_map.StyleMap.load(ZFILE, inp.get('style', {}).get('name'))
+    ZN = street_zones.by_street(style_map.Placed(_m, (CX, CY), inp.get('crs', 'EPSG:25830')), BIG, osm['ways'],
+                              lambda pts: [(x + OX - CX, y + OY - CY) for x, y in pts], {n: style_map.load_style(n) for n in _m.styles()})
+    _zone = {b['bid']: b.get('zone') for b in inp['buildings']}
+    YZ = street_zones.by_building([(g, _zone[bid]) for bid, shapes in sel_shapes.items() for g in shapes if g.geom_type == 'Polygon'], BIG, ZN.styles, _m.defaults['style'])
+    print('streets by zone:', {k: round(g.intersection(BOX).area) for k, g in ZN.area.items()}, 'm2')
 
 
 def ring_min_terrain(geom, step=0.8):
@@ -152,11 +168,16 @@ def ring_min_terrain(geom, step=0.8):
     return min(zs)
 
 
-SW_H = 0.15 if ST.get('sidewalk', 5) else 0.04
+def sw_h(g):
+    """height of the pavement in front of a building"""
+    st = ZN.street(g.centroid.x, g.centroid.y) if ZN else ST
+    return 0.15 if st.get('sidewalk', 5) else 0.04
+
+
 for bid, shapes in sel_shapes.items():
-    bases[bid] = round(min(ring_min_terrain(s) for s in shapes) + SW_H, 3)
+    bases[bid] = round(min(ring_min_terrain(s) for s in shapes) + sw_h(shapes[0]), 3)
 for c in context:
-    c['base'] = round(ring_min_terrain(Polygon(c['poly'])) + SW_H, 3)
+    c['base'] = round(ring_min_terrain(Polygon(c['poly'])) + sw_h(Polygon(c['poly'])), 3)
 
 # ------------------------------------------------------------------ OSM ways (local frame of this region)
 DX, DY = OX - CX, OY - CY
@@ -279,7 +300,7 @@ gutter = carr.difference(carr.buffer(-GUT_W, join_style='mitre'))
 asphalt = carr.difference(gutter)
 road_all = carr.union(curb)
 
-side = road_all.buffer(ST.get('sidewalk', 5.0)).intersection(FREE).difference(road_all)
+side = (ZN.join(lambda st, g: road_all.buffer(st.get('sidewalk', 5.0)).intersection(g)) if ZN else road_all.buffer(ST.get('sidewalk', 5.0))).intersection(FREE).difference(road_all)
 # swallow narrow leftovers between the sidewalk band and facades
 rest = FREE.difference(road_all).difference(side)
 slivers = rest.buffer(-1.3).buffer(1.3)
@@ -335,6 +356,14 @@ if plazas:
     ped = unary_union([ped] + plazas).buffer(0.02).buffer(-0.02)
     public = unary_union([asphalt, gutter, curb, side, ped, green, OWN])
 ground = BIG.difference(public)
+gardens = ([], [])
+if ZN:                                      # yards of the styles that describe them
+    _y = FREE.difference(public)
+    gardens = YZ.garden(_y.intersection(BOX), public, BUILD, 'yard')
+    for k, g in YZ.yards(_y).items():
+        own[k] = unary_union([own.get(k, Polygon()), g]); public = public.union(g.buffer(.01))
+    ground = BIG.difference(public)
+    walled = unary_union([asphalt, gutter, curb, side, ped, green, OWN])
 if osm.get('ground'):                       # the layout says what lies between the streets and the houses
     k = osm['ground']
     own[k] = unary_union([own.get(k, Polygon()), FREE.difference(public)]); ground = BUILD
@@ -342,7 +371,7 @@ if osm.get('ground'):                       # the layout says what lies between 
 # yard walls (tapias): where a private yard meets public space, 15 cm inside the yard
 yard = Polygon() if RELIEF else FREE.difference(public).buffer(-0.01)
 walls = []
-wl = yard.buffer(-0.15, join_style='mitre').boundary.intersection(public.buffer(0.4)).difference(BUILD.buffer(0.35))
+wl = yard.buffer(-0.15, join_style='mitre').boundary.intersection((walled if ZN else public).buffer(0.4)).difference(BUILD.buffer(0.35))
 wl = wl.intersection(BOX.buffer(-0.3))
 from shapely.ops import linemerge
 
@@ -385,6 +414,12 @@ AREAS = {  # cls: (geometry, dz above terrain)
     'setts': (ped, 0.02), 'slabs': (pave['slabs'], 0.03), 'mosaic': (pave['mosaic'], 0.03), 'brickpave': (pave['brickpave'], 0.03), 'grass': (green, 0.04), 'ground': (ground, 0.0)}
 DZ = {'lawn': .06, 'gravel': .035, 'path': .05, 'drive': .04, 'concrete': .03, 'plaza': .04, 'crop': .05, 'sand': 0.0, 'wetsand': 0.0, 'deck': .05}      # = CLASSES in blender/site_tree.py
 AREAS.update({k: (g, DZ[k]) for k, g in own.items()})
+if ZN:                                      # "class@material" where a zone is paved with something else
+    for k, (g, dz) in list(AREAS.items()):
+        if k != 'ground' and k not in own:
+            split = ZN.by_material(g, k, STYLE.get('look', {}).get(k))
+            AREAS[k] = (split.pop(None, Polygon()), dz)
+            AREAS.update({f'{k}@{m}': (h, dz) for m, h in split.items() if h.area > .05})
 areas_out = {k: {'dz': dz, 'polys': rings(g)} for k, (g, dz) in AREAS.items()}
 
 # ------------------------------------------------------------------ curb lines (road boundary, road on the LEFT)
@@ -535,11 +570,13 @@ plan = {'side': side, 'curb': curb, 'ped': ped, 'green': green, 'tree_plazas': t
                  'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
                  'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else osm.get('street_seed', int(abs(CX * 7 + CY * 3)) % 100000)}
+if ZN:
+    plan['street_at'], plan['styles_here'] = ZN.street, [ZN.style(n).get('street', {}) for n in ZN.area]
 given = []                                  # what the layout placed itself
-for r in osm.get('rows', []):
+for r in osm.get('rows', []) + gardens[1]:
     z = json.loads(r['k'].partition('|')[2]).get('z')
     given.append({'k': r['k'], 'p': [r['x'], r['y'], round((0.0 if z is not None else surface_z(r['x'], r['y'])) + r['up'], 4)], 'yaw': r['yaw'], 's': [r['s']] * 3, 'given': 1})
-for f in osm.get('fences', []):
+for f in osm.get('fences', []) + gardens[0]:
     line = LineString(f['pts'])
     for a, b in zip(f['pts'], f['pts'][1:]):
         L_ = math.dist(a, b); n = max(1, round(L_ / f['L'])); yaw = math.atan2(b[1] - a[1], b[0] - a[0])

@@ -31,6 +31,15 @@ STREETS = ['C/ MARINA', 'C/ PUERTO', 'C/ RÁBIDA', 'C/ PALOS', 'C/ BOCAS', 'C/ T
 WALLS = {'eclectic': [1, 3, 2, 9, 0], 'andaluz': [7, 8, 0, 6], 'regional': [10, 7, 6], 'block': [4, 5, 11, 1], 'modern': [0, 11, 5, 1], 'civic': [2, 7, 1]}
 
 
+def rule(preset, plot):
+    """first of the "real" rules of a style that fits a building of a real place. plot: area (m2), simple (convex outline), floors"""
+    for r in (preset or {}).get('real', []):
+        lo, hi = r.get('area', [0, 1e9]); a, b = r.get('floors', [0, 1000])
+        if lo <= plot['area'] < hi and a <= plot.get('floors', a) <= b and (not r.get('simple') or plot['simple']):
+            return r
+    return None
+
+
 def family(year, use, rnd, preset=None):
     if preset and preset.get('families'):                               # weights given by the style
         return rnd.choices(list(preset['families']), list(preset['families'].values()))[0]
@@ -41,10 +50,18 @@ def family(year, use, rnd, preset=None):
     return 'block' if year < 1992 else 'modern'
 
 
-def choose_style(ref, year, use, maxf, near, preset=None, own=None):
+def choose_style(ref, year, use, maxf, near, preset=None, own=None, plot=None):
     """near: styles of the neighbours decided so far (avoid the same wall or family next door). preset: the "buildings" part of a
-    style file. own: what the layout already decided for this building"""
+    style file. own: what the layout already decided for this building. plot: size and shape, for the rules of real places"""
     preset, own = preset or {}, own or {}
+    if plot and not own.get('family'):
+        r = rule(preset, plot)
+        if r:
+            extra = random.Random(ref + 'rule')
+            fam = r.get('families')
+            preset = {**preset, 'all': {**preset.get('all', {}), **r.get('all', {}), **{k: extra.choice(v) for k, v in r.get('any', {}).items()}}}
+            if fam:
+                preset['families'] = fam
     rnd = random.Random(ref)
     best = None
     for k in range(12):

@@ -19,5 +19,6 @@ mkdocs serve
 ```
 
 - Styles: `styles/*.json`, explained in `docs/make-a-style.md`
+- Several styles in one place, with transitions between them: `docs/area-types.md`
 - How it works: `docs/how-it-works.md`; design notes of every revision: `generation.md`
 - Credits: `CREDITS.md`

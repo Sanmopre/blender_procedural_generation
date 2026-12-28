@@ -146,7 +146,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
 
     # area loops
     loops, cls = [], []
-    for ci, (name, dz, mk) in enumerate(site_tree.CLASSES):
+    for ci, (name, dz, mk) in enumerate(site_tree.classes(k for k, v in site['areas'].items() if v['polys'])):
         for poly in site['areas'].get(name, {'polys': []})['polys']:
             for ring in poly:
                 loops.append(ring); cls.append(ci)
