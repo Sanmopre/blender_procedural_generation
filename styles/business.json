@@ -4,10 +4,16 @@
  "seed": 31,
  "about": "Office towers with four kinds of curtain wall over tall lobbies, a four-lane avenue, a paved plaza with a steel sculpture, granite seats and young trees.",
  "buildings": {
+  "real": [
+   {"area": [0, 90], "families": {"condo": 1}, "height": [4, 6]},
+   {"floors": [0, 4], "families": {"condo": 2, "modern": 3}, "height": [9, 20]},
+   {"families": {"tower": 1}, "height": [9, 20], "any": {"skin": ["glass", "fins", "bands", "grid"], "tint": [0, 1, 2, 3], "sign": ["NORTHBANK", "MERIDIAN", "ORBIS", "ATLAS", "VERTEX", "", "", ""]}}
+  ],
   "lang": "en",
   "streets": ["EXCHANGE AVENUE", "HARBOUR STREET"]
  },
  "street": {
+  "yard": {"cls": "plaza"},
   "cars": 0.5,
   "lights": true,
   "life": ["ground"],

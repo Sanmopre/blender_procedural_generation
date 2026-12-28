@@ -4,6 +4,11 @@
  "seed": 81,
  "about": "A hotel and white houses with blue and green woodwork on a palm-lined promenade; thatched parasols, a beach bar, a lifeguard tower and fishing boats on the sand.",
  "buildings": {
+  "real": [
+   {"area": [280, 100000], "families": {"resort": 3, "medit": 1}, "height": [4, 7]},
+   {"floors": [5, 1000], "families": {"resort": 1}, "height": [4, 6]},
+   {"families": {"medit": 1}, "height": [2, 4], "any": {"shops": [0, 0, 1]}}
+  ],
   "lang": "es",
   "streets": ["PASEO MARÍTIMO", "C/ DEL MAR"]
  },

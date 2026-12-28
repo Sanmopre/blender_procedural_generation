@@ -70,7 +70,7 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
              target_element='EDGES')['Distance']
     mass = t.store(mass, 'facade_d', fd, 'FLOAT', 'FACE')
     if party:                                # (only where blank walls stay unpainted: the Spanish towns)
-        mass = t.store(mass, 'mid', MID[M['medianera'].name], 'FLOAT', 'FACE', sel=(~is_top) & A('facade_d').gt(0.15))
+        mass = t.store(mass, 'mid', MID[M['medianera'].name], 'FLOAT', 'FACE', sel=(~is_top) & A('facade_d').gt(0.15) & A('party').gt(0.5))
     rr = t.rand(0, 1, id=A('bid'), seed=7)
     grey_roof = rr.lt(0.3)
     mass = t.store(mass, 'mid', MID[M['roof_flat'].name], 'FLOAT', 'FACE', sel=is_top & (~grey_roof))

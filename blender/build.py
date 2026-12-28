@@ -60,14 +60,14 @@ def add_attr(me, name, domain, values, typ='FLOAT'):
     a.data.foreach_set('value', values)
 
 
-verts, faces, f_attr, c_eave = [], [], {k: [] for k in ('height', 'roof', 'bid', 'wallmat', 'roofmat', 'top', 'chimney', 'pitch', 'cap', 'over')}, []
+verts, faces, f_attr, c_eave = [], [], {k: [] for k in ('height', 'roof', 'bid', 'wallmat', 'roofmat', 'top', 'chimney', 'pitch', 'cap', 'over', 'party')}, []
 
 def footprint(p, poly, eave, roof):
     """roof: 0 flat, 1 pitched, 2 only a roof (its outline differs from the one of the walls)"""
     st = B[p['bid']]; base = len(verts); old = 'roof_mat' not in st
     verts.extend((x, y, 0.0) for x, y in poly)
     faces.append(tuple(range(base, base + len(poly))))
-    for k, v in (('height', p['height']), ('roof', roof), ('bid', p['bid']), ('wallmat', st['wall_mat']), ('roofmat', -1 if old else st['roof_mat']), ('top', st.get('top', -1)),
+    for k, v in (('height', p['height']), ('roof', roof), ('bid', p['bid']), ('wallmat', st['wall_mat']), ('party', int(st.get('zone', 'andalusian') == 'andalusian')), ('roofmat', -1 if old else st['roof_mat']), ('top', st.get('top', -1)),
                  ('chimney', 1 if old or st['family'] in ('house', 'cottage', 'timber') and p.get('role', 'main') == 'main' else 0),
                  ('pitch', math.radians(p.get('pitch', 24))), ('cap', p.get('cap', 2.6)), ('over', p.get('over', .45))):
         f_attr[k].append(v)
@@ -190,7 +190,7 @@ ci, ti, ki = rank(cut_specs), rank(trim_keys), rank(kit_specs)
 op_ob = point_object('SB_Openings', data['openings'], lambda r: ci[r['c']])
 tr_ob = point_object('SB_Trims', data['trims'], lambda r: ti[r['m']])
 de_ob = point_object('SB_Decor', data['decor'], lambda r: ki[r['k']])
-tree = main_tree.build(M, K, uv_tree, list(MATS.values()), [key_mat(k) for k in trim_keys], party=data['crs'] != 'local' or data['style']['name'] == 'andalusian')
+tree = main_tree.build(M, K, uv_tree, list(MATS.values()), [key_mat(k) for k in trim_keys], party=data['crs'] != 'local' or data['style']['name'] == 'andalusian' or any('zone' in b for b in data['buildings']))
 log('main tree nodes', len(tree.nodes))
 for ng in bpy.data.node_groups:
     for l in ng.links:

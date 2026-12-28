@@ -26,6 +26,15 @@ CLASSES = [('asphalt', 0.0, 'road_asphalt'), ('gutter', 0.005, 'road_gutter'), (
            ('crop', 0.05, 'g_crop'), ('sand', 0.0, 'g_sand'), ('wetsand', 0.0, 'g_wetsand'), ('deck', 0.05, 'deck'),
            ('ground', 0.0, 'dirt')]
 COMPOSED = ('setts', 'slabs', 'mosaic', 'brickpave', 'sidewalk', 'g_lawn', 'g_gravel', 'g_yard', 'g_plaza', 'g_crop', 'g_sand', 'g_wetsand', 'g_road', 'g_cobble')      # 8 m textures
+
+
+def classes(names):
+    """CLASSES plus the "class@material" surfaces of places with zones (scripts/prep_site.py), numbered after them"""
+    base = {n: (dz, mk) for n, dz, mk in CLASSES}
+    more = sorted(n for n in names or () if '@' in n)
+    return CLASSES + [(n, base[n.split('@')[0]][0], base[n.split('@')[0]][1] if n.endswith('@default') else n.split('@')[1]) for n in more]
+
+
 TERRAIN_T = 1.0      # thickness of the terrain solid
 
 
@@ -109,7 +118,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     areas = obj('Areas')
     look = look or {}
     surf = {}
-    for ci, (name, dz, mk) in enumerate(CLASSES):
+    for ci, (name, dz, mk) in enumerate(classes(present)):
         if present is not None and name not in present:
             surf[name] = t.join()                                     # empty geometry
             continue
@@ -124,7 +133,8 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
         s = t.boolean('INTERSECT', bs=[solid, prism])
         s = t.delete(s, t.normal().z.lt(-0.3), 'FACE')                 # bottom
         s = t.setmat(s, M[look.get(name, mk)])
-        surf[name] = s
+        base = name.split('@')[0]
+        surf[base] = t.join(surf[base], s) if base != name else s
     road = t.join(surf['asphalt'], surf['gutter'])
     walk = t.join(surf['sidewalk'], surf['curb'], surf['setts'], surf['slabs'], surf['mosaic'], surf['brickpave'])
     ground_all = t.join(*surf.values())
@@ -222,7 +232,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     p = t.pos(); ca, sa = math.cos(angle), math.sin(angle)
     along = t.vec((p.x * ca + p.y * sa) / 8.0, (p.y * ca - p.x * sa) / 8.0, 0)
     up = t.normal().z.gt(0.5)
-    for k in sorted({look.get(n, m) for n, _, m in CLASSES if present is None or n in present} & set(COMPOSED)):
+    for k in sorted({look.get(n, m) for n, _, m in classes(present) if present is None or n in present} & set(COMPOSED)):
         sel = t.n('GeometryNodeMaterialSelection', {'Material': M[k]})[0]
         layer0 = t.store(layer0, 'UVMap', along, 'FLOAT2', 'CORNER', sel=sel & up)
 

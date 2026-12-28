@@ -4,6 +4,10 @@
  "seed": 11,
  "about": "Pedestrian streets with fan-laid setts, lime-washed and brick houses from 1900 to today, glazed bays, wrought iron, tiled dados, café terraces and shade sails.",
  "buildings": {
+  "years": [1890, 2004],
+  "real": [
+   {"height": [2, 4]}
+  ],
   "lang": "es",
   "streets": ["C/ MARINA", "C/ PUERTO", "C/ RÁBIDA", "C/ PALOS"]
  },
