@@ -6,6 +6,9 @@ usage (venv python: numpy, scipy, tifffile, shapely):
 All output coordinates are local to the region's center_utm (same frame as input_region.json);
 heights are relative to z0 (orthometric DEM height at the region centre, stored in the output).
 
+Invented towns (scripts/layout.py) use it too: <osm.json> then also has surfaces, rows (things) and fences, <dem.tif> is "-"
+(gentle relief or a beach, from the layout), and the "street" part of the style says what stands in the streets.
+
 2D work only (polygon offsets/unions with shapely); every bit of 3D geometry is made in Blender GN
 (blender/site_tree.py).
 """
@@ -25,6 +28,8 @@ cat = json.load(open(CAT))
 osm = json.load(open(OSM))
 CX, CY = inp['center_utm']
 OX, OY = osm['center_utm']
+STYLE = osm.get('style', {})
+ST = STYLE.get('street', {})                # see docs/make-a-style.md
 sel_refs = {b['ref']: b['bid'] for b in inp['buildings']}
 
 # ------------------------------------------------------------------ region box
@@ -38,37 +43,45 @@ BOX = box(X0, Y0, X1, Y1)
 BIG = box(X0 - 40, Y0 - 40, X1 + 40, Y1 + 40)       # work area (avoid boundary artefacts)
 
 # ------------------------------------------------------------------ DEM
-with tifffile.TiffFile(DEM) as tf:
-    pg = tf.pages[0]
-    tags = {t.name: t.value for t in pg.tags.values()}
-    sx, sy = tags['ModelPixelScaleTag'][:2]
-    tx, ty = tags['ModelTiepointTag'][3:5]
-    nodata = float(tags.get('GDAL_NODATA', -9999))
-    dem = pg.asarray().astype(np.float64)
-# crop to the work area (+ blur margin)
-c0 = int((CX + X0 - 60 - tx) / sx); c1 = int((CX + X1 + 60 - tx) / sx) + 1
-r0 = int((ty - (CY + Y1 + 60)) / sy); r1 = int((ty - (CY + Y0 - 60)) / sy) + 1
-win = dem[r0:r1, c0:c1].copy()
-win[win <= nodata + 1] = np.nan
-if np.isnan(win).any():
-    win[np.isnan(win)] = np.nanmedian(win)
-# MDT05 has 1-2 m steps between neighbouring cells around buildings: median + gaussian (~10 m)
-win = ndimage.median_filter(win, size=3)
-win = ndimage.gaussian_filter(win, sigma=1.6)
+RELIEF = osm.get('relief')                  # invented places (scripts/layout.py) bring their own height grid
+if RELIEF:
+    win = np.array(RELIEF['h'])
 
+    def dem_at(lx, ly):
+        fc, fr = (lx - RELIEF['x0']) / RELIEF['step'], (ly - RELIEF['y0']) / RELIEF['step']
+        i0, j0 = min(max(int(fr), 0), win.shape[0] - 2), min(max(int(fc), 0), win.shape[1] - 2)
+        a, b = fr - i0, fc - j0
+        return float(win[i0, j0] * (1 - a) * (1 - b) + win[i0, j0 + 1] * (1 - a) * b + win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
+else:
+    with tifffile.TiffFile(DEM) as tf:
+        pg = tf.pages[0]
+        tags = {t.name: t.value for t in pg.tags.values()}
+        sx, sy = tags['ModelPixelScaleTag'][:2]
+        tx, ty = tags['ModelTiepointTag'][3:5]
+        nodata = float(tags.get('GDAL_NODATA', -9999))
+        dem = pg.asarray().astype(np.float64)
+    # crop to the work area (+ blur margin)
+    c0 = int((CX + X0 - 60 - tx) / sx); c1 = int((CX + X1 + 60 - tx) / sx) + 1
+    r0 = int((ty - (CY + Y1 + 60)) / sy); r1 = int((ty - (CY + Y0 - 60)) / sy) + 1
+    win = dem[r0:r1, c0:c1].copy()
+    win[win <= nodata + 1] = np.nan
+    if np.isnan(win).any():
+        win[np.isnan(win)] = np.nanmedian(win)
+    # MDT05 has 1-2 m steps between neighbouring cells around buildings: median + gaussian (~10 m)
+    win = ndimage.median_filter(win, size=3)
+    win = ndimage.gaussian_filter(win, sigma=1.6)
 
-def dem_at(lx, ly):
-    """bilinear sample at local coords (pixel-is-area)"""
-    X, Y = CX + lx, CY + ly
-    fc = (X - tx) / sx - 0.5 - c0
-    fr = (ty - Y) / sy - 0.5 - r0
-    i0, j0 = int(math.floor(fr)), int(math.floor(fc))
-    a, b = fr - i0, fc - j0
-    i0 = min(max(i0, 0), win.shape[0] - 2); j0 = min(max(j0, 0), win.shape[1] - 2)
-    v = (win[i0, j0] * (1 - a) * (1 - b) + win[i0, j0 + 1] * (1 - a) * b +
-         win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
-    return float(v)
-
+    def dem_at(lx, ly):
+        """bilinear sample at local coords (pixel-is-area)"""
+        X, Y = CX + lx, CY + ly
+        fc = (X - tx) / sx - 0.5 - c0
+        fr = (ty - Y) / sy - 0.5 - r0
+        i0, j0 = int(math.floor(fr)), int(math.floor(fc))
+        a, b = fr - i0, fc - j0
+        i0 = min(max(i0, 0), win.shape[0] - 2); j0 = min(max(j0, 0), win.shape[1] - 2)
+        v = (win[i0, j0] * (1 - a) * (1 - b) + win[i0, j0 + 1] * (1 - a) * b +
+             win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
+        return float(v)
 
 Z0 = round(dem_at(0.0, 0.0), 2)
 STEP = 1.0
@@ -123,7 +136,7 @@ def ring_min_terrain(geom, step=0.8):
     return min(zs)
 
 
-SW_H = 0.15
+SW_H = 0.15 if ST.get('sidewalk', 5) else 0.04
 for bid, shapes in sel_shapes.items():
     bases[bid] = round(min(ring_min_terrain(s) for s in shapes) + SW_H, 3)
 for c in context:
@@ -151,7 +164,7 @@ def parking_extent(tags, side):
     return {'parallel': 2.2, 'diagonal': 4.4, 'perpendicular': 4.8}.get(ori, 2.2)
 
 
-roads, ped_lines, crossing_ways, ped_areas, green_areas, tree_plazas = [], [], [], [], [], []
+roads, ped_lines, crossing_ways, ped_areas, green_areas, tree_plazas, ped_half = [], [], [], [], [], [], []
 node_use = {}
 for w in osm['ways']:
     t = w['tags']; hw = t.get('highway')
@@ -183,7 +196,7 @@ for w in osm['ways']:
         if t.get('area') == 'yes' and pts[0] == pts[-1]:
             ped_areas.append(Polygon(pts).buffer(0))
         else:
-            ped_lines.append(LineString(pts))
+            ped_lines.append(LineString(pts)); ped_half.append(float(t['width']) / 2 if 'width' in t else 8.0)
     elif hw == 'footway' and t.get('footway') == 'crossing':
         crossing_ways.append(LineString(pts))
     elif t.get('leisure') in ('park', 'garden') or t.get('landuse') in ('grass', 'village_green'):
@@ -250,7 +263,7 @@ gutter = carr.difference(carr.buffer(-GUT_W, join_style='mitre'))
 asphalt = carr.difference(gutter)
 road_all = carr.union(curb)
 
-side = road_all.buffer(5.0).intersection(FREE).difference(road_all)
+side = road_all.buffer(ST.get('sidewalk', 5.0)).intersection(FREE).difference(road_all)
 # swallow narrow leftovers between the sidewalk band and facades
 rest = FREE.difference(road_all).difference(side)
 slivers = rest.buffer(-1.3).buffer(1.3)
@@ -261,7 +274,7 @@ side = side.union(thin).buffer(0.02).buffer(-0.02)
 
 # living streets / pedestrian streets: whole street paved with setts (plataforma unica);
 # the raised sidewalk band of a car road keeps priority close to that road
-ped = unary_union([l.buffer(8.0) for l in ped_lines] + ped_areas)
+ped = unary_union([l.buffer(h) for l, h in zip(ped_lines, ped_half)] + ped_areas)
 ped = ped.intersection(FREE).difference(road_all)
 ped = ped.difference(side.intersection(road_all.buffer(3.0)))
 ped = ped.buffer(-0.05).buffer(0.05)
@@ -274,8 +287,15 @@ near = [g for g in (lambda q: q.geoms if hasattr(q, 'geoms') else [q])(rest.diff
     [g for g in (lambda q: q.geoms if hasattr(q, 'geoms') else [q])(rest) if g.area < 120 and g.intersects(ped_touch)]
 ped = unary_union([ped] + near).buffer(0.02).buffer(-0.02).difference(side)
 side = side.difference(ped)
+own = {}                                    # surfaces drawn by the layout: they win over everything but the road
+for q in osm.get('surfaces', []):
+    g = Polygon(q['ring'], q['holes']).buffer(0).intersection(FREE).difference(road_all.buffer(.02))
+    g = g.difference(unary_union(list(own.values()))) if own else g
+    own[q['cls']] = own[q['cls']].union(g) if q['cls'] in own else g
+OWN = unary_union(list(own.values())).buffer(.01) if own else Polygon()
+side, ped = side.difference(OWN), ped.difference(OWN)
 green = unary_union(green_areas).intersection(FREE).difference(road_all).difference(side).difference(ped) if green_areas else Polygon()
-public = unary_union([asphalt, gutter, curb, side, ped, green])
+public = unary_union([asphalt, gutter, curb, side, ped, green, OWN])
 # small leftovers touching the sidewalk become sidewalk
 left_over = FREE.difference(public)
 side_touch = side.buffer(0.1)          # (once: buffering inside the loop cost ~150 s on big regions)
@@ -283,25 +303,28 @@ small = [g for g in (left_over.geoms if hasattr(left_over, 'geoms') else [left_o
          if g.area < 25 and g.intersects(side_touch)]
 if small:
     side = unary_union([side] + small)
-    public = unary_union([asphalt, gutter, curb, side, ped, green])
+    public = unary_union([asphalt, gutter, curb, side, ped, green, OWN])
 # open squares: large leftovers that are mostly open to pedestrian space (not private yards enclosed by
 # buildings) are paved plazas, e.g. Plaza de las Monjas in Huelva (an OSM relation, not a way)
 left_over = FREE.difference(public)
 ped_touch = ped.buffer(0.6)
 plazas = []
 for g in (left_over.geoms if hasattr(left_over, 'geoms') else [left_over]):
-    if g.geom_type != 'Polygon' or g.area < 150 or g.exterior.length == 0:
+    if osm.get('ground') or g.geom_type != 'Polygon' or g.area < 150 or g.exterior.length == 0:
         continue
     if g.exterior.intersection(ped_touch).length / g.exterior.length >= 0.3:
         plazas.append(g)
 if plazas:
     print('plazas', len(plazas), round(sum(g.area for g in plazas)), 'm2')
     ped = unary_union([ped] + plazas).buffer(0.02).buffer(-0.02)
-    public = unary_union([asphalt, gutter, curb, side, ped, green])
+    public = unary_union([asphalt, gutter, curb, side, ped, green, OWN])
 ground = BIG.difference(public)
+if osm.get('ground'):                       # the layout says what lies between the streets and the houses
+    k = osm['ground']
+    own[k] = unary_union([own.get(k, Polygon()), FREE.difference(public)]); ground = BUILD
 
 # yard walls (tapias): where a private yard meets public space, 15 cm inside the yard
-yard = FREE.difference(public).buffer(-0.01)
+yard = Polygon() if RELIEF else FREE.difference(public).buffer(-0.01)
 walls = []
 wl = yard.buffer(-0.15, join_style='mitre').boundary.intersection(public.buffer(0.4)).difference(BUILD.buffer(0.35))
 wl = wl.intersection(BOX.buffer(-0.3))
@@ -344,6 +367,8 @@ pave, plaza_list, drain_lines = street_life.pavement(ped, BUILD, ped_lines, BOX,
 AREAS = {  # cls: (geometry, dz above terrain)
     'asphalt': (asphalt, 0.0), 'gutter': (gutter, 0.005), 'curb': (curb, 0.16), 'sidewalk': (side, 0.15),
     'setts': (ped, 0.02), 'slabs': (pave['slabs'], 0.03), 'mosaic': (pave['mosaic'], 0.03), 'brickpave': (pave['brickpave'], 0.03), 'grass': (green, 0.04), 'ground': (ground, 0.0)}
+DZ = {'lawn': .06, 'gravel': .035, 'path': .05, 'drive': .04, 'concrete': .03, 'plaza': .04, 'crop': .05, 'sand': 0.0, 'wetsand': 0.0, 'deck': .05}      # = CLASSES in blender/site_tree.py
+AREAS.update({k: (g, DZ[k]) for k, g in own.items()})
 areas_out = {k: {'dz': dz, 'polys': rings(g)} for k, (g, dz) in AREAS.items()}
 
 # ------------------------------------------------------------------ curb lines (road boundary, road on the LEFT)
@@ -468,7 +493,7 @@ for n in osm['nodes']:
 # ------------------------------------------------------------------ street furniture plan (scripts/furniture.py)
 from furniture import Planner
 from shapely.prepared import prep as _prep
-_cls = [(_prep(curb.buffer(0.01)), 0.16), (_prep(side.buffer(0.01)), 0.15), (_prep(green), 0.04), (_prep(ped), 0.03)]
+_cls = [(_prep(curb.buffer(0.01)), 0.16), (_prep(side.buffer(0.01)), 0.15), (_prep(green), 0.04), (_prep(ped), 0.03)] + [(_prep(g), DZ[k]) for k, g in own.items()]
 
 
 def surface_z(x, y):
@@ -493,9 +518,21 @@ plan = {'side': side, 'curb': curb, 'ped': ped, 'green': green, 'tree_plazas': t
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
                  'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
-                 'seed': int(abs(CX * 7 + CY * 3)) % 100000}
+                 'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else int(abs(CX * 7 + CY * 3)) % 100000}
+given = []                                  # what the layout placed itself
+for r in osm.get('rows', []):
+    z = json.loads(r['k'].partition('|')[2]).get('z')
+    given.append({'k': r['k'], 'p': [r['x'], r['y'], round((0.0 if z is not None else surface_z(r['x'], r['y'])) + r['up'], 4)], 'yaw': r['yaw'], 's': [r['s']] * 3, 'given': 1})
+for f in osm.get('fences', []):
+    line = LineString(f['pts'])
+    for a, b in zip(f['pts'], f['pts'][1:]):
+        L_ = math.dist(a, b); n = max(1, round(L_ / f['L'])); yaw = math.atan2(b[1] - a[1], b[0] - a[0])
+        for i in range(n):
+            x, y = a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n
+            given.append({'k': f['k'], 'p': [round(x, 3), round(y, 3), round(surface_z(x, y), 4)], 'yaw': round(yaw, 4), 's': [round(L_ / n / f['L'], 4), 1, 1], 'given': 1})
+plan['given'] = given
 props = Planner(plan).run()
-street = street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
+street = given + street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
 _kc = {}
 for p_ in props:
     _kc[p_['k']] = _kc.get(p_['k'], 0) + 1
@@ -504,7 +541,7 @@ out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
        'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
        'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
-       'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs)}
+       'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {})}
 json.dump(out, open(OUT, 'w'))
 print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),

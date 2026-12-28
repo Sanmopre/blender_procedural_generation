@@ -1,0 +1,60 @@
+# Make your own style
+
+A style is one JSON file in [`styles/`](https://github.com/Sanmopre/blender_procedural_generation/tree/main/styles). Copy the one that is
+closest to what you want, change its `name`, and try it with a quick, rough photo:
+
+```bash
+cp styles/suburb.json styles/my_town.json    # and set "name": "my_town" in it
+python scripts/generate.py my_town --draft
+```
+
+| Part of the file | What it decides |
+|---|---|
+| `title`, `about` | The words on these pages. |
+| `seed` | Another number gives another town of the same kind. |
+| `buildings` | Which families of building are used and how often, wall and roof materials, shop language, street names. |
+| `street` | Pavement width, parked cars, traffic lights, café tables, awnings, which street furniture is left out. |
+| `look` | Another surface for a class of ground, such as cobbles in place of asphalt. |
+| `layout` | The two streets, and what stands on each of the four corners. |
+| `shots` | Camera, target and lens of the photos and of the camera buttons in the viewer. |
+
+## Building families
+
+| Family | What it is |
+|---|---|
+| `andaluz`, `regional`, `eclectic`, `civic`, `block`, `modern` | Spanish town houses, from tiled patios to 1970s flats |
+| `loft` | Brick warehouse turned flats: multi-pane windows, fire escapes, shops |
+| `condo` | Recent flats with glass balconies and a planted penthouse |
+| `tower` | Office tower with one of four skins: `glass`, `fins`, `bands`, `grid` |
+| `house` | Detached family house: siding, sash windows, porch, garage |
+| `cottage` | Stone village house with small windows and climbers |
+| `timber` | Half-timbered town house |
+| `church` | Nave with buttresses, bell tower with a clock |
+| `barn`, `shed`, `factory` | Farm, logistics and brick industry buildings |
+| `medit`, `resort` | White seaside house, seaside hotel |
+
+A family is a function in `scripts/families.py`. It decides where openings, mouldings and pieces go on one stretch of wall. The
+pieces themselves are modelled in `blender/world_kits.py` and `blender/facade_kits.py`.
+
+## The layout
+
+Every corner (`ne`, `nw`, `sw`, `se`) has its own axes: `u` runs along the first street and `v` along the second one, both in
+metres and both away from the crossing. A corner can have:
+
+```json
+{
+  "buildings": [{"family": "loft", "parts": [[0, 0, 16, 14, 6], [16, 0, 27, 12, 4]]}],
+  "surfaces":  [{"cls": "lawn", "box": [1, 15, 20, 26]}],
+  "things":    [{"kit": "fountain", "at": [8, 20], "yaw": 90}],
+  "trees":     [{"box": [1, 15, 20, 26], "species": ["oak", "birch"], "step": 6}],
+  "fences":    [{"kit": "picket_fence", "pts": [[0, 15], [20, 15]], "L": 2.0}]
+}
+```
+
+`parts` are boxes `[u0, v0, u1, v1, floors]`. A part can end with `{"role": "porch", "pitch": 45}` to shape its roof.
+For a family house or a cottage with its whole garden, `"house": {…}` or `"cottage": {…}` is enough.
+The full list of options is at the top of `scripts/places.py`.
+
+!!! tip "Check the log after a build"
+    Read these three lines: `pieces that still cut each other`, `buildings with missing walls` and
+    `buildings with walled-up openings`. All three should say `none`.

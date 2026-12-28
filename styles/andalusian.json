@@ -1,0 +1,183 @@
+{
+ "name": "andalusian",
+ "title": "Andalusian city centre",
+ "seed": 11,
+ "about": "Pedestrian streets with fan-laid setts, lime-washed and brick houses from 1900 to today, glazed bays, wrought iron, tiled dados, café terraces and shade sails.",
+ "buildings": {
+  "lang": "es",
+  "streets": ["C/ MARINA", "C/ PUERTO", "C/ RÁBIDA", "C/ PALOS"]
+ },
+ "street": {
+  "life": ["shop_fronts", "overhead", "wall_side", "ground"],
+  "skip": [7, 8, 9, 12]
+ },
+ "layout": {
+  "size": [60, 56],
+  "ground": "concrete",
+  "streets": {
+   "x": {
+    "w": 8.4,
+    "type": "pedestrian",
+    "name": "Calle Concepción",
+    "tags": {"width": 16}
+   },
+   "y": {
+    "w": 7.4,
+    "type": "pedestrian",
+    "name": "Calle Puerto",
+    "tags": {"width": 16}
+   }
+  },
+  "corners": {
+   "ne": {
+    "buildings": [
+     {
+      "parts": [
+       [0, 0, 15, 12, 4],
+       [0, 12, 9, 22, 3]
+      ],
+      "family": "eclectic",
+      "wall_mat": 3,
+      "year": 1915
+     },
+     {
+      "parts": [
+       [15.02, 0, 25, 12, 3]
+      ],
+      "family": "andaluz",
+      "wall_mat": 7,
+      "year": 1930
+     }
+    ]
+   },
+   "nw": {
+    "buildings": [
+     {
+      "parts": [
+       [0, 0, 13, 13, 3]
+      ],
+      "family": "regional",
+      "wall_mat": 10,
+      "year": 1925
+     },
+     {
+      "parts": [
+       [13.02, 0, 25, 12, 4]
+      ],
+      "family": "eclectic",
+      "wall_mat": 1,
+      "year": 1910
+     }
+    ]
+   },
+   "se": {
+    "buildings": [
+     {
+      "parts": [
+       [0, 0, 14, 13, 3],
+       [0, 13, 9, 22, 2]
+      ],
+      "family": "andaluz",
+      "wall_mat": 8,
+      "year": 1920
+     },
+     {
+      "parts": [
+       [14.02, 0, 25, 12, 5]
+      ],
+      "family": "modern",
+      "wall_mat": 0,
+      "year": 2001
+     }
+    ]
+   },
+   "sw": {
+    "square": [0, 0, 25, 13],
+    "buildings": [
+     {
+      "parts": [
+       [2, 13, 24, 23, 3]
+      ],
+      "family": "civic",
+      "wall_mat": 2,
+      "use": "publicServices",
+      "year": 1928
+     }
+    ],
+    "things": [
+     {
+      "kit": "fountain_big",
+      "at": [8, 6.3],
+      "yaw": 0,
+      "r": 2.4
+     },
+     {
+      "kit": "tree",
+      "at": [16, 3.5],
+      "yaw": 0,
+      "sp": "olive",
+      "v": 0,
+      "s": 1.2
+     },
+     {
+      "kit": "tree",
+      "at": [16, 9],
+      "yaw": 0,
+      "sp": "olive",
+      "v": 1,
+      "s": 1.1
+     },
+     {
+      "kit": "tree",
+      "at": [22, 6],
+      "yaw": 0,
+      "sp": "olive",
+      "v": 0,
+      "s": 1.25
+     },
+     {
+      "kit": "park_bench",
+      "at": [13, 6.3],
+      "yaw": 90
+     },
+     {
+      "kit": "park_bench",
+      "at": [3.4, 6.3],
+      "yaw": -90
+     },
+     {
+      "kit": "planter",
+      "at": [12, 10.6],
+      "yaw": 0,
+      "st": "round",
+      "seed": 1
+     },
+     {
+      "kit": "planter",
+      "at": [4, 10.6],
+      "yaw": 0,
+      "st": "round",
+      "seed": 2
+     }
+    ]
+   }
+  }
+ },
+ "shots": {
+  "aerial": [
+   [44, -46, 38],
+   [0, 0, 4],
+   32
+  ],
+  "street": [
+   [-24, -0.6, 1.75],
+   [2, 0.6, 3.4],
+   21
+  ],
+  "corner": [
+   [-12.5, -13.0, 1.8],
+   [5, 5, 5.2],
+   19
+  ]
+ }
+}

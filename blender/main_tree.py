@@ -8,8 +8,6 @@ Inputs: Footprints object (n-gon per building part, face attrs height/roof/bid/w
 import math
 from gn import Tree
 
-PITCH = math.radians(24)
-OVERHANG = 0.45
 FOUND = 1.2          # m of wall below the ground floor level (buried in the terrain)
 
 
@@ -33,7 +31,7 @@ def uv_group(M, UVS):
     return t.tree
 
 
-def build(M, K, uv_tree, MATLIST, TRIM_MATS):
+def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
     MID = {m.name: float(i) for i, m in enumerate(MATLIST)}
     t = Tree('SB_Generate',
              ins=[('Geometry', 'GEO'), ('Footprints', 'OBJ'), ('Segments', 'OBJ'), ('Building ID', 'INT', -1),
@@ -44,7 +42,8 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
     fp_all = t.n('GeometryNodeObjectInfo', {'Object': t.inp('Footprints')}, transform_space='ORIGINAL')['Geometry']
     sg_all = t.n('GeometryNodeObjectInfo', {'Object': t.inp('Segments')}, transform_space='ORIGINAL')['Geometry']
     bid_in = t.inp('Building ID')
-    fp = t.separate(fp_all, bid_in.lt(0) | A('bid').eq(bid_in), 'FACE')[0]
+    fp_roof = t.separate(fp_all, bid_in.lt(0) | A('bid').eq(bid_in), 'FACE')[0]
+    fp = t.separate(fp_roof, A('roof').lt(1.5), 'FACE')[0]
     sg = t.separate(sg_all, bid_in.lt(0) | A('bid').eq(bid_in), 'POINT')[0]
 
     walls = M['wall']
@@ -70,12 +69,16 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
     fd = t.n('GeometryNodeProximity', {'Geometry': win_sg, 'Sample Position': t.vec(pz.x, pz.y, 0)},
              target_element='EDGES')['Distance']
     mass = t.store(mass, 'facade_d', fd, 'FLOAT', 'FACE')
-    mass = t.store(mass, 'mid', MID[M['medianera'].name], 'FLOAT', 'FACE', sel=(~is_top) & A('facade_d').gt(0.15))
+    if party:                                # (only where blank walls stay unpainted: the Spanish towns)
+        mass = t.store(mass, 'mid', MID[M['medianera'].name], 'FLOAT', 'FACE', sel=(~is_top) & A('facade_d').gt(0.15))
     rr = t.rand(0, 1, id=A('bid'), seed=7)
     grey_roof = rr.lt(0.3)
     mass = t.store(mass, 'mid', MID[M['roof_flat'].name], 'FLOAT', 'FACE', sel=is_top & (~grey_roof))
     mass = t.store(mass, 'mid', MID[M['concrete'].name], 'FLOAT', 'FACE', sel=is_top & grey_roof)
     mass = t.store(mass, 'mid', MID[M['roof_terrace'].name], 'FLOAT', 'FACE', sel=is_top & rr.gt(0.75))
+
+    for i, m in enumerate(M['top']):                                    # flat roof chosen by the style
+        mass = t.store(mass, 'mid', MID[m.name], 'FLOAT', 'FACE', sel=is_top & A('top').eq(float(i)))
 
     unit = t.n('GeometryNodeMeshCube', {'Size': (1, 1, 1)})[0]
 
@@ -97,7 +100,7 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
 
     U = lambda geo: t.group(uv_tree, {'Geometry': t.realize(geo)})[0]
     # ------------------------------------------------------------ pitched roofs (per part, boolean half-space intersection)
-    pitched = t.separate(fp, A('roof').gt(0.5), 'FACE')[0]
+    pitched = t.separate(fp_roof, A('roof').gt(0.5), 'FACE')[0]
     roofs = pitched_roofs(t, pitched, M)
     for w in range(nw):
         roofs = t.setmat(roofs, walls[w], sel=A('wallmat').eq(w))
@@ -105,11 +108,13 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
     tilevar = A('tilevar').gt(0.5)
     roofs = t.setmat(roofs, M['roof_tile'], sel=nz.gt(0.3) & (~tilevar))
     roofs = t.setmat(roofs, M['roof_tile2'], sel=nz.gt(0.3) & tilevar)
-    roofs = t.setmat(roofs, M['roof_flat'], sel=nz.gt(0.995))
+    for i, m in enumerate(M['tile']):
+        roofs = t.setmat(roofs, m, sel=nz.gt(0.3) & A('roofmat').eq(float(i)))
+    roofs = t.setmat(roofs, M['roof_flat'], sel=nz.gt(0.9995))
     roofs = t.setmat(roofs, M['soffit'], sel=nz.lt(-0.3))
 
     # ridge / hip caps (cumbreras): convex edges between two sloped tile faces
-    roofs = t.store(roofs, 'slope', nz.gt(0.3) & nz.lt(0.99), 'FLOAT', 'FACE')
+    roofs = t.store(roofs, 'slope', nz.gt(0.3) & nz.lt(0.9995), 'FLOAT', 'FACE')
     ea = t.n('GeometryNodeInputMeshEdgeAngle')
     nbr = t.n('GeometryNodeInputMeshEdgeNeighbors')['Face Count']
     slope_e = t.n('GeometryNodeFieldOnDomain', {'Value': A('slope')}, domain='EDGE', data_type='FLOAT')[0]
@@ -119,9 +124,11 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
     prof = t.n('GeometryNodeCurvePrimitiveCircle', {'Resolution': 10, 'Radius': 0.11})[0]
     ridges = t.n('GeometryNodeCurveToMesh', {'Curve': ridge_c, 'Profile Curve': prof, 'Fill Caps': True})[0]
     ridges = t.setmat(ridges, M['roof_tile2'])
+    for i, m in enumerate(M['tile']):
+        ridges = t.setmat(ridges, m, sel=A('roofmat').gt(i - .5) & A('roofmat').lt(i + .5))
 
     # chimneys on tiled roofs
-    ch_pts = t.n('GeometryNodeDistributePointsOnFaces', {'Mesh': roofs, 'Selection': nz.gt(0.3) & nz.lt(0.99),
+    ch_pts = t.n('GeometryNodeDistributePointsOnFaces', {'Mesh': roofs, 'Selection': nz.gt(0.3) & nz.lt(0.99) & A('chimney').gt(.5),
                                                          'Distance Min': 5.0, 'Density Max': 0.025,
                                                          'Seed': 3}, distribute_method='POISSON')['Points']
     chimneys = t.pick_instance(ch_pts, [t.group(g)[0] for g in K['chimneys']], A('wallmat'),
@@ -149,7 +156,7 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS):
     # the boolean scrambles material slots -> re-assign from the 'mid' face attribute (-1 = reveal of an opening,
     # takes the wall material of the building)
     bwall = t.sample_index(fp, A('wallmat'), 0, 'FLOAT', 'FACE')
-    others = [M['roof_flat'], M['concrete'], M['roof_terrace'], M['medianera']] + [m for m in TRIM_MATS if m not in walls]
+    others = M['top'] + [M['medianera']] + [m for m in TRIM_MATS if m not in walls and m not in M['top']]
 
     def by_mid(g):
         for w, m in enumerate(walls):
@@ -201,11 +208,15 @@ def pitched_roofs(t, faces, M):
     bid = t.sample_index(el, A('bid'), 0, 'FLOAT', 'FACE')
     bb = t.n('GeometryNodeBoundBox', {'Geometry': el})
     mn, mx = bb['Min'], bb['Max']
-    cap = 2.6
-    size = (mx - mn) + t.vec(2 * OVERHANG + 1, 2 * OVERHANG + 1, 0)
-    size = t.vec(size.x, size.y, cap + 0.2)
+    at = lambda k: t.sample_index(el, A(k), 0, 'FLOAT', 'FACE')
+    pitch, cap, over = at('pitch'), at('cap'), at('over')
+    sp, cp = t.math('SINE', pitch), t.math('COSINE', pitch)
+    tp = sp / cp
+    low = over * tp                                                     # how far the eaves hang below the top of the wall
+    size = (mx - mn) + t.vec(2.0, 2.0, 0)
+    size = t.vec(size.x, size.y, cap + low)
     ctr = (mn + mx) * 0.5
-    ctr = t.vec(ctr.x, ctr.y, E + (cap - 0.2) / 2)
+    ctr = t.vec(ctr.x, ctr.y, E + (cap - low) / 2)
     start = t.xform(t.n('GeometryNodeMeshCube', {'Size': size})[0], t=ctr)
 
     rin = nodes.new('GeometryNodeRepeatInput')
@@ -221,16 +232,15 @@ def pitched_roofs(t, faces, M):
     d = t.vmath('NORMALIZE', b - a)
     nrm = t.vec(d.y, -d.x, 0)
     th = t.atan2(d.y, d.x)
-    o = eave * OVERHANG
+    o = eave * over
     mid = (a + b) * 0.5
     mid = t.vec(mid.x, mid.y, 0)
     big = t.n('GeometryNodeMeshCube', {'Size': (300, 300, 300)})[0]
     vc = t.xform(big, t=mid + nrm * o - nrm * 150.0, r=t.euler(0, 0, th))
     g1 = t.boolean('INTERSECT', bs=[geo, vc])
-    tp, cp = math.tan(PITCH), math.cos(PITCH)
     q = mid + nrm * o + t.vec(0, 0, E + 0.06 - o * tp)
-    N = nrm * math.sin(PITCH) + t.vec(0, 0, cp)
-    sc = t.xform(big, t=q - N * 150.0, r=t.euler(PITCH, 0, th))
+    N = nrm * sp + t.vec(0, 0, cp)
+    sc = t.xform(big, t=q - N * 150.0, r=t.euler(pitch, 0, th))
     g2 = t.boolean('INTERSECT', bs=[g1, sc])
     nxt = t.switch('GEOMETRY', eave.gt(0.5), g1, g2)
     t.set(rout.inputs['Geometry'], nxt)
@@ -240,6 +250,8 @@ def pitched_roofs(t, faces, M):
     b0 = t.sample_index(el, t.pos(), 1, 'FLOAT_VECTOR', 'CORNER')
     d0 = b0 - a0
     roof = t.store(roof, 'wallmat', wm, 'FLOAT', 'FACE')
+    for k in ('roofmat', 'chimney'):
+        roof = t.store(roof, k, at(k), 'FLOAT', 'FACE')
     roof = t.store(roof, 'tilevar', t.rand(0, 1, id=bid, seed=91).gt(0.6), 'FLOAT', 'FACE')
     roof = t.store(roof, 'theta0', t.atan2(d0.y, d0.x), 'FLOAT', 'FACE')
     gen_in = [s for s in fout.inputs if s.name == 'Geometry'][-1]

@@ -10,6 +10,8 @@ Every prop is placed by explicit rules so streets look furnished but never clutt
   * one tree species per street (chosen by sidewalk width), lamps staggered by a random phase per curb;
   * narrow sidewalks / pedestrian streets get wall-mounted lanterns on the facades instead of posts.
 
+A style can leave kinds out: "street": {"skip": [0, 7]}.
+
 Output: list of {k, v, x, y, z, yaw, s} (kind, variant, position, heading, scale). yaw: the local +X axis of the
 prop (curb items: along the curb; wall lanterns: pointing from the wall out into the street).
 kinds: 0 street tree, 1 bench, 2 litter bin, 3 bollard, 4 fountain, 5 lamp post, 6 wall lantern,
@@ -38,6 +40,9 @@ class Planner:
         self.rnd = random.Random(c.get('seed', 1))
         self.props = []
         self.count = {}
+        st = c.get('style', {})
+        self.skip = set(st.get('skip', []))                     # kinds that this style does not have
+        self.taken = [(r['p'][0], r['p'][1], 1.0 if r['k'].startswith(('tree', 'park_bench', 'mailbox')) else .6) for r in c.get('given', [])]
         self.walk = c['side'].union(c['curb'])
         self.walk_p = prep(self.walk.buffer(0.02))
         self.side_p = prep(c['side'].buffer(0.02))
@@ -73,7 +78,11 @@ class Planner:
         return True
 
     def add(self, k, x, y, yaw, v=0, s=1.0, z=None, check=True):
+        if k in self.skip:
+            return False
         if check:
+            if any(math.hypot(x - a, y - b) < R[k] + r + .25 for a, b, r in self.taken):
+                return False
             if not self.box_p.contains(Point(x, y)) or self.build_p.contains(Point(x, y)):
                 return False
             if not self.free(x, y, k):

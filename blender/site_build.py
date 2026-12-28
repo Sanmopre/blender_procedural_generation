@@ -134,7 +134,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     import props_kits, props_tree, lod
     K = props_kits.build_all(M, uv_tree)
     models, manhole = build_props(c_in)
-    tree = site_tree.build(M, uv_tree, MATS, present={k for k, v in site['areas'].items() if v['polys']}, angle=site.get('angle', 0.0))
+    tree = site_tree.build(M, uv_tree, MATS, present={k for k, v in site['areas'].items() if v['polys']}, angle=site.get('angle', 0.0), look=site.get('look'))
 
     # terrain grid
     T = site['terrain']
@@ -147,7 +147,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     # area loops
     loops, cls = [], []
     for ci, (name, dz, mk) in enumerate(site_tree.CLASSES):
-        for poly in site['areas'][name]['polys']:
+        for poly in site['areas'].get(name, {'polys': []})['polys']:
             for ring in poly:
                 loops.append(ring); cls.append(ci)
     areas = _polylines('SB_Areas', loops, {'cls': cls}, c_in, closed=True)
@@ -226,14 +226,14 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
             log('pieces that still cut each other:', collisions.audit(space) or 'none')
         me = bpy.data.meshes.new('SB_Street'); me.from_pydata([r['p'] for r in rows], [], [])
         _add_attr(me, 'kit', 'POINT', [idx[r['k']] for r in rows], 'INT')
-        _add_attr(me, 'yaw', 'POINT', [r['yaw'] for r in rows]); _add_attr(me, 's', 'POINT', [r['s'][0] for r in rows])
+        _add_attr(me, 'yaw', 'POINT', [r['yaw'] for r in rows]); _add_attr(me, 's', 'POINT', [r['s'][0] for r in rows]); _add_attr(me, 'sq', 'POINT', [r['s'][1] for r in rows])
         pts = _obj('SB_Street', me, c_in)
         for lv in range(3):
             c = colls[lv]
             t = Tree(f'SB_Street_L{lv}', ins=[('Geometry', 'GEO')], outs=[('Geometry', 'GEO')])
             oi = t.n('GeometryNodeObjectInfo', None, transform_space='ORIGINAL'); oi.node.inputs['Object'].default_value = pts
             ci = t.n('GeometryNodeCollectionInfo', {'Separate Children': True, 'Reset Children': True}); ci.node.inputs['Collection'].default_value = c
-            t.out(Geometry=t.instance(oi['Geometry'], ci[0], pick=True, idx=t.attr('kit', 'INT'), rot=t.euler(0, 0, t.attr('yaw')), scale=t.attr('s')))
+            t.out(Geometry=t.instance(oi['Geometry'], ci[0], pick=True, idx=t.attr('kit', 'INT'), rot=t.euler(0, 0, t.attr('yaw')), scale=t.vec(t.attr('s'), t.attr('sq'), t.attr('sq'))))
             ob = _obj(f'Street_kits_LOD{lv}', bpy.data.meshes.new(f'Street_kits_LOD{lv}'), c_out)
             ob.modifiers.new('Street', 'NODES').node_group = t.tree
             lod.tag(ob, 'Street', lv)

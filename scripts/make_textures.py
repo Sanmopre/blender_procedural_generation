@@ -355,9 +355,14 @@ def make_awnings(S=1024):
 if __name__ == '__main__':
     make_foliage()
     make_signs()
-    make_awnings()
+    if FORCE or not os.path.exists(os.path.join(ROOT, 'textures', 'awning2_red_nor.jpg')):
+        make_awnings()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import decor_textures, paving_textures
-    decor_textures.make_all(ROOT)
-    paving_textures.make_all(ROOT)
+    import world_textures
+    if FORCE or not os.path.exists(os.path.join(GEN, 'geranium.png')):
+        decor_textures.make_all(ROOT)
+    if FORCE or not os.path.exists(os.path.join(GEN, 'stain_2.png')):
+        paving_textures.make_all(ROOT)
+    world_textures.make_all(ROOT, twig_cluster, sprites, bleed, FORCE)
     make_low()

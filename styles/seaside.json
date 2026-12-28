@@ -1,0 +1,456 @@
+{
+ "name": "seaside",
+ "title": "Seaside promenade",
+ "seed": 81,
+ "about": "A hotel and white houses with blue and green woodwork on a palm-lined promenade; thatched parasols, a beach bar, a lifeguard tower and fishing boats on the sand.",
+ "buildings": {
+  "lang": "es",
+  "streets": ["PASEO MARÍTIMO", "C/ DEL MAR"]
+ },
+ "street": {
+  "life": ["shop_fronts", "ground"],
+  "skip": [0, 3, 5, 6, 7, 8, 9, 10, 11, 12]
+ },
+ "look": {"setts": "mosaic", "asphalt": "g_road"},
+ "layout": {
+  "size": [72, 72],
+  "ground": "concrete",
+  "relief": "beach",
+  "shore": -24.0,
+  "streets": {
+   "x": {
+    "w": 11,
+    "type": "pedestrian",
+    "name": "Paseo Marítimo",
+    "tags": {"width": 10.9}
+   },
+   "y": {
+    "w": 8,
+    "type": "pedestrian",
+    "name": "Calle del Mar",
+    "half": "n",
+    "tags": {"width": 14}
+   }
+  },
+  "corners": {
+   "ne": {
+    "buildings": [
+     {
+      "parts": [
+       [0, 1, 19, 14, 6],
+       [0, 14, 10, 19, 1]
+      ],
+      "family": "resort",
+      "wall_mat": 30,
+      "front": "x",
+      "accent": 2,
+      "number": 9
+     },
+     {
+      "parts": [
+       [19.02, 1, 30, 12, 3]
+      ],
+      "family": "medit",
+      "wall_mat": 34,
+      "accent": 0,
+      "number": 11,
+      "shops": 1,
+      "seed": 6
+     }
+    ],
+    "things": [
+     {
+      "kit": "pool",
+      "at": [19, 21.5],
+      "yaw": 0
+     },
+     {
+      "kit": "tree",
+      "at": [27.5, 26.4],
+      "yaw": 0,
+      "sp": "palm",
+      "v": 1
+     },
+     {
+      "kit": "tree",
+      "at": [12.5, 26.8],
+      "yaw": 0,
+      "sp": "palm",
+      "v": 0,
+      "s": 0.9
+     }
+    ],
+    "surfaces": [
+     {
+      "cls": "deck",
+      "box": [11, 15.4, 31, 24.6]
+     },
+     {
+      "cls": "lawn",
+      "box": [1, 24.8, 31, 30.4]
+     }
+    ]
+   },
+   "nw": {
+    "buildings": [
+     {
+      "parts": [
+       [0, 1, 11.5, 12, 3],
+       [0, 12, 8, 19, 2]
+      ],
+      "family": "medit",
+      "wall_mat": 30,
+      "accent": 2,
+      "number": 3,
+      "shops": 1,
+      "seed": 9
+     },
+     {
+      "parts": [
+       [11.52, 1, 21, 13, 4]
+      ],
+      "family": "medit",
+      "wall_mat": 33,
+      "accent": 1,
+      "number": 5,
+      "shops": 0,
+      "seed": 14
+     },
+     {
+      "parts": [
+       [21.02, 1, 31, 11, 2]
+      ],
+      "family": "medit",
+      "wall_mat": 35,
+      "accent": 3,
+      "number": 7,
+      "shops": 0,
+      "seed": 21
+     }
+    ],
+    "surfaces": [
+     {
+      "cls": "lawn",
+      "box": [10, 17, 31, 30]
+     }
+    ],
+    "trees": [
+     {
+      "box": [10, 17, 31, 30],
+      "species": ["palm", "olive", "olive"],
+      "step": 6.5,
+      "keep": 0.9,
+      "under": 2
+     }
+    ]
+   }
+  },
+  "surfaces": [
+   {
+    "cls": "sand",
+    "box": [-36, -21.6, 36, -5.3]
+   },
+   {
+    "cls": "wetsand",
+    "box": [-36, -36, 36, -21.6]
+   }
+  ],
+  "fences": [
+   {
+    "kit": "sea_wall",
+    "pts": [
+     [-36, -5.35],
+     [-2, -5.35]
+    ],
+    "L": 2.0
+   },
+   {
+    "kit": "sea_wall",
+    "pts": [
+     [2, -5.35],
+     [36, -5.35]
+    ],
+    "L": 2.0
+   }
+  ],
+  "things": [
+   {
+    "kit": "sea",
+    "at": [0, -29.6],
+    "yaw": 0,
+    "w": 72.0,
+    "d": 12.8,
+    "z": -1.72
+   },
+   {
+    "kit": "surf",
+    "at": [0, -23.6],
+    "yaw": 0,
+    "w": 72.0,
+    "z": -1.64
+   },
+   {
+    "kit": "surf",
+    "at": [0, -25.6],
+    "yaw": 0,
+    "w": 72.0,
+    "seed": 2,
+    "z": -1.62
+   },
+   {
+    "kit": "beach_steps",
+    "at": [0, -5.45],
+    "yaw": 180,
+    "w": 3.7
+   },
+   {
+    "kit": "tree",
+    "at": [-32, -3.2],
+    "yaw": 256,
+    "sp": "palm",
+    "v": 0,
+    "s": 1.0
+   },
+   {
+    "kit": "tree",
+    "at": [-24, -3.2],
+    "yaw": 192,
+    "sp": "palm",
+    "v": 1,
+    "s": 0.9
+   },
+   {
+    "kit": "tree",
+    "at": [-16, -3.2],
+    "yaw": 128,
+    "sp": "palm",
+    "v": 0,
+    "s": 1.1
+   },
+   {
+    "kit": "tree",
+    "at": [-8, -3.2],
+    "yaw": 64,
+    "sp": "palm",
+    "v": 1,
+    "s": 1.0
+   },
+   {
+    "kit": "tree",
+    "at": [8, -3.2],
+    "yaw": 296,
+    "sp": "palm",
+    "v": 1,
+    "s": 1.1
+   },
+   {
+    "kit": "tree",
+    "at": [16, -3.2],
+    "yaw": 232,
+    "sp": "palm",
+    "v": 0,
+    "s": 1.0
+   },
+   {
+    "kit": "tree",
+    "at": [24, -3.2],
+    "yaw": 168,
+    "sp": "palm",
+    "v": 1,
+    "s": 0.9
+   },
+   {
+    "kit": "tree",
+    "at": [32, -3.2],
+    "yaw": 104,
+    "sp": "palm",
+    "v": 0,
+    "s": 1.1
+   },
+   {
+    "kit": "promenade_lamp",
+    "at": [-28, -4.1],
+    "yaw": 0
+   },
+   {
+    "kit": "promenade_lamp",
+    "at": [-12, -4.1],
+    "yaw": 0
+   },
+   {
+    "kit": "promenade_lamp",
+    "at": [12, -4.1],
+    "yaw": 0
+   },
+   {
+    "kit": "promenade_lamp",
+    "at": [28, -4.1],
+    "yaw": 0
+   },
+   {
+    "kit": "park_bench",
+    "at": [-20, -4.0],
+    "yaw": 0
+   },
+   {
+    "kit": "park_bench",
+    "at": [-4.4, -4.0],
+    "yaw": 0
+   },
+   {
+    "kit": "park_bench",
+    "at": [4.4, -4.0],
+    "yaw": 0
+   },
+   {
+    "kit": "park_bench",
+    "at": [20, -4.0],
+    "yaw": 0
+   },
+   {
+    "kit": "beach_set",
+    "at": [-15, -10.4],
+    "yaw": 180,
+    "c": 0
+   },
+   {
+    "kit": "beach_set",
+    "at": [-9.4, -10.4],
+    "yaw": 180,
+    "c": 0
+   },
+   {
+    "kit": "beach_set",
+    "at": [-3.8, -10.4],
+    "yaw": 180,
+    "c": 0
+   },
+   {
+    "kit": "beach_set",
+    "at": [4.6, -10.4],
+    "yaw": 180,
+    "c": 0
+   },
+   {
+    "kit": "beach_set",
+    "at": [10.2, -10.4],
+    "yaw": 180,
+    "c": 0
+   },
+   {
+    "kit": "beach_set",
+    "at": [-15, -15.4],
+    "yaw": 180,
+    "c": 1
+   },
+   {
+    "kit": "beach_set",
+    "at": [-9.4, -15.4],
+    "yaw": 180,
+    "c": 1
+   },
+   {
+    "kit": "beach_set",
+    "at": [-3.8, -15.4],
+    "yaw": 180,
+    "c": 1
+   },
+   {
+    "kit": "beach_set",
+    "at": [4.6, -15.4],
+    "yaw": 180,
+    "c": 1
+   },
+   {
+    "kit": "beach_set",
+    "at": [10.2, -15.4],
+    "yaw": 180,
+    "c": 1
+   },
+   {
+    "kit": "beach_bar",
+    "at": [25, -11.5],
+    "yaw": 180,
+    "name": "LA OLA"
+   },
+   {
+    "kit": "lifeguard",
+    "at": [17.5, -18],
+    "yaw": 180
+   },
+   {
+    "kit": "boat",
+    "at": [-31, -13],
+    "yaw": 80,
+    "c": 0,
+    "sand": 1
+   },
+   {
+    "kit": "boat",
+    "at": [-27, -12.4],
+    "yaw": 96,
+    "c": 1,
+    "sand": 1
+   },
+   {
+    "kit": "boat",
+    "at": [-23, -13.2],
+    "yaw": 84,
+    "c": 3,
+    "sand": 1
+   },
+   {
+    "kit": "boat",
+    "at": [-14, -30],
+    "yaw": 70,
+    "c": 2,
+    "z": -1.62
+   },
+   {
+    "kit": "towel_spot",
+    "at": [-8, -19.6],
+    "yaw": 20,
+    "c": 1,
+    "seed": 0
+   },
+   {
+    "kit": "towel_spot",
+    "at": [-2, -20],
+    "yaw": 200,
+    "c": 3,
+    "seed": 1
+   },
+   {
+    "kit": "towel_spot",
+    "at": [6, -19.4],
+    "yaw": 160,
+    "c": 5,
+    "seed": 0
+   },
+   {
+    "kit": "towel_spot",
+    "at": [-19, -18.6],
+    "yaw": 190,
+    "c": 2,
+    "seed": 1
+   }
+  ]
+ },
+ "shots": {
+  "aerial": [
+   [46, -54, 36],
+   [0, -2, 2],
+   32
+  ],
+  "street": [
+   [-30, -2.0, 1.9],
+   [6, 1, 5],
+   21
+  ],
+  "corner": [
+   [-15, -21.5, 1.4],
+   [6, 4, 5],
+   22
+  ]
+ }
+}

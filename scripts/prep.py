@@ -5,6 +5,8 @@ Output JSON (local metric coords, origin = region center):
   segments: exposed facade runs (direction chosen so that the LEFT side is outward)
   buildings: per-building style parameters
 
+--style <name>: styles/<name>.json, for the architecture; a layout made by scripts/layout.py brings its own outline and roofs.
+
 Usage: python prep.py data/barajas_center.json <radius_m> data/input.json [offset_x offset_y] [--osm data/osm.json] [--ring 25]
   --osm: an exposed facade only counts as a street front (doors, shops...) if an OSM street / path is nearby;
          otherwise it faces a private yard (windows only).
@@ -23,6 +25,11 @@ if '--osm' in ARGS:
 RING = 25.0
 if '--ring' in ARGS:
     i = ARGS.index('--ring'); RING = float(ARGS[i + 1]); del ARGS[i:i + 2]
+PRESET = {}
+if '--style' in ARGS:
+    import layout
+    i = ARGS.index('--style'); PRESET = layout.load_style(ARGS[i + 1]); del ARGS[i:i + 2]
+LOOK = PRESET.get('buildings', {})
 SRC, RADIUS, OUT = ARGS[0], float(ARGS[1]), ARGS[2]
 OFFX, OFFY = (float(ARGS[3]), float(ARGS[4])) if len(ARGS) > 4 else (0.0, 0.0)
 d = json.load(open(SRC))
@@ -129,12 +136,13 @@ for bi, b in enumerate(d['buildings']):
     for p in b['parts']:
         for q in p['polys']:
             poly = [(x - CX, y - CY) for x, y in q['exterior']]
-            poly = clean(poly)
+            if not p.get('roof'):                                       # (the eaves of a given roof go by the number of the edge)
+                poly = clean(poly)
             if len(poly) < 3 or abs(area(poly)) < 1.0:
                 continue
             if area(poly) < 0:
                 poly = poly[::-1]
-            allparts.append({'b': bi, 'ref': b['ref'], 'floors': p['floors_above'], 'poly': poly,
+            allparts.append({'b': bi, 'ref': b['ref'], 'floors': p['floors_above'], 'poly': poly, 'rf': p.get('roof'), 'role': p.get('role', 'main'),
                              'bbox': (min(x for x, _ in poly), min(y for _, y in poly),
                                       max(x for x, _ in poly), max(y for _, y in poly))})
 
@@ -153,10 +161,10 @@ for bi, b in enumerate(d['buildings']):
     if not any(p['floors_above'] > 0 for p in b['parts']):
         continue
     sel[bi] = b
-_core = [p['bbox'] for p in allparts if p['b'] in sel and p['floors'] > 0]
-SITE_BOX = [math.floor(min(b[0] for b in _core) - RING), math.floor(min(b[1] for b in _core) - RING),
+_core = [] if 'site_box' in d else [p['bbox'] for p in allparts if p['b'] in sel and p['floors'] > 0]
+SITE_BOX = d['site_box'] if 'site_box' in d else [math.floor(min(b[0] for b in _core) - RING), math.floor(min(b[1] for b in _core) - RING),
             math.ceil(max(b[2] for b in _core) + RING), math.ceil(max(b[3] for b in _core) + RING)]
-if RING > 0:
+if RING > 0 and 'site_box' not in d:
     from shapely.geometry import Polygon, box
     _box = box(*SITE_BOX)
     for p in allparts:
@@ -170,8 +178,9 @@ for bi, b in sorted(sel.items(), key=lambda kv: kv[1]['ref']):
     near = {q['b'] for q in allparts if q['b'] in styles and
             any(q['bbox'][0] < x1 + 4 and q['bbox'][2] > x0 - 4 and q['bbox'][1] < y1 + 4 and q['bbox'][3] > y0 - 4 for x0, y0, x1, y1 in boxes)}
     year = int(b['year'] or 1970)
-    st = facade.choose_style(b['ref'], year, b['use'] or '', max([p['floors_above'] for p in b['parts']] + [1]), [styles[n] for n in near])
-    st.update(year=year, use=b['use'] or '', ref=b['ref'], ground_h=GROUND_H_SHOP if st['shops'] or st['family'] in ('eclectic', 'civic') else GROUND_H_RES)
+    st = facade.choose_style(b['ref'], year, b['use'] or '', max([p['floors_above'] for p in b['parts']] + [1]), [styles[n] for n in near], LOOK, b.get('style'))
+    st.update(year=year, use=b['use'] or '', ref=b['ref'])
+    st.setdefault('ground_h', GROUND_H_SHOP if st['shops'] or st['family'] in ('eclectic', 'civic') else GROUND_H_RES)
     styles[bi] = st
 
 
@@ -205,7 +214,7 @@ for idx, P in enumerate(allparts):
     H = part_height(P['floors'], st)
     poly = P['poly']
     n = len(poly)
-    eaves = []
+    eaves, bare = [], []
     for i in range(n):
         a = poly[i]; b = poly[(i + 1) % n]
         dx, dy = b[0] - a[0], b[1] - a[1]
@@ -257,12 +266,19 @@ for idx, P in enumerate(allparts):
                 'bid': bid_map[P['b']],
                 'part': len(parts_out), 'edge': i, 'part_i': idx,
             })
-        eaves.append(1 if exposed_len > 0.6 * L else 0)
-    roof = 0
-    if st['pitched'] and convex(poly) and n <= 8 and sum(eaves) >= 1 and abs(area(poly)) < 600:
+        eaves.append(1 if exposed_len > 0.6 * L else 0); bare.append(exposed_len / L)
+    roof, more = 0, {}
+    if P['rf']:                                                         # the layout decided the roof
+        rf = P['rf']
+        roof, eaves = 1, list(rf['eaves'])
+        more = {k: rf[k] for k in ('pitch', 'cap', 'over') if k in rf}
+        if 'poly' in rf:
+            more.update(roof_poly=[[x - CX, y - CY] for x, y in rf['poly']], roof_eave=rf['poly_eaves'])
+    elif st['pitched'] and convex(poly) and n <= 8 and sum(eaves) >= 1 and abs(area(poly)) < 600:
         roof = 1
     parts_out.append({'poly': poly, 'height': H, 'floors': P['floors'], 'eave': eaves,
-                      'roof': roof, 'bid': bid_map[P['b']]})
+                      'roof': roof, 'bid': bid_map[P['b']], 'role': P['role'], 'bare': bare,
+                      'pitch': st.get('pitch', 24), 'cap': st.get('cap', 2.6), 'over': st.get('over', .45), **more})
 
 
 
@@ -271,6 +287,8 @@ def street_name(s, e):
     m = ((s[0] + e[0]) / 2, (s[1] + e[1]) / 2)
     near = [(_pseg(m, a, b), n) for (a, b), n in zip(STREET_LINES, STREET_NAMES) if n]
     n = min(near)[1].upper() if near and min(near)[0] < 25 else ''
+    if LOOK.get('lang', 'es') != 'es':
+        return n[:24]
     for a, b in (('CALLE ', 'C/ '), ('PLAZA ', 'PL. '), ('AVENIDA ', 'AV. '), ('PASAJE ', 'PJE. ')):
         n = n.replace(a, b)
     return n if len(n) < 26 else n[:25].rsplit(' ', 1)[0]
@@ -310,17 +328,43 @@ def on_roof(g):
 # every window, door, moulding and ornament (scripts/facade.py)
 fac = facade.Facades()
 by_bid = {bid_map[bi]: st for bi, st in styles.items()}
+
+
+def facing(s, e, st):
+    """1 the run looks where the building looks (its street, by default), 0 a side, -1 the back"""
+    if st.get('front') is None:
+        return None
+    c = math.cos(math.atan2(e[0] - s[0], -(e[1] - s[1])) - st['front'])
+    return 1 if c > .7 else -1 if c < -.7 else 0
+
+
 for si, g in enumerate(segs_out):
     (ax, ay), (bx, by_) = g['start'], g['end']
     L = math.dist(g['start'], g['end'])
     pt = parts_out[g['part']]
     run = {'sx': ax, 'sy': ay, 'dx': (bx - ax) / L, 'dy': (by_ - ay) / L, 'yaw': math.atan2(by_ - ay, bx - ax), 'L': L, 'z0': g['z0'], 'z1': g['z1'],
            'floors': g['floors'], 'ff': g['first_floor'], 'win': g['windows'], 'street': g['street'], 'bid': g['bid'], 'roof': pt['roof'],
-           'eave': pt['eave'][g['edge']], 'seg': si, 'on_roof': on_roof(g),
+           'eave': pt['eave'][g['edge']], 'gable': 1 - pt['eave'][g['edge']] if pt['roof'] else 0, 'seg': si, 'on_roof': on_roof(g),
+           'pitch': pt['pitch'], 'cap': pt['cap'], 'over': pt['over'], 'part_role': pt['role'],
            'in_s': inner_corner(g, g['start']), 'in_e': inner_corner(g, g['end'])}
     st = by_bid[g['bid']]
+    f = facing(g['start'], g['end'], st)
+    run['front'] = run['street'] if f is None else f
+    t = (st['door'][0] - CX - ax) * run['dx'] + (st['door'][1] - CY - ay) * run['dy'] if 'door' in st else L / 2
+    run['door_u'] = t if .5 < t < L - .5 else None
+    if st['family'] in facade.families.RUN and (run['on_roof'] or run['z0'] > .1 and st['family'] in facade.families.GABLE):
+        run['win'] = 0                                                  # (behind the roof of a lower part)
     fac.run(run, st, street_name(g['start'], g['end']) or st['street'])
-for pt in parts_out:
+for i, pt in enumerate(parts_out):
+    st = by_bid[pt['bid']]
+    if pt['roof'] and st['family'] in facade.families.RUN:              # gables, whole edges
+        R, E = pt.get('roof_poly', pt['poly']), pt.get('roof_eave', pt['eave'])
+        for k, e in enumerate(E):
+            b, a = R[k], R[(k + 1) % len(R)]; L = math.dist(a, b)
+            m = ((a[0] + b[0]) / 2 - (b[1] - a[1]) / L * .3, (a[1] + b[1]) / 2 + (b[0] - a[0]) / L * .3)
+            if not e and not any(q['height'] > pt['height'] - .1 and inside(m, q['poly']) for q in parts_out):
+                fac.edge({'sx': a[0], 'sy': a[1], 'dx': (b[0] - a[0]) / L, 'dy': (b[1] - a[1]) / L, 'yaw': math.atan2(b[1] - a[1], b[0] - a[0]), 'L': L, 'z1': pt['height'],
+                          'pitch': pt['pitch'], 'over': pt['over'], 'bid': pt['bid'], 'seg': 1000 + i * 8 + k}, st)
     if not pt['roof']:
         fac.roof(pt['poly'], pt['height'], by_bid[pt['bid']], pt['bid'])
 print('facades:', len(fac.openings), 'openings', len(fac.trims), 'mouldings', len(fac.decor), 'pieces of', len({d['k'] for d in fac.decor}), 'kinds')
@@ -330,7 +374,7 @@ for bi in sorted(sel):
     st = dict(styles[bi]); st['bid'] = bid_map[bi]
     bl_out.append(st)
 
-json.dump({'center_utm': [CX, CY], 'site_box': SITE_BOX, 'crs': 'EPSG:25830', 'parts': parts_out, 'segments': segs_out,
+json.dump({'center_utm': [CX, CY], 'site_box': SITE_BOX, 'crs': d.get('crs', 'EPSG:25830'), 'style': PRESET, 'parts': parts_out, 'segments': segs_out,
            'buildings': bl_out, 'openings': fac.openings, 'trims': fac.trims, 'decor': fac.decor, 'shops': fac.shops}, open(OUT, 'w'), indent=1)
 print('buildings', len(bl_out), 'parts', len(parts_out), 'segments', len(segs_out),
       'pitched', sum(p['roof'] for p in parts_out),

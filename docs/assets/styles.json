@@ -1,0 +1,442 @@
+[
+ {
+  "facts": {
+   "buildings": 7,
+   "openings": 280,
+   "pieces": 1788,
+   "kinds": 294
+  },
+  "name": "andalusian",
+  "title": "Andalusian city centre",
+  "about": "Pedestrian streets with fan-laid setts, lime-washed and brick houses from 1900 to today, glazed bays, wrought iron, tiled dados, café terraces and shade sails.",
+  "shots": {
+   "aerial": [
+    [
+     44,
+     -46,
+     38
+    ],
+    [
+     0,
+     0,
+     4
+    ],
+    32
+   ],
+   "street": [
+    [
+     -24,
+     -0.6,
+     1.75
+    ],
+    [
+     2,
+     0.6,
+     3.4
+    ],
+    21
+   ],
+   "corner": [
+    [
+     -12.5,
+     -13.0,
+     1.8
+    ],
+    [
+     5,
+     5,
+     5.2
+    ],
+    19
+   ]
+  },
+  "sun": -86,
+  "bytes": 19972648,
+  "triangles": 1183757
+ },
+ {
+  "facts": {
+   "buildings": 4,
+   "openings": 415,
+   "pieces": 1905,
+   "kinds": 184
+  },
+  "name": "urban",
+  "title": "Urban area",
+  "about": "Dense city blocks: brick lofts with fire escapes and water towers next to recent flats with glass balconies, traffic lights, parked cars, a pocket park with a food truck.",
+  "shots": {
+   "aerial": [
+    [
+     58,
+     -58,
+     50
+    ],
+    [
+     0,
+     0,
+     6
+    ],
+    32
+   ],
+   "street": [
+    [
+     -33,
+     -3.2,
+     1.8
+    ],
+    [
+     2,
+     1.5,
+     6.5
+    ],
+    21
+   ],
+   "corner": [
+    [
+     -15,
+     -14,
+     2.0
+    ],
+    [
+     9,
+     10,
+     9
+    ],
+    18
+   ]
+  },
+  "sun": -85,
+  "bytes": 21198624,
+  "triangles": 1227246
+ },
+ {
+  "facts": {
+   "buildings": 4,
+   "openings": 0,
+   "pieces": 2451,
+   "kinds": 82
+  },
+  "name": "business",
+  "title": "Business district",
+  "about": "Office towers with four kinds of curtain wall over tall lobbies, a four-lane avenue, a paved plaza with a steel sculpture, granite seats and young trees.",
+  "shots": {
+   "aerial": [
+    [
+     122,
+     -136,
+     104
+    ],
+    [
+     0,
+     0,
+     27
+    ],
+    30
+   ],
+   "street": [
+    [
+     -46,
+     -2.2,
+     1.9
+    ],
+    [
+     4,
+     4,
+     17
+    ],
+    18
+   ],
+   "corner": [
+    [
+     -26,
+     -29,
+     2.0
+    ],
+    [
+     -8,
+     4,
+     14
+    ],
+    17
+   ]
+  },
+  "bytes": 10694212,
+  "triangles": 562358,
+  "sun": -77
+ },
+ {
+  "facts": {
+   "buildings": 4,
+   "openings": 74,
+   "pieces": 551,
+   "kinds": 74
+  },
+  "name": "suburb",
+  "title": "Suburban zone",
+  "about": "Detached family houses in timber siding and stone, with porches, garages and drives; gardens with pools, sheds, swings and barbecues behind board fences, hedges and picket fences.",
+  "shots": {
+   "aerial": [
+    [
+     46,
+     -50,
+     38
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    32
+   ],
+   "street": [
+    [
+     -25,
+     -2.6,
+     1.8
+    ],
+    [
+     8,
+     7,
+     3.2
+    ],
+    24
+   ],
+   "corner": [
+    [
+     1.5,
+     -2.6,
+     2.0
+    ],
+    [
+     13,
+     17,
+     3.6
+    ],
+    22
+   ]
+  },
+  "bytes": 11353936,
+  "triangles": 197892,
+  "sun": -75
+ },
+ {
+  "facts": {
+   "buildings": 6,
+   "openings": 78,
+   "pieces": 523,
+   "kinds": 126
+  },
+  "name": "village",
+  "title": "Village",
+  "about": "Stone cottages under slate and thatch, a church with its graveyard, a timber-framed inn, a barn, a green with a well and an oak, dry-stone walls, vegetable plots and sheep.",
+  "shots": {
+   "aerial": [
+    [
+     46,
+     -48,
+     36
+    ],
+    [
+     0,
+     0,
+     2
+    ],
+    32
+   ],
+   "street": [
+    [
+     -22,
+     -1.2,
+     2.6
+    ],
+    [
+     8,
+     2.5,
+     3.6
+    ],
+    23
+   ],
+   "corner": [
+    [
+     13,
+     -2.6,
+     2.8
+    ],
+    [
+     -12,
+     12,
+     6.4
+    ],
+    22
+   ]
+  },
+  "sun": -29,
+  "bytes": 14559816,
+  "triangles": 291657
+ },
+ {
+  "facts": {
+   "buildings": 10,
+   "openings": 244,
+   "pieces": 1968,
+   "kinds": 229
+  },
+  "name": "medieval",
+  "title": "Medieval old town",
+  "about": "Half-timbered gabled houses shoulder to shoulder around a market square with a fountain, cobbles, hanging signs, window boxes and lanterns.",
+  "shots": {
+   "aerial": [
+    [
+     40,
+     -44,
+     36
+    ],
+    [
+     0,
+     0,
+     4
+    ],
+    32
+   ],
+   "street": [
+    [
+     -24,
+     -2.4,
+     1.75
+    ],
+    [
+     5,
+     3.5,
+     6.0
+    ],
+    20
+   ],
+   "corner": [
+    [
+     -13.5,
+     -12.5,
+     1.9
+    ],
+    [
+     5,
+     8,
+     6.6
+    ],
+    18
+   ]
+  },
+  "sun": -82,
+  "bytes": 17399688,
+  "triangles": 888112
+ },
+ {
+  "facts": {
+   "buildings": 3,
+   "openings": 83,
+   "pieces": 535,
+   "kinds": 60
+  },
+  "name": "industrial",
+  "title": "Industrial estate",
+  "about": "A logistics shed with loading docks and lorries, a brick factory with a sawtooth roof and chimney, silos with a pipe rack, a container yard behind chain-link fences.",
+  "shots": {
+   "aerial": [
+    [
+     66,
+     -68,
+     50
+    ],
+    [
+     0,
+     0,
+     3
+    ],
+    32
+   ],
+   "street": [
+    [
+     -38,
+     -1.9,
+     2.0
+    ],
+    [
+     14,
+     9,
+     5
+    ],
+    24
+   ],
+   "corner": [
+    [
+     33,
+     3.0,
+     3.2
+    ],
+    [
+     18,
+     27,
+     5.0
+    ],
+    22
+   ]
+  },
+  "sun": -44,
+  "bytes": 9978376,
+  "triangles": 353890
+ },
+ {
+  "facts": {
+   "buildings": 5,
+   "openings": 164,
+   "pieces": 895,
+   "kinds": 155
+  },
+  "name": "seaside",
+  "title": "Seaside promenade",
+  "about": "A hotel and white houses with blue and green woodwork on a palm-lined promenade; thatched parasols, a beach bar, a lifeguard tower and fishing boats on the sand.",
+  "shots": {
+   "aerial": [
+    [
+     46,
+     -54,
+     36
+    ],
+    [
+     0,
+     -2,
+     2
+    ],
+    32
+   ],
+   "street": [
+    [
+     -30,
+     -2.0,
+     1.9
+    ],
+    [
+     6,
+     1,
+     5
+    ],
+    21
+   ],
+   "corner": [
+    [
+     -15,
+     -21.5,
+     1.4
+    ],
+    [
+     6,
+     4,
+     5
+    ],
+    22
+   ]
+  },
+  "sun": -83,
+  "bytes": 18390064,
+  "triangles": 802924
+ }
+]

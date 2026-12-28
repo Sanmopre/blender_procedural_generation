@@ -3,8 +3,12 @@ out/*.glb
 out/*.blend
 out/*.blend1
 # CC0 assets, re-downloaded by scripts/assets.py (assets/manifest.json); derived ones by scripts/make_textures.py
-textures/
-models/
+/textures/
+/models/
 __pycache__/
 *.pyc
 .venv/
+node_modules/
+site/
+out/*.png
+data/gen/

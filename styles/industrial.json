@@ -1,0 +1,605 @@
+{
+ "name": "industrial",
+ "title": "Industrial estate",
+ "seed": 71,
+ "about": "A logistics shed with loading docks and lorries, a brick factory with a sawtooth roof and chimney, silos with a pipe rack, a container yard behind chain-link fences.",
+ "buildings": {
+  "lang": "en",
+  "streets": ["FOUNDRY WAY", "DOCK ROAD"]
+ },
+ "street": {
+  "sidewalk": 2.2,
+  "cars": 0.01,
+  "life": ["ground"],
+  "skip": [0, 1, 3, 6, 7, 8, 10, 11, 12],
+  "car_kinds": ["van", "hatch", "van"]
+ },
+ "look": {"asphalt": "g_road", "gutter": "g_road", "sidewalk": "g_drive"},
+ "layout": {
+  "size": [98, 88],
+  "ground": "concrete",
+  "streets": {
+   "x": {
+    "w": 14,
+    "type": "tertiary",
+    "name": "Foundry Way",
+    "tags": {"lanes": 2, "width": "7.6"}
+   },
+   "y": {
+    "w": 13.6,
+    "type": "unclassified",
+    "name": "Dock Road",
+    "tags": {"lanes": 2, "width": "7.0"}
+   }
+  },
+  "crossings": [
+   [-11, 0]
+  ],
+  "corners": {
+   "ne": {
+    "buildings": [
+     {
+      "parts": [
+       [
+        4,
+        17,
+        21,
+        35,
+        2,
+        {"axis": "y", "pitch": 9, "cap": 4, "over": 0.15}
+       ],
+       [
+        21,
+        17,
+        38,
+        35,
+        2,
+        {"axis": "y", "pitch": 9, "cap": 4, "over": 0.15}
+       ],
+       [
+        4,
+        11.6,
+        13,
+        17,
+        2,
+        {"role": "office"}
+       ]
+      ],
+      "family": "shed",
+      "wall_mat": 23,
+      "roof_mat": 6,
+      "front": "x",
+      "sign": "KESTREL LOGISTICS",
+      "accent": 0,
+      "number": 2,
+      "seed": 5
+     }
+    ],
+    "things": [
+     {
+      "kit": "truck",
+      "at": [16.4, 10.4],
+      "yaw": 180,
+      "c": 0,
+      "L": 11.0
+     },
+     {
+      "kit": "truck",
+      "at": [33.4, 10.4],
+      "yaw": 180,
+      "c": 2,
+      "L": 11.0
+     },
+     {
+      "kit": "forklift",
+      "at": [24.5, 12.4],
+      "yaw": 160
+     },
+     {
+      "kit": "pallets",
+      "at": [28.4, 14.2],
+      "yaw": 0,
+      "seed": 0
+     },
+     {
+      "kit": "pallets",
+      "at": [28.4, 12.2],
+      "yaw": 8,
+      "seed": 1
+     },
+     {
+      "kit": "car",
+      "at": [5.6, 6.4],
+      "yaw": 90,
+      "st": "van",
+      "c": 0
+     },
+     {
+      "kit": "car",
+      "at": [5.6, 3.8],
+      "yaw": 90,
+      "st": "hatch",
+      "c": 4
+     },
+     {
+      "kit": "flood_mast",
+      "at": [21, 3],
+      "yaw": 0
+     }
+    ],
+    "fences": [
+     {
+      "kit": "chainlink",
+      "pts": [
+       [1, 1],
+       [10, 1]
+      ],
+      "L": 2.5
+     },
+     {
+      "kit": "chainlink",
+      "pts": [
+       [22, 1],
+       [40, 1],
+       [40, 35]
+      ],
+      "L": 2.5
+     },
+     {
+      "kit": "chainlink",
+      "pts": [
+       [1, 35],
+       [1, 1]
+      ],
+      "L": 2.5
+     }
+    ]
+   },
+   "nw": {
+    "buildings": [
+     {
+      "parts": [
+       [4, 7, 29, 23, 2],
+       [29, 7, 36, 17, 4]
+      ],
+      "family": "factory",
+      "wall_mat": 26,
+      "front": "x",
+      "sign": "MERIDIAN WORKS",
+      "number": 9
+     }
+    ],
+    "things": [
+     {
+      "kit": "chimney_stack",
+      "at": [34, 23],
+      "yaw": 0,
+      "h": 24.0
+     },
+     {
+      "kit": "drums",
+      "at": [24, 25],
+      "yaw": 0,
+      "seed": 0
+     },
+     {
+      "kit": "drums",
+      "at": [26, 25.4],
+      "yaw": 20,
+      "seed": 1
+     },
+     {
+      "kit": "ibc",
+      "at": [20, 25.2],
+      "yaw": 0
+     },
+     {
+      "kit": "pallets",
+      "at": [16, 25.4],
+      "yaw": 0,
+      "seed": 2
+     },
+     {
+      "kit": "car",
+      "at": [9, 29.5],
+      "yaw": 90,
+      "st": "sedan",
+      "c": 5
+     },
+     {
+      "kit": "car",
+      "at": [14.4, 29.5],
+      "yaw": 90,
+      "st": "estate",
+      "c": 1
+     }
+    ],
+    "surfaces": [
+     {
+      "cls": "lawn",
+      "box": [2, 0.6, 40, 4.6]
+     }
+    ],
+    "trees": [
+     {
+      "box": [2, 0.8, 40, 4.4],
+      "species": ["birch"],
+      "step": 6.4,
+      "keep": 1,
+      "s": [0.7, 0.85]
+     }
+    ]
+   },
+   "se": {
+    "buildings": [
+     {
+      "parts": [
+       [
+        20,
+        12,
+        38,
+        34,
+        2,
+        {"axis": "y", "pitch": 9, "cap": 4, "over": 0.15}
+       ]
+      ],
+      "family": "shed",
+      "wall_mat": 24,
+      "roof_mat": 6,
+      "front": "x",
+      "sign": "ATLAS COLD STORE",
+      "accent": 4,
+      "number": 4,
+      "seed": 13
+     }
+    ],
+    "things": [
+     {
+      "kit": "silo",
+      "at": [7, 25],
+      "yaw": 0,
+      "r": 2.6,
+      "h": 11.0,
+      "st": 0
+     },
+     {
+      "kit": "silo",
+      "at": [13.6, 25],
+      "yaw": 0,
+      "r": 2.6,
+      "h": 11.0,
+      "st": 0
+     },
+     {
+      "kit": "silo",
+      "at": [7, 31.8],
+      "yaw": 0,
+      "r": 2.6,
+      "h": 8.0,
+      "st": 1
+     },
+     {
+      "kit": "silo",
+      "at": [13.6, 31.8],
+      "yaw": 0,
+      "r": 2.6,
+      "h": 8.0,
+      "st": 1
+     },
+     {
+      "kit": "pipe_rack",
+      "at": [10.3, 18.2],
+      "yaw": 0,
+      "L": 12.0
+     },
+     {
+      "kit": "car",
+      "at": [29, 6.4],
+      "yaw": 90,
+      "st": "van",
+      "c": 2
+     },
+     {
+      "kit": "ibc",
+      "at": [5, 12.6],
+      "yaw": 0
+     },
+     {
+      "kit": "ibc",
+      "at": [6.6, 12.6],
+      "yaw": 0
+     },
+     {
+      "kit": "drums",
+      "at": [9, 12.4],
+      "yaw": 0,
+      "seed": 2
+     },
+     {
+      "kit": "road_barrier",
+      "at": [6, 6],
+      "yaw": 0
+     },
+     {
+      "kit": "road_barrier",
+      "at": [8.4, 6],
+      "yaw": 0
+     },
+     {
+      "kit": "flood_mast",
+      "at": [16.6, 9],
+      "yaw": 0
+     }
+    ],
+    "fences": [
+     {
+      "kit": "chainlink",
+      "pts": [
+       [14, 1],
+       [1, 1],
+       [1, 36]
+      ],
+      "L": 2.5
+     },
+     {
+      "kit": "chainlink",
+      "pts": [
+       [40, 36],
+       [40, 1],
+       [34, 1]
+      ],
+      "L": 2.5
+     }
+    ]
+   },
+   "sw": {
+    "things": [
+     {
+      "kit": "container",
+      "at": [8, 12.0],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 0
+     },
+     {
+      "kit": "container",
+      "at": [8, 12.0],
+      "yaw": 0,
+      "up": 2.6,
+      "c": 2
+     },
+     {
+      "kit": "container",
+      "at": [8, 15.2],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 5
+     },
+     {
+      "kit": "container",
+      "at": [8, 15.2],
+      "yaw": 0,
+      "up": 2.6,
+      "c": 0
+     },
+     {
+      "kit": "container",
+      "at": [8, 15.2],
+      "yaw": 0,
+      "up": 5.2,
+      "c": 2
+     },
+     {
+      "kit": "container",
+      "at": [8, 18.4],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 3
+     },
+     {
+      "kit": "container",
+      "at": [15, 12.0],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 3
+     },
+     {
+      "kit": "container",
+      "at": [15, 12.0],
+      "yaw": 0,
+      "up": 2.6,
+      "c": 5
+     },
+     {
+      "kit": "container",
+      "at": [15, 15.2],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 1
+     },
+     {
+      "kit": "container",
+      "at": [15, 18.4],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 6
+     },
+     {
+      "kit": "container",
+      "at": [15, 18.4],
+      "yaw": 0,
+      "up": 2.6,
+      "c": 1
+     },
+     {
+      "kit": "container",
+      "at": [15, 18.4],
+      "yaw": 0,
+      "up": 5.2,
+      "c": 3
+     },
+     {
+      "kit": "container",
+      "at": [22, 12.0],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 6
+     },
+     {
+      "kit": "container",
+      "at": [22, 12.0],
+      "yaw": 0,
+      "up": 2.6,
+      "c": 1
+     },
+     {
+      "kit": "container",
+      "at": [22, 15.2],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 4
+     },
+     {
+      "kit": "container",
+      "at": [22, 15.2],
+      "yaw": 0,
+      "up": 2.6,
+      "c": 6
+     },
+     {
+      "kit": "container",
+      "at": [22, 18.4],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 2
+     },
+     {
+      "kit": "container",
+      "at": [22, 18.4],
+      "yaw": 0,
+      "up": 2.6,
+      "c": 4
+     },
+     {
+      "kit": "container",
+      "at": [22, 18.4],
+      "yaw": 0,
+      "up": 5.2,
+      "c": 6
+     },
+     {
+      "kit": "container",
+      "at": [29, 12.0],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 2
+     },
+     {
+      "kit": "container",
+      "at": [29, 15.2],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 0
+     },
+     {
+      "kit": "container",
+      "at": [29, 15.2],
+      "yaw": 0,
+      "up": 2.6,
+      "c": 2
+     },
+     {
+      "kit": "container",
+      "at": [29, 18.4],
+      "yaw": 0,
+      "up": 0.0,
+      "c": 5
+     },
+     {
+      "kit": "container",
+      "at": [8, 29],
+      "yaw": 0,
+      "c": 1
+     },
+     {
+      "kit": "container",
+      "at": [15, 29],
+      "yaw": 0,
+      "c": 3
+     },
+     {
+      "kit": "container",
+      "at": [29, 29],
+      "yaw": 0,
+      "c": 0
+     },
+     {
+      "kit": "truck",
+      "at": [24, 6.6],
+      "yaw": 90,
+      "c": 1,
+      "L": 11.0
+     },
+     {
+      "kit": "forklift",
+      "at": [10, 6.6],
+      "yaw": 200
+     },
+     {
+      "kit": "flood_mast",
+      "at": [36.5, 22],
+      "yaw": 0
+     },
+     {
+      "kit": "pallets",
+      "at": [36, 13],
+      "yaw": 0
+     },
+     {
+      "kit": "drums",
+      "at": [36, 15.6],
+      "yaw": 0,
+      "seed": 3
+     }
+    ],
+    "fences": [
+     {
+      "kit": "chainlink",
+      "pts": [
+       [16, 1],
+       [1, 1],
+       [1, 36]
+      ],
+      "L": 2.5
+     },
+     {
+      "kit": "chainlink",
+      "pts": [
+       [40, 36],
+       [40, 1],
+       [27, 1]
+      ],
+      "L": 2.5
+     }
+    ]
+   }
+  }
+ },
+ "shots": {
+  "aerial": [
+   [66, -68, 50],
+   [0, 0, 3],
+   32
+  ],
+  "street": [
+   [-38, -1.9, 2.0],
+   [14, 9, 5],
+   24
+  ],
+  "corner": [
+   [33, 3.0, 3.2],
+   [18, 27, 5.0],
+   22
+  ]
+ }
+}

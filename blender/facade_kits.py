@@ -10,6 +10,11 @@ R = 0.20          # window reveal
 SQ = lambda r: [(-r, -r), (r, -r), (r, r), (-r, r)]
 
 
+# small print on the pieces, in the language of the style (build.py)
+WORDS = {'garage': 'VADO', 'garage2': 'PERMANENTE', 'open': 'ABIERTO'}
+LANGUAGES = {'en': {'garage': 'GARAGE', 'garage2': 'NO PARKING', 'open': 'OPEN'}, 'de': {'garage': 'AUSFAHRT', 'garage2': 'FREIHALTEN', 'open': 'OFFEN'}}
+
+
 def outline(w, h, z=0.0, arch='flat', grow=0.0, seg=14):
     """opening outline, bottom right -> up -> over -> bottom left (open at the bottom)"""
     a, t = w / 2 + grow, z + h
@@ -544,11 +549,11 @@ def door(mk, M, w, h, st='panel', arch='flat', num=1, rec=.28, wood='wood_door')
         mk.text(str(num), .14, M['sign'][2], x, .016, 2.12, .004)
 
 
-def garage(mk, M, w, h, st=0):
+def garage(mk, M, w, h, st=0, sign=1):
     if mk.lod == 2:
         mk.box(-w / 2, w / 2, 0, .015, 0, h, M['garage'])
         return
-    y = -.18; m = M['garage'] if st == 0 else M['frame'][3 if st == 1 else 2]
+    y = -.18; m = M['garage'] if st == 0 else M['frame'][{1: 3, 2: 2, 3: 0}[st]]
     mk.sweep(P3(outline(w, h), y), [(0, 0), (-.08, 0), (-.08, .10), (0, .10)], M['alu_dark'])
     if st == 0:
         n = round(h / .10)
@@ -561,19 +566,19 @@ def garage(mk, M, w, h, st=0):
             mk.box(-w / 2 + .07, w / 2 - .07, y, y + .03, z0 + .006, z1 - .006, m, .004)
             for j in range(4):
                 x0 = -w / 2 + .1 + (w - .2) * j / 4
-                if i == 3 and st == 1:
+                if i == 3 and st in (1, 3):
                     mk.box(x0 + .06, x0 + (w - .2) / 4 - .06, y + .03, y + .035, z0 + .15, z1 - .15, M['shop_glass'])
                 else:
                     mk.box(x0 + .06, x0 + (w - .2) / 4 - .06, y + .03, y + .045, z0 + .09, z1 - .09, m, .014)
     mk.box(-w / 2 - .06, w / 2 + .06, -.02, .05, h, h + .13, M['stone'], .012)
-    if mk.lod == 0:
+    if mk.lod == 0 and sign:
         x = -w / 2 - .40
         mk.box(x - .20, x + .20, 0, .012, 1.55, 2.10, M['letters'], .003)
         mk.box(x - .20, x + .20, .012, .015, 1.99, 2.10, M['sign'][2])
-        mk.text('VADO', .07, M['letters'], x, .015, 2.045, .002)
+        mk.text(WORDS['garage'], .07, M['letters'], x, .015, 2.045, .002)
         mk.lathe([(.13, 0), (.13, .004)], x, .012, M['sign'][0], 24, z=1.83, axis='y', smooth=False)
         mk.lathe([(.10, .004), (.10, .007)], x, .012, M['sign'][2], 24, z=1.83, axis='y', smooth=False)
-        mk.text('PERMANENTE', .045, M['sign'][0], x, .012, 1.62, .002)
+        mk.text(WORDS['garage2'], .045, M['sign'][0], x, .012, 1.62, .002)
 
 
 # ======================================================================== shops
@@ -611,7 +616,7 @@ def shop(mk, M, w, h, st='alu', name='BAR', c=0, disp=0, closed=0.0, rec=.22, si
     mk.tube([(hx, y + .07, .85), (hx, y + .13, .85), (hx, y + .13, 1.45), (hx, y + .07, 1.45)], .014, M['steel'] if not wood else M['brass'], 8)
     if mk.lod == 0:
         q = door_x
-        mk.box(q - .13, q + .13, y + .045, y + .05, 1.42, 1.58, M['letters']); mk.text('ABIERTO', .055, M['sign'][1], q, y + .05, 1.5, .003, .22)
+        mk.box(q - .13, q + .13, y + .045, y + .05, 1.42, 1.58, M['letters']); mk.text(WORDS['open'], .055, M['sign'][1], q, y + .05, 1.5, .003, .22)
     # roller shutter, partly or fully down
     m = M['shutter']
     if not wood:
@@ -841,10 +846,10 @@ def dentils(mk, M, L, n=5):
         mk.box(x - .05, x + .05, 0, .10, -.12, 0, M['cornice'], .008)
 
 
-def modillion(mk, M):
+def modillion(mk, M, m='cornice'):
     """bracket under a cornice, z 0 = underside"""
     if mk.lod < 2:
-        mk.prism([(-.02, -.34), (.04, -.33), (.06, -.22), (.12, -.14), (.21, -.09), (.22, 0), (-.02, 0)], -.06, .06, M['cornice'], 'yz')
+        mk.prism([(-.02, -.34), (.04, -.33), (.06, -.22), (.12, -.14), (.21, -.09), (.22, 0), (-.02, 0)], -.06, .06, M[m], 'yz')
 
 
 def pilaster(mk, M, h, w=.42, mat='cornice'):

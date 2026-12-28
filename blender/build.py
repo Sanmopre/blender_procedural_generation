@@ -11,9 +11,9 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util'):
     sys.modules.pop(m, None)
-import materials, kits, main_tree, site_build, lod, kit_library, collisions
+import materials, kits, main_tree, site_build, lod, kit_library, collisions, facade_kits
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 INPUT = os.path.join(ROOT, argv[0] if argv else 'data/input.json')
@@ -60,14 +60,26 @@ def add_attr(me, name, domain, values, typ='FLOAT'):
     a.data.foreach_set('value', values)
 
 
-verts, faces, f_attr, c_eave = [], [], {k: [] for k in ('height', 'roof', 'bid', 'wallmat')}, []
-for p in (p for p in data['parts'] if p['bid'] in B):
-    base = len(verts)
-    verts += [(x, y, 0.0) for x, y in p['poly']]
-    faces.append(tuple(range(base, base + len(p['poly']))))
-    f_attr['height'].append(p['height']); f_attr['roof'].append(p['roof'])
-    f_attr['bid'].append(p['bid']); f_attr['wallmat'].append(B[p['bid']]['wall_mat'])
-    c_eave += [float(e) for e in p['eave']]
+verts, faces, f_attr, c_eave = [], [], {k: [] for k in ('height', 'roof', 'bid', 'wallmat', 'roofmat', 'top', 'chimney', 'pitch', 'cap', 'over')}, []
+
+def footprint(p, poly, eave, roof):
+    """roof: 0 flat, 1 pitched, 2 only a roof (its outline differs from the one of the walls)"""
+    st = B[p['bid']]; base = len(verts); old = 'roof_mat' not in st
+    verts.extend((x, y, 0.0) for x, y in poly)
+    faces.append(tuple(range(base, base + len(poly))))
+    for k, v in (('height', p['height']), ('roof', roof), ('bid', p['bid']), ('wallmat', st['wall_mat']), ('roofmat', -1 if old else st['roof_mat']), ('top', st.get('top', -1)),
+                 ('chimney', 1 if old or st['family'] in ('house', 'cottage', 'timber') and p.get('role', 'main') == 'main' else 0),
+                 ('pitch', math.radians(p.get('pitch', 24))), ('cap', p.get('cap', 2.6)), ('over', p.get('over', .45))):
+        f_attr[k].append(v)
+    c_eave.extend(float(e) for e in eave)
+
+
+mine = [p for p in data['parts'] if p['bid'] in B]
+for p in mine:
+    footprint(p, p['poly'], p['eave'], 0 if 'roof_poly' in p else p['roof'])
+for p in mine:                                                          # (after all the walls: the parts keep their numbers)
+    if 'roof_poly' in p:
+        footprint(p, p['roof_poly'], p['roof_eave'], 2)
 me = bpy.data.meshes.new('SB_Footprints')
 me.from_pydata(verts, [], faces)
 for k, v in f_attr.items():
@@ -101,15 +113,20 @@ log('inputs', len(data['parts']), 'parts', len(data['segments']), 'segments')
 
 # ------------------------------------------------------------------ materials, kits, trees
 M = materials.build()
+facade_kits.WORDS.update(facade_kits.LANGUAGES.get(data.get('style', {}).get('buildings', {}).get('lang'), {}))
 MATS = {}
 for k, v in M.items():
+    if isinstance(v, dict):
+        v = list(v.values())
     if isinstance(v, list):
         for m in v:
             MATS[m.name] = m
     else:
         MATS[v.name] = v
 UVS = {name: materials.UV_SCALE.get(name, 1.0) for name in MATS}
-uv_tree = main_tree.uv_group(MATS, UVS)
+# (the kits bring their UVs along; the trees below make these surfaces)
+surfaces = {m.name for k in ('wall', 'tile', 'top', 'dado', 'frame', 'sign', 'cont_lid') for m in M[k]} | {v.name for k, v in M.items() if not isinstance(v, (list, dict))}
+uv_tree = main_tree.uv_group(MATS, {k: v for k, v in UVS.items() if k in surfaces or k in materials.CLASSIC})
 K = kits.build_all(M)
 log('kits built', len([g for g in bpy.data.node_groups]))
 
@@ -173,7 +190,7 @@ ci, ti, ki = rank(cut_specs), rank(trim_keys), rank(kit_specs)
 op_ob = point_object('SB_Openings', data['openings'], lambda r: ci[r['c']])
 tr_ob = point_object('SB_Trims', data['trims'], lambda r: ti[r['m']])
 de_ob = point_object('SB_Decor', data['decor'], lambda r: ki[r['k']])
-tree = main_tree.build(M, K, uv_tree, list(MATS.values()), [key_mat(k) for k in trim_keys])
+tree = main_tree.build(M, K, uv_tree, list(MATS.values()), [key_mat(k) for k in trim_keys], party=data['crs'] != 'local' or data['style']['name'] == 'andalusian')
 log('main tree nodes', len(tree.nodes))
 for ng in bpy.data.node_groups:
     for l in ng.links:
@@ -233,7 +250,7 @@ def missing_wall(bvh, bid):
         for i in range(1, int(L) + 1):
             for k in range(int(max(0, sg['z1'] - sg['z0'] - .9)) + 1):
                 p = Vector((*sg['start'], sg['z0'] + .6 + k)) + u * min(L - .15, i - .4)
-                n += bvh.ray_cast(p + out * .12, -out, .6)[0] is None
+                n += bvh.ray_cast(p + out * .12, -out, .8)[0] is None          # (belfry openings and church doors are half a metre deep)
     return n
 
 
@@ -306,9 +323,10 @@ kit_library.finish()
 for ob in objs:
     ob.modifiers[0].show_viewport = True
 
-scene['catastro_center_utm'] = data['center_utm']
+if data['crs'] != 'local':
+    scene['catastro_center_utm'] = data['center_utm']
 scene['crs'] = data['crs']
-CREDIT = ('Textures and models: Poly Haven (polyhaven.com), CC0 1.0. Buildings: Direccion General del Catastro. '
+CREDIT = 'Textures and models: Poly Haven (polyhaven.com), CC0 1.0. Invented layout. See CREDITS.md' if data['crs'] == 'local' else ('Textures and models: Poly Haven (polyhaven.com), CC0 1.0. Buildings: Direccion General del Catastro. '
           'Streets: (c) OpenStreetMap contributors, ODbL. Terrain: MDT05 (c) IGN/CNIG, CC BY 4.0. See CREDITS.md')
 scene['credits'] = CREDIT
 try:
@@ -394,6 +412,21 @@ if EXPORT:
         for m in o.modifiers:
             m.show_viewport = True
     bpy.context.view_layer.update()
+
+if '--shots' in argv:                    # the photos listed in the style file
+    import render
+    for ob in objs + site_objs:
+        ob.hide_render = ob.get('lod', 0) > 0
+    draft = '--draft' in argv
+    shots = data['style']['shots']
+    if '--shot' in argv:
+        shots = {k: shots[k] for k in argv[argv.index('--shot') + 1].split(',')}
+    render.table(scene, M['cornice'])
+    # the sun stands behind the photographer's shoulder, so that the fronts in the pictures are lit
+    away = [Vector((c[0] - t[0], c[1] - t[1])).normalized() for c, t, *_ in data['style']['shots'].values()]
+    sun = math.degrees(math.atan2(sum(v.y for v in away), sum(v.x for v in away))) + 38
+    render.preview(scene, objs + site_objs, OUT, views={k: tuple(v) for k, v in shots.items()}, sun_energy=5.0, sky_power=.22, sun_from=data['style'].get('sun', sun), samples=10 if draft else 20, res=(1000, 625) if draft else (1440, 900))
+    log('photos')
 
 if RENDER:
     import render

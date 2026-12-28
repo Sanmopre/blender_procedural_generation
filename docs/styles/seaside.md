@@ -1,0 +1,41 @@
+---
+title: Seaside promenade
+hide: [toc]
+---
+
+# Seaside promenade
+
+A hotel and white houses with blue and green woodwork on a palm-lined promenade; thatched parasols, a beach bar, a lifeguard tower and fishing boats on the sand.
+
+<div class="viewer" data-styles="../assets/styles.json" data-style="seaside"></div>
+
+<div class="photos" markdown>
+
+![Seaside promenade: from above](../photos/seaside_aerial.jpg){ loading=lazy }
+![Seaside promenade: down the street](../photos/seaside_street.jpg){ loading=lazy }
+![Seaside promenade: at the corner](../photos/seaside_corner.jpg){ loading=lazy }
+
+</div>
+
+
+## What is in this model
+
+| | |
+|---|---:|
+| Buildings | 5 |
+| Windows, doors and shopfronts cut into the walls | 164 |
+| Pieces on the façades and roofs | 895 |
+| Different kinds of piece | 155 |
+| Triangles in the web model | 802,924 |
+| Download size of the web model | 18.4 MB |
+
+## Build it
+
+```bash
+python scripts/generate.py seaside            # the same model as above
+python scripts/generate.py seaside --seed 7   # another one of the same kind
+```
+
+Everything that makes this style is in [`styles/seaside.json`](https://github.com/Sanmopre/blender_procedural_generation/blob/main/styles/seaside.json);
+[Make your own style](../make-a-style.md) explains the file. For Godot, use `out/seaside.glb`: it has three levels of detail and
+full-size textures. The model on this page is a light copy with the closest level only.

@@ -8,7 +8,7 @@ def _look(cam, target):
     cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 
 
-def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_energy=3.8):
+def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_energy=3.8, sky_power=.55, sun_from=35):
     sc = scene
     sc.render.engine = 'CYCLES'
     prefs = bpy.context.preferences.addons['cycles'].preferences
@@ -34,25 +34,26 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
     bg = nt.nodes['Background']
     sky = nt.nodes.new('ShaderNodeTexSky')
     try:
-        sky.sky_type = 'NISHITA'
+        sky.sky_type = 'MULTIPLE_SCATTERING'                            # (the Nishita sky, since Blender 5)
     except Exception:
         pass
     try:
         sky.sun_elevation = math.radians(38)
-        sky.sun_rotation = math.radians(215)
+        sky.sun_rotation = math.radians(90 - sun_from)
         sky.sun_disc = False          # the sun lamp provides the direct light (avoid double sun)
     except Exception:
         pass
     nt.links.new(sky.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = 0.55
+    bg.inputs[1].default_value = sky_power
     sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
     sun.data.energy = sun_energy
     sun.data.angle = math.radians(1.5)
-    sun.rotation_euler = (math.radians(52), 0, math.radians(215 - 180 + 90))
+    sun.rotation_euler = (math.radians(52), 0, math.radians(sun_from + 90))
     sc.collection.objects.link(sun)
 
     cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam'))
     sc.collection.objects.link(cam)
+    cam.data.clip_end = 20000
     sc.camera = cam
     if views is None:
         views = {
@@ -65,6 +66,12 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
         _look(cam, tgt)
         sc.render.filepath = f'{out}_{name}.png'
         bpy.ops.render.render(write_still=True)
+
+
+def table(scene, mat):
+    """plain surface under a sample of a style, so that it does not float in the sky"""
+    me = bpy.data.meshes.new('Table'); me.from_pydata([(x * 9000, y * 9000, -4.6) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
+    me.materials.append(mat); scene.collection.objects.link(bpy.data.objects.new('Table', me))
 
 
 def make_validator(scene, data):
