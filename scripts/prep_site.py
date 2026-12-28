@@ -88,6 +88,22 @@ else:
              win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
         return float(v)
 
+if osm.get('blend_border') and not RELIEF:      # the smooth ground meets the measured one around the site (scripts/district.py)
+    smooth_at, smooth, rough = dem_at, win, dem[r0:r1, c0:c1].copy()
+    rough[rough <= nodata + 1] = np.nan
+    rough = np.where(np.isnan(rough), smooth, rough)
+
+    def dem_at(lx, ly):
+        global win
+        k = min(lx - X0, X1 - lx, ly - Y0, Y1 - ly) / osm['blend_border']
+        k = min(max(k, 0.0), 1.0); k = k * k * (3 - 2 * k)
+        z = smooth_at(lx, ly) if k > 0 else 0.0
+        if k < 1:
+            win = rough
+            z = z * k + smooth_at(lx, ly) * (1 - k)
+            win = smooth
+        return z
+
 Z0 = round(dem_at(0.0, 0.0), 2)
 STEP = 1.0
 nx, ny = int((X1 - X0) / STEP) + 1, int((Y1 - Y0) / STEP) + 1
@@ -553,7 +569,7 @@ plan = {'side': side, 'curb': curb, 'ped': ped, 'green': green, 'tree_plazas': t
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
                  'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
-                 'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else int(abs(CX * 7 + CY * 3)) % 100000}
+                 'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else osm.get('street_seed', int(abs(CX * 7 + CY * 3)) % 100000)}
 if ZN:
     plan['street_at'], plan['styles_here'] = ZN.street, [ZN.style(n).get('street', {}) for n in ZN.area]
 given = []                                  # what the layout placed itself

@@ -1,8 +1,10 @@
 """Run inside Blender 5.3:
-  blender -b --factory-startup --python blender/build.py -- data/input.json out/barajas_buildings [--render] [--no-export] [--no-webp]
+  blender -b --factory-startup --python blender/build.py -- data/input.json out/barajas_buildings [--render] [--no-export] [--no-webp] [--one-file]
 
 Every building is an empty B_<ref> (catastro extras) with three meshes B_<ref>_LOD0/1/2; street props are
 Props_<Category>_LOD<n> objects whose GN output stays instanced (one glTF mesh per kit). LOD distances: lod.py.
+The pictures go to textures/ next to the GLB, shared by every model built into the same folder (scripts/share_textures.py);
+--one-file keeps them inside.
 """
 import bpy, sys, os, json, math, time
 from mathutils import Vector
@@ -11,7 +13,8 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util'):
+sys.path.append(os.path.join(ROOT, 'scripts'))
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util', 'surfaces'):
     sys.modules.pop(m, None)
 import materials, kits, main_tree, site_build, lod, kit_library, collisions, facade_kits
 
@@ -399,13 +402,23 @@ if EXPORT:
     bpy.ops.object.select_all(action='DESELECT')
     for ob in list(parents.values()) + list(holders.values()) + kit_copies:
         ob.select_set(True)
+    import surfaces
+    for m in bpy.data.materials:
+        m['surface_material'] = surfaces.of(m.name)
     # export_gn_mesh stays off: with it the exporter walks through all instances once per object (hours for a city)
     kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=False, export_extras=True,
               export_yup=True, export_gn_mesh=False, export_copyright=CREDIT)
     if WEBP:     # EXT_texture_webp (supported by Godot 4); ~5x smaller than JPEG/PNG in the GLB
         kw.update(export_image_format='WEBP', export_image_quality=88)
     bpy.ops.export_scene.gltf(**kw)
+    if '--one-file' not in argv:
+        import share_textures
+        n, size, known = share_textures.share(OUT + '.glb')
+        log(f'textures/: {n} pictures, {size // 1024} KB, {known} of them shared with models built before')
     log('exported', OUT + '.glb', os.path.getsize(OUT + '.glb') // 1024, 'KB')
+    if not RENDER and '--shots' not in argv:
+        sys.stdout.flush()
+        os._exit(0)                      # nothing left to do: taking 50,000 objects apart again takes longer than the build
     bpy.data.batch_remove(kit_copies + list(holders.values()))       # back to the GN objects for the previews
     for o in kit_objs:
         o.name = o.name[:-3] if o.name.endswith('_gn') else o.name

@@ -8,6 +8,7 @@ styles/<name>.json
    ▼
 blender/build.py             Geometry Nodes, collision check, three levels of detail
    ├─ out/<name>.blend, out/<name>.glb     for Blender and Godot
+   ├─ out/textures/                        the pictures, one copy for all the models
    ├─ out/<name>_*.png                     photos
    └─ web/optimize.mjs → docs/models/<name>.glb     the light copy on these pages
 ```
@@ -17,6 +18,12 @@ blender/build.py             Geometry Nodes, collision check, three levels of de
 Before anything is placed, `blender/collisions.py` compares the real shapes of all pieces: balconies, shutters, lamps, plants,
 signs, tables, cars, trees. A piece that touches another one is moved a little, and left out if there is no free spot. The build
 then checks the result again and names whatever still overlaps.
+
+## One copy of every texture
+
+The styles use many of the same materials. `scripts/share_textures.py` takes the pictures out of the models and names each one by
+its content, so models that use the same picture point to the same file. The engine then loads it once, however many models are on
+screen. `blender/build.py` does it by default (`--one-file` keeps a model in a single file).
 
 ## Real places
 

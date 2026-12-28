@@ -1,5 +1,6 @@
 # generated outputs (rebuild with run.ps1)
 out/*.glb
+out/textures/
 out/*.blend
 out/*.blend1
 # CC0 assets, re-downloaded by scripts/assets.py (assets/manifest.json); derived ones by scripts/make_textures.py
@@ -11,4 +12,5 @@ __pycache__/
 node_modules/
 site/
 out/*.png
+godot/huelva_demo/city/textures/
 data/gen/
