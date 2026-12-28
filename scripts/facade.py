@@ -492,13 +492,14 @@ class Facades:
             S(m, -.05, L + .05, -.12, .05, -1.2, top)
             if fam in ('andaluz', 'regional'):
                 S('dado:1', -.06, L + .06, -.1, .062, top, top + .06)
-            elif fam != 'modern':
+            elif fam != 'modern' and not (st['rustic'] and self.sloped()):
                 S('stone', -.07, L + .07, -.1, .075, top, top + .07)
             if st['rustic']:                                            # horizontal channelled courses
                 z, q = top + .07, .40
                 n = max(1, round((gh - .24 - z) / q)); q = (gh - .24 - z) / n
                 for i in range(-math.ceil(max(0, -min(g.get('gz') or [0])) / q), n):
-                    S('stone', -.055, L + .055, -.1, .055, z + i * q + .025, z + (i + 1) * q)
+                    # level all along, as they are built: a sloping street cuts them off, they do not follow it
+                    self._strip('stone', -.055, L + .055, -.1, .055, z + i * q + .025, z + (i + 1) * q)
             if g['floors'] > 1:
                 S('stone' if fam != 'modern' else 'cornice', -.07, L + .07, -.1, .07, gh - .20, gh - .07)
                 S('stone' if fam != 'modern' else 'cornice', -.11, L + .11, -.1, .11, gh - .07, gh + .0)
