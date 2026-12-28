@@ -57,3 +57,16 @@ def test_split_gives_every_thing_to_one_block():
         assert all(p['parts'][g['part']]['bid'] == g['bid'] for g in p['segments'])
         assert Polygon(s['areas']['asphalt']['polys'][0][0]).equals(box(*c['box']))
     assert sum(len(s['lines']) for _, _, s in out) * 5 >= x1 - x0
+
+
+def test_pictures_without_a_block_go_and_the_folders_of_others_stay(tmp_path):
+    import share_textures
+    for f in ('used.jpg', 'old.jpg'):
+        (tmp_path / 'textures').mkdir(exist_ok=True)
+        (tmp_path / 'textures' / f).write_bytes(b'x')
+    (tmp_path / 'textures' / 'ktx2_rdo').mkdir()            # (the tile builder keeps its compressed pictures there)
+    (tmp_path / 'textures' / 'ktx2_rdo' / 'a.ktx2').write_bytes(b'x')
+    share_textures.write_glb(str(tmp_path / 'a.glb'), {'asset': {'version': '2.0'}, 'images': [{'uri': 'textures/used.jpg'}], 'buffers': [{'byteLength': 4}]}, b'0000')
+    share_textures.prune(str(tmp_path))
+    assert sorted(p.name for p in (tmp_path / 'textures').iterdir()) == ['ktx2_rdo', 'used.jpg']
+    assert (tmp_path / 'textures' / 'ktx2_rdo' / 'a.ktx2').exists()

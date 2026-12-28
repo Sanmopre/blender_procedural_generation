@@ -96,7 +96,7 @@ def prune(directory, folder='textures'):
     used = set()
     for f in glob.glob(os.path.join(directory, '*.glb')):
         used |= {os.path.basename(im['uri']) for im in read_glb(f)[0].get('images', []) if im.get('uri', '').startswith(folder + '/')}
-    gone = [f for f in glob.glob(os.path.join(directory, folder, '*')) if not f.endswith('.import') and os.path.basename(f) not in used]
+    gone = [f for f in glob.glob(os.path.join(directory, folder, '*')) if os.path.isfile(f) and not f.endswith('.import') and os.path.basename(f) not in used]
     for f in gone:
         os.remove(f)
         if os.path.exists(f + '.import'):
