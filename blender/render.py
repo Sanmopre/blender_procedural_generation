@@ -53,6 +53,7 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
 
     cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam'))
     sc.collection.objects.link(cam)
+    cam.data.clip_end = 20000
     sc.camera = cam
     if views is None:
         views = {
@@ -69,7 +70,7 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
 
 def table(scene, mat):
     """plain surface under a sample of a style, so that it does not float in the sky"""
-    me = bpy.data.meshes.new('Table'); me.from_pydata([(x * 900, y * 900, -4.6) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
+    me = bpy.data.meshes.new('Table'); me.from_pydata([(x * 9000, y * 9000, -4.6) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
     me.materials.append(mat); scene.collection.objects.link(bpy.data.objects.new('Table', me))
 
 

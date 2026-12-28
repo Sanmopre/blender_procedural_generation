@@ -419,7 +419,7 @@ if '--shots' in argv:                    # the photos listed in the style file
         ob.hide_render = ob.get('lod', 0) > 0
     draft = '--draft' in argv
     shots = data['style']['shots']
-    if draft and '--shot' in argv:
+    if '--shot' in argv:
         shots = {k: shots[k] for k in argv[argv.index('--shot') + 1].split(',')}
     render.table(scene, M['cornice'])
     # the sun stands behind the photographer's shoulder, so that the fronts in the pictures are lit
