@@ -327,7 +327,7 @@ One node group per category and LOD (`SB_Props_<Cat>_L<n>`) instances the kit of
 Non-foliage kits get smooth shading with sharp edges > 35°.
 
 ### Level of detail
-* Distances in `blender/lod.py` (metres): Buildings 0–70 / 70–260 / 260–4000, Trees 0–45 /
+* Distances in `blender/lod.py` (metres): Buildings 0–70 / 70–180 / 180–500 / 500–4000 (three levels until revision 11), Trees 0–45 /
   45–170 / 170–900, Lamps 0–35 / 35–140 / 140–450, Medium props 0–35 / 35–110 / 110–300,
   Small props 0–25 / 25–70 (then culled).
 * Buildings: empty `B_<ref>` (catastro extras) with `B_<ref>_LOD0/1/2` children, same GN tree
@@ -572,6 +572,25 @@ a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
 * Paving that differs by zone is a surface class with its material, `class@material`, up to the Geometry Nodes.
 * Blank party walls stay unpainted plaster only on buildings of an Andalusian zone; a tower keeps its own cladding.
 * Signs keep one language over the whole map (`lang`), or a transition would mix English and Spanish shops.
+
+## Revision 11: whole cities in blocks, and a fourth level for buildings
+
+* Until now `scripts/district.py` built a place as one model: at most about 110 m around a point (200 buildings), and two
+  neighbouring places would both have built the houses on their shared edge. Now the place is **planned once** (`prep.py --block`,
+  `prep_site.py`) and the plan is cut in blocks of about 100 m (`scripts/blocks.py`):
+  * a building belongs to the block its centre lies in, a prop to the block it stands in; the ground is clipped at the border, on
+    the same terrain grid, so there is no seam. Road markings come in 5 m pieces that keep their phase (`u0`) and may reach over
+    the border (`SB_Margin` is the ground they lie on there);
+  * what stands within 5 m of a block comes along as `halo`: it takes part in the collision test and is dropped before anything is built;
+  * every block is a Blender run of its own, a few minutes and 2 to 4 GB, several at a time. A finished block keeps a stamp (its plan
+    and the code), so the same request again builds only what is missing or has changed.
+* The loops over all pairs in `prep.py` use grids now (`scripts/near.py`), so the time grows with the size of the place and not with its square.
+  The plan of a place without blocks is the same as before, number by number.
+* `middle` in the request: a ring of blocks without LOD0 (`closest` 1) around the detailed ones.
+* Buildings have **four levels**: 0-70, 70-180, 180-500 and 500-4000 m. The new third one is the old far level (no booleans, windows
+  as pictures) plus flat window frames, surrounds, sills, hoods, eaves, ridges, chimneys, laundry and flowers (`mk.mid` in the kits).
+  Before, everything but the window pictures disappeared at once at 260 m.
+* The request and the package have the contract number 2: `footprints` (rings) instead of `footprint`, `blocks` with `id`, `box`, `closest`.
 
 ## How to run
 ```powershell

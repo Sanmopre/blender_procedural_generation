@@ -46,6 +46,9 @@ if 'site_box' in inp:                       # (the buildings of the outer ring s
     X0, Y0, X1, Y1 = inp['site_box']
 BOX = box(X0, Y0, X1, Y1)
 BIG = box(X0 - 40, Y0 - 40, X1 + 40, Y1 + 40)       # work area (avoid boundary artefacts)
+if inp.get('site_cells'):                   # a large place: the blocks it is built in (scripts/blocks.py)
+    BOX = unary_union([box(*c['box']) for c in inp['site_cells']])
+    BIG = BOX.buffer(40, join_style='mitre')
 
 # ------------------------------------------------------------------ DEM
 RELIEF = osm.get('relief')                  # invented places (scripts/layout.py) bring their own height grid
@@ -89,13 +92,17 @@ else:
         return float(v)
 
 if osm.get('blend_border') and not RELIEF:      # the smooth ground meets the measured one around the site (scripts/district.py)
+    from shapely.prepared import prep as _prep
+    _inner, _edge = _prep(BOX.buffer(-osm['blend_border'], join_style='mitre')), BOX.boundary
+    _in = _prep(BOX)
     smooth_at, smooth, rough = dem_at, win, dem[r0:r1, c0:c1].copy()
     rough[rough <= nodata + 1] = np.nan
     rough = np.where(np.isnan(rough), smooth, rough)
 
     def dem_at(lx, ly):
         global win
-        k = min(lx - X0, X1 - lx, ly - Y0, Y1 - ly) / osm['blend_border']
+        p = Point(lx, ly)
+        k = 1.0 if _inner.contains(p) else _edge.distance(p) / osm['blend_border'] if _in.contains(p) else 0.0
         k = min(max(k, 0.0), 1.0); k = k * k * (3 - 2 * k)
         z = smooth_at(lx, ly) if k > 0 else 0.0
         if k < 1:

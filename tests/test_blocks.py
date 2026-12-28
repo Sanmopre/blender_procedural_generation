@@ -1,0 +1,59 @@
+"""Blocks of a large place: everything belongs to exactly one, and the ground is cut without gaps."""
+import os, sys
+
+import pytest
+from shapely.geometry import Polygon, box
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
+import blocks
+
+
+def houses(n=12, step=25):
+    return [box(i * step, j * step, i * step + 12, j * step + 15) for j in range(n) for i in range(n)]
+
+
+def test_cells_cover_the_houses_and_their_streets_without_overlaps():
+    core = houses()
+    cs = blocks.cells(core, 100, 25)
+    ground = blocks.area(cs)
+    assert all(ground.contains(h.buffer(24)) for h in core)
+    assert ground.area == pytest.approx(sum(box(*c['box']).area for c in cs))
+    assert {c['closest'] for c in cs} == {0}
+
+
+def test_the_ring_around_has_no_closest_level_and_no_holes():
+    core = houses()
+    inner, all_ = blocks.cells(core, 100, 25), blocks.cells(core, 100, 25, 150)
+    near = [c for c in all_ if c['closest'] == 0]
+    assert blocks.area(near).equals(blocks.area(inner))
+    ring = blocks.area(all_)
+    assert ring.geom_type == 'Polygon' and not ring.interiors
+    assert ring.contains(blocks.area(inner).buffer(100))
+
+
+def test_split_gives_every_thing_to_one_block():
+    core = houses()
+    cs = blocks.cells(core, 100, 25)
+    x0, y0, x1, y1 = blocks.area(cs).bounds
+    parts = [{'bid': i, 'poly': list(h.exterior.coords)[:-1]} for i, h in enumerate(core)]
+    middle = lambda i: [core[i].centroid.x, core[i].centroid.y, 3.0]
+    rows = lambda k: [{'bid': i, k: middle(i), 'no': i} for i in range(len(core))]
+    plan = {'site_cells': cs, 'parts': parts, 'segments': [{'bid': i, 'part': i, 'start': p['poly'][0], 'end': p['poly'][1]} for i, p in enumerate(parts)],
+            'buildings': [{'bid': i} for i in range(len(core))], 'openings': rows('p'), 'trims': rows('c'), 'decor': rows('p'), 'shops': [], 'roofs': rows('p')}
+    grid = {'x0': x0, 'y0': y0, 'step': 1.0, 'nx': int(x1 - x0) + 1, 'ny': int(y1 - y0) + 1}
+    grid['h'] = [[0.0] * grid['nx'] for _ in range(grid['ny'])]
+    ground = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    street = [{'p': [x + .5, y + .5, 0], 'no': (x, y)} for x in range(int(x0), int(x1), 7) for y in range(int(y0), int(y1), 7)]
+    site = {'terrain': grid, 'areas': {'asphalt': {'dz': 0, 'polys': [[ground]]}}, 'lines': [{'pts': [[x0, 3], [x1, 3]], 'kind': 0, 'w': .1}],
+            'crossings': [], 'curb_lines': [], 'axes': [], 'walls': [], 'context': [], 'props': [], 'street': street, 'works': street}
+    out = blocks.split(plan, site)
+    assert len(out) == len(cs)
+    own = lambda i, k: sorted(r['no'] for o in out for r in o[i][k] if not r.get('halo'))
+    for k in ('openings', 'trims', 'decor', 'roofs'):
+        assert own(1, k) == list(range(len(core)))
+    assert own(2, 'street') == own(2, 'works') == sorted(s['no'] for s in street)
+    for c, p, s in out:
+        assert {q['bid'] for q in p['parts']} == {b['bid'] for b in p['buildings']}
+        assert all(p['parts'][g['part']]['bid'] == g['bid'] for g in p['segments'])
+        assert Polygon(s['areas']['asphalt']['polys'][0][0]).equals(box(*c['box']))
+    assert sum(len(s['lines']) for _, _, s in out) * 5 >= x1 - x0

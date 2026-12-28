@@ -7,6 +7,7 @@ Data objects (built by build.py from data/site_*.json):
   Crossings 2-point edges (zebra crossings), attr w
   Curbs     carriageway boundary polylines, road on the LEFT of the direction of travel
   Axes      road centre lines clipped to the asphalt (manholes)
+  Margin    ground of the neighbouring blocks, for the markings that reach over the border
   Context   footprints of neighbouring (not generated) buildings, face attrs height, base
 
 Layer input: 0 = ground surfaces + markings + road fixtures, 2 = context massing.
@@ -56,7 +57,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     INTERSECT with an empty prism returns the whole terrain solid, so missing classes must be skipped."""
     t = Tree('SB_Site',
              ins=[('Geometry', 'GEO'), ('Terrain', 'OBJ'), ('Areas', 'OBJ'), ('Lines', 'OBJ'), ('Crossings', 'OBJ'),
-                  ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Context', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'),
+                  ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Context', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'), ('Margin', 'OBJ'),
                   ('Layer', 'INT', 0)],
              outs=[('Geometry', 'GEO')])
     A = t.attr
@@ -146,7 +147,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     lp = curve_points(lines, 0.5)
     lpts = lp['Points']
     kind = A('kind')
-    dash_off = kind.eq(0) & t.mod(A('u'), 7.5).gt(3.0)
+    dash_off = kind.eq(0) & t.mod(A('u') + A('u0'), 7.5).gt(3.0)
     strip = t.setmat(quad(0.53, 1.0), M['paint'])
     m_lines = t.instance(lpts, strip, sel=~dash_off, rot=lp['Rotation'], scale=t.vec(1, A('w'), 1))
     # parking bay ticks every 5 m towards the parking side
@@ -166,7 +167,8 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
 
     paint = t.realize(t.join(m_lines, ticks, zebras))
     pp = t.pos()
-    prc = t.n('GeometryNodeRaycast', {'Target Geometry': road, 'Source Position': t.vec(pp.x, pp.y, 60.0),
+    margin = obj('Margin')
+    prc = t.n('GeometryNodeRaycast', {'Target Geometry': t.join(road, margin), 'Source Position': t.vec(pp.x, pp.y, 60.0),
                                       'Ray Direction': (0, 0, -1), 'Ray Length': 200.0})
     paint = t.store(paint, 'hit', prc['Is Hit'], 'BOOLEAN', 'POINT')
     paint = t.set_pos(paint, pos=t.vec(pp.x, pp.y, prc['Hit Position'].z + 0.006))
@@ -181,7 +183,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
                          scale=t.vec(t.rand(0.8, 3.2, id=t.index(), seed=343), t.rand(0.6, 2.2, id=t.index(), seed=344), 1))
     patches = t.realize(patches)
     qp = t.pos()
-    qrc = t.n('GeometryNodeRaycast', {'Target Geometry': surf['asphalt'], 'Source Position': t.vec(qp.x, qp.y, 60.0),
+    qrc = t.n('GeometryNodeRaycast', {'Target Geometry': t.join(surf['asphalt'], margin), 'Source Position': t.vec(qp.x, qp.y, 60.0),
                                       'Ray Direction': (0, 0, -1), 'Ray Length': 200.0})
     patches = t.store(patches, 'hit', qrc['Is Hit'], 'BOOLEAN', 'POINT')
     patches = t.set_pos(patches, pos=t.vec(qp.x, qp.y, qrc['Hit Position'].z + 0.003))

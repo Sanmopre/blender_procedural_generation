@@ -31,7 +31,7 @@ extends EditorScenePostImport
 ## would land at the origin), so under --headless the pieces stay plain MeshInstance3D nodes.
 
 const RANGES := {
-	"Buildings": [[0, 70], [70, 260], [260, 4000]],
+	"Buildings": [[0, 70], [70, 180], [180, 500], [500, 4000]],
 	"Trees": [[0, 45], [45, 170], [170, 900]],
 	"Lamps": [[0, 35], [35, 140], [140, 450]],
 	"Medium": [[0, 35], [35, 110], [110, 300]],

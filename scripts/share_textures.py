@@ -56,9 +56,10 @@ def share(path, folder='textures'):
         if os.path.exists(file) and os.path.getsize(file) == len(data):
             known += 1
         else:
-            with open(file + '.part', 'wb') as f:
+            part = f'{file}.{os.getpid()}.part'                         # (blocks of one place are built at the same time)
+            with open(part, 'wb') as f:
                 f.write(data)
-            os.replace(file + '.part', file)
+            os.replace(part, file)
         moved.add(im.pop('bufferView')); size += len(data)
         im['uri'] = uri
     if not moved:

@@ -6,7 +6,7 @@ styles/<name>.json
    │  scripts/prep.py        every façade: openings, mouldings, pieces
    │  scripts/prep_site.py   pavements, kerbs, street furniture, cars, trees
    ▼
-blender/build.py             Geometry Nodes, collision check, three levels of detail
+blender/build.py             Geometry Nodes, collision check, levels of detail
    ├─ out/<name>.blend, out/<name>.glb     for Blender and Godot
    ├─ out/textures/                        the pictures, one copy for all the models
    ├─ out/<name>_*.png                     photos
@@ -30,12 +30,19 @@ screen. `blender/build.py` does it by default (`--one-file` keeps a model in a s
 Layouts can also come from maps. With Spanish cadastre and OpenStreetMap extracts the same rules rebuild an existing town, on its
 real terrain. The Huelva data in `data/` is an example, and `run.ps1` shows the steps.
 
+`scripts/district.py` does it for other programs, such as a tileset pipeline, and for places of any size. The whole place is planned
+once: what every building looks like, the pavements, where each tree and bench stands. Then the plan is cut in blocks of about 100 m
+(`scripts/blocks.py`), and Blender builds them one by one, several at a time. Each building belongs to one block, and the ground is
+cut exactly at the border, so nothing is made twice and there is no seam. After a stop it goes on with the blocks that are missing.
+A ring around the detailed part can be built without the closest level of detail, for places that are only seen from some distance.
+
 Different parts of one place can have different styles: see [Mix styles on a map](area-types.md).
 
 ## In Godot
 
 `godot/styles_demo` is a small Godot 4.7 project that shows the full models one at a time. The import script
-`godot/procedural_buildings_import.gd` turns repeated pieces into MultiMeshes and sets the distances of the three levels of detail.
+`godot/procedural_buildings_import.gd` turns repeated pieces into MultiMeshes and sets the distances of the levels of detail: four for buildings (they
+change at 70, 180 and 500 m), three for trees and street things.
 The steps are in the project's README.
 
 ## Installing

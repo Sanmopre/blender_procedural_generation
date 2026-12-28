@@ -1,15 +1,17 @@
-"""One detailed district of a real place, for other programs (the tileset pipeline calls it). This is the stable way in:
+"""A detailed district of a real place, from a few streets to a whole city, for other programs (the tileset pipeline calls it). This is the stable way in:
 what happens behind it may change with every version, the request and the package it writes only with CONTRACT.
 
-usage: python scripts/district.py <request.json> <package folder> [--blender <blender executable>]
+usage: python scripts/district.py <request.json> <package folder> [--blender <blender executable>] [--jobs <Blenders at the same time>]
        python scripts/district.py --contract                              prints the contract number
 
 request.json, coordinates in metres in the projected system "crs" (absolute, not local):
-  contract    1
+  contract    2
   name        letters, digits, "_" and "-"
   crs         "EPSG:25830"
   center      [E, N]; radius: the buildings whose centre is this near are built, and every one that reaches into the
               streets around them (ring, default 25 m)
+  middle      metres around that where everything is built without the closest level of detail; optional, default 0
+  block       size of the blocks in metres; optional, default 100. The place is planned once and built block by block (blocks.py)
   dem         orthometric heights, GeoTIFF in crs
   style       name of a file in styles/, or path of one (relative to the request); optional
   zones       GeoJSON with styles by area (prep.py --zones); optional
@@ -21,17 +23,22 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
   credits     lines about where the data comes from; optional
 
 The package folder gets
-  district.json   contract, name, crs, origin [E, N, height], generator {commit}, footprint (the ground it covers, a ring in crs),
+  district.json   contract, name, crs, origin [E, N, height], generator {commit}, footprints (the ground it covers,
+                  rings in crs),
                   buildings [{ref, base, parts: [{height, poly}]}] (the plain volumes), materials {glTF material: what it is made
-                  of}, lod_ranges {group: [[from, to] metres]}, credits, blocks [{uri, triangles}]
+                  of}, lod_ranges {group: [[from, to] metres]}, credits, blocks [{id, uri, box [x0, y0, x1, y1] in crs, closest (its
+                  closest level of detail, 0 or 1), triangles}]
   blocks/*.glb    x east, y up, z south, metres from origin. Nodes: extras lod_group, lod (0 = closest); B_<ref> holds a building
                   with B_<ref>_LOD<n> and B_<ref>_kits_LOD<n> (one child per repeated piece, which share their mesh);
                   Site_Ground is the ground
   blocks/textures/  the pictures of all blocks
+  work/           the plan, the logs, and what is needed to go on after a stop: the same request again builds only the blocks that are
+                  missing or have changed
 """
-import hashlib, importlib.util, json, os, random, re, shutil, subprocess, sys, time
+import concurrent.futures, glob, hashlib, importlib.util, json, os, random, re, shutil, subprocess, sys, time
 
-CONTRACT = 1
+CONTRACT = 2
+MEMORY = 4.5              # GB that one Blender with a block of 100 m needs at most
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 sys.path.insert(0, os.path.join(ROOT, 'blender'))
@@ -95,36 +102,109 @@ def convert(q, folder, style):
             json.dump(d, f)
 
 
-def describe(q, work, glb):
+def code():
+    """what the look of a block depends on besides its plan"""
+    h = hashlib.sha256()
+    for p in sorted(glob.glob(os.path.join(ROOT, 'blender', '*.py'))) + [os.path.join(ROOT, 'textures', 'generated', 'made_for.txt')]:
+        with open(p, 'rb') as f:
+            h.update(f.read())
+    return h.hexdigest()
+
+
+def jobs():
+    """how many Blenders this computer takes: two processors and MEMORY for each"""
+    try:
+        free = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 1e9
+    except (AttributeError, ValueError):                    # Windows
+        import ctypes
+
+        class Status(ctypes.Structure):
+            _fields_ = [('length', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [(k, ctypes.c_ulonglong) for k in ('total', 'free', 'page', 'page_free', 'virtual', 'virtual_free', 'extended')]
+        s = Status(); s.length = ctypes.sizeof(Status)
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)); free = s.total / 1e9
+    return max(1, min((os.cpu_count() or 2) // 2, int(free / MEMORY)))
+
+
+def build(start, cs, work, out, n):
+    """the models of the blocks, n at a time; those that are there already stay"""
+    same = code(); todo = []
+    for c in cs:
+        h = hashlib.sha256(same.encode())
+        for f in (f"{c['id']}.json", f"site_{c['id']}.json"):
+            with open(os.path.join(work, 'blocks', f), 'rb') as g:
+                h.update(g.read())
+        c['stamp'], c['made'] = h.hexdigest(), os.path.join(work, 'blocks', f"{c['id']}.done")
+        if os.path.exists(c['made']) and os.path.exists(os.path.join(out, f"{c['id']}.glb")):
+            with open(c['made']) as f:
+                if f.read() == c['stamp']:
+                    continue
+        todo.append(c)
+    print(f'{len(cs)} blocks, {len(cs) - len(todo)} of them already built; {n} at a time', flush=True)
+    t0, count = time.time(), 0
+
+    def one(c):
+        glb, log = os.path.join(out, f"{c['id']}.glb"), os.path.join(work, 'blocks', f"{c['id']}.log")
+        for f in (glb, c['made']):
+            if os.path.exists(f):
+                os.remove(f)
+        with open(log, 'w', encoding='utf-8') as f:          # (the pictures as they are: whoever makes the tiles compresses them once)
+            subprocess.run([*start, '--', os.path.join(work, 'blocks', f"{c['id']}.json"), glb[:-4], '--no-webp'], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
+        for f in (glb[:-4] + '.blend', glb[:-4] + '.blend1'):
+            if os.path.exists(f):
+                os.remove(f)
+        if not os.path.exists(glb):
+            return log
+        with open(c['made'], 'w') as f:
+            f.write(c['stamp'])
+    failed = []
+    with concurrent.futures.ThreadPoolExecutor(n) as pool:
+        for r in concurrent.futures.as_completed([pool.submit(one, c) for c in todo]):
+            count += 1
+            if r.result():
+                failed.append(r.result())
+            print(f'  block {count}/{len(todo)}, {time.time() - t0:.0f} s', flush=True)
+    if failed:
+        sys.exit('Blender wrote no model for ' + ', '.join(failed) + ' (the same call again builds only what is missing)')
+
+
+def describe(q, work, out, cs):
     """district.json of what was built"""
-    import lod, share_textures, surfaces
+    import blocks, lod, share_textures, surfaces
     name = q['name']
-    g = share_textures.read_glb(glb)[0]
     with open(os.path.join(work, f'{name}.json'), encoding='utf-8') as f:
         inp = json.load(f)
     with open(os.path.join(work, f'site_{name}.json'), encoding='utf-8') as f:
         site = json.load(f)
     ox, oy = inp['center_utm']
-    x0, y0, x1, y1 = site['box']
     to = lambda pts: [[round(x + ox, 3), round(y + oy, 3)] for x, y in pts]
-    count = lambda p: g['accessors'][p['indices']]['count'] // 3 if 'indices' in p else 0
-    mesh = [sum(count(p) for p in m['primitives']) for m in g['meshes']]
+    materials, built = {}, []
+    for c in cs:
+        g = share_textures.read_glb(os.path.join(out, f"{c['id']}.glb"))[0]
+        count = lambda p: g['accessors'][p['indices']]['count'] // 3 if 'indices' in p else 0
+        mesh = [sum(count(p) for p in m['primitives']) for m in g['meshes']]
+        materials |= {m['name']: surfaces.of(m['name']) for m in g['materials']}
+        x0, y0, x1, y1 = c['box']
+        built.append({'id': c['id'], 'uri': f"blocks/{c['id']}.glb", 'box': [x0 + ox, y0 + oy, x1 + ox, y1 + oy], 'closest': c['closest'],
+                      'triangles': sum(mesh[n['mesh']] for n in g['nodes'] if 'mesh' in n)})
+    ground, parts = blocks.area(cs), {}
+    for p in inp['parts']:
+        parts.setdefault(p['bid'], []).append({'height': round(p['height'], 3), 'poly': to(p['poly'])})
     return {
         'contract': CONTRACT, 'name': name, 'crs': q['crs'], 'origin': [ox, oy, site['z0']], 'heights': 'orthometric',
         'generator': {'name': 'blender_procedural_generation', 'commit': commit()},
-        'footprint': to([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]),
+        'footprints': [to(p.exterior.coords[:-1]) for p in getattr(ground, 'geoms', [ground])],
         'buildings': [{'ref': st['ref'], 'base': round(site['z0'] + site['bases'].get(str(st['bid']), 0.0), 3),
-                       'parts': [{'height': round(p['height'], 3), 'poly': to(p['poly'])} for p in inp['parts'] if p['bid'] == st['bid']]} for st in inp['buildings']],
-        'materials': {m['name']: surfaces.of(m['name']) for m in g['materials']}, 'lod_ranges': lod.RANGES,
+                       'parts': parts[st['bid']]} for st in inp['buildings']],
+        'materials': materials, 'lod_ranges': lod.RANGES,
         'credits': ['Detailed districts: textures and models by Poly Haven (polyhaven.com), CC0 1.0'] + q.get('credits', []),
-        'blocks': [{'uri': f'blocks/{name}.glb', 'triangles': sum(mesh[n['mesh']] for n in g['nodes'] if 'mesh' in n)}]}
+        'blocks': built}
 
 
 def main():
     argv = sys.argv[1:]
     if '--contract' in argv:
         print(CONTRACT); return
-    blender = option(argv, '--blender')
+    blender, n = option(argv, '--blender'), option(argv, '--jobs')
     request, out = os.path.abspath(argv[0]), os.path.abspath(argv[1])
     with open(request, encoding='utf-8') as f:
         q = json.load(f)
@@ -135,9 +215,9 @@ def main():
     beside = lambda p: p if os.path.isabs(p) else os.path.join(os.path.dirname(request), p)
     py, name, t0 = sys.executable, q['name'], time.time()
     textures(py)
-    work, blocks = os.path.join(out, 'work'), os.path.join(out, 'blocks')
-    for d in (work, blocks):
-        shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    work, models = os.path.join(out, 'work'), os.path.join(out, 'blocks')
+    for d in (work, models):
+        os.makedirs(d, exist_ok=True)
     b, s, i = (os.path.join(work, f) for f in ('buildings.json', 'streets.json', f'{name}.json'))
     style = q.get('style')
     if style:
@@ -146,22 +226,22 @@ def main():
     convert(q, work, layout.load_style(style) if style else {})
     style = ['--style', style] if style else []
     zones = ['--zones', beside(q['zones'])] if q.get('zones') else []
-    run(py, 'scripts/prep.py', b, q['radius'], i, '--osm', s, '--ring', q.get('ring', 25), *style, *zones)
+    run(py, 'scripts/prep.py', b, q['radius'], i, '--osm', s, '--ring', q.get('ring', 25), '--block', q.get('block', 100), '--middle', q.get('middle', 0), *style, *zones)
     run(py, 'scripts/prep_site.py', i, b, s, beside(q['dem']), os.path.join(work, f'site_{name}.json'), *zones)
     if not blender and importlib.util.find_spec('bpy') is None:
         blender = shutil.which('blender') or sys.exit('Blender is missing: --blender <executable>, or Python with the bpy package')
     start = [blender, '-b', '--factory-startup', '--python', 'blender/build.py'] if blender else [py, 'blender/build.py']
-    glb = os.path.join(blocks, f'{name}.glb')
-    run(*start, '--', i, glb[:-4], '--no-webp')             # (the pictures as they are: whoever makes the tiles compresses them once)
-    if not os.path.exists(glb):
-        sys.exit('Blender wrote no model')
-    package = describe(q, work, glb)
+    import blocks, share_textures
+    cs = blocks.write(i, os.path.join(work, 'blocks'))
+    for f in os.listdir(models):                            # (of an earlier request)
+        if os.path.isfile(os.path.join(models, f)) and f not in {c['id'] + '.glb' for c in cs}:
+            os.remove(os.path.join(models, f))
+    build(start, cs, work, models, int(n) if n else jobs())
+    share_textures.prune(models)
+    package = describe(q, work, models, cs)
     with open(os.path.join(out, 'district.json'), 'w', encoding='utf-8') as f:
         json.dump(package, f, ensure_ascii=False, indent=1)
-    for f in os.listdir(blocks):
-        if f.endswith(('.blend', '.blend1')):
-            os.remove(os.path.join(blocks, f))
-    print(f"district {name}: {len(package['buildings'])} buildings, {time.time() - t0:.0f} s -> {out}")
+    print(f"district {name}: {len(package['buildings'])} buildings in {len(cs)} blocks, {time.time() - t0:.0f} s -> {out}")
 
 
 if __name__ == '__main__':

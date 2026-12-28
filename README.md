@@ -1,8 +1,8 @@
 # Procedural towns for Blender and Godot
 
-Generates detailed pieces of town with Geometry Nodes and exports them as GLB with three levels of detail. Eight styles are
+Generates detailed pieces of town with Geometry Nodes and exports them as GLB with several levels of detail. Eight styles are
 ready to use: Andalusian city centre, urban area, business district, suburban zone, village, medieval old town, industrial
-estate and seaside promenade. It can also rebuild real places from cadastre and OpenStreetMap data.
+estate and seaside promenade. It can also rebuild real places from cadastre and OpenStreetMap data, up to whole cities.
 
 ```bash
 pip install -r requirements.txt bpy
