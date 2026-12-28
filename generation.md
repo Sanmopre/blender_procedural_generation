@@ -588,6 +588,8 @@ a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
   repository. Seated ones belong to a chair or a bench, so `collisions.py` lets them touch it and nothing else.
 * **Cars** are one skin through about 50 cross-sections (`vehicle_kits.Shell`): a side view, a top view and a section that leans in
   above the belt line. Glass, lamps and pillars are regions of that skin, not boxes on it.
+* **Driving lanes stay empty**, for traffic of your own: cars only stand in parking lanes, and `StreetLife.off_road` checks the
+  outline of each one against the lanes of every road.
 * **Clutter**: scanned potted plants (176,000 triangles) and air conditioners used half of the triangles of a district. Balconies
   and roofs have `pot_plant` and `aircon` kits (300 to 900 triangles); the scans stay at street level, with a budget (`tris`).
 
