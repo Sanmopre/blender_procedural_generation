@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.append(os.path.join(ROOT, 'scripts'))
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util', 'surfaces'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'landmark_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util', 'surfaces'):
     sys.modules.pop(m, None)
 import materials, kits, main_tree, site_build, lod, kit_library, collisions, facade_kits
 
@@ -41,8 +41,8 @@ SITE_PATH = os.path.join(os.path.dirname(INPUT), 'site_' + os.path.basename(INPU
 site = json.load(open(SITE_PATH)) if os.path.exists(SITE_PATH) else None
 if '--only' in argv:                     # quick test: a few buildings
     _ids = {int(x) for x in argv[argv.index('--only') + 1].split(',')}
-    for k in ('buildings', 'segments', 'openings', 'trims', 'decor'):
-        data[k] = [r for r in data[k] if r['bid'] in _ids]
+    for k in ('buildings', 'segments', 'openings', 'trims', 'decor', 'roofs'):
+        data[k] = [r for r in data.get(k, []) if r['bid'] in _ids]
 B = {b['bid']: b for b in data['buildings']}
 
 
@@ -63,14 +63,14 @@ def add_attr(me, name, domain, values, typ='FLOAT'):
     a.data.foreach_set('value', values)
 
 
-verts, faces, f_attr, c_eave = [], [], {k: [] for k in ('height', 'roof', 'bid', 'wallmat', 'roofmat', 'top', 'chimney', 'pitch', 'cap', 'over', 'party')}, []
+verts, faces, f_attr, c_eave = [], [], {k: [] for k in ('height', 'roof', 'bid', 'wallmat', 'roofmat', 'top', 'chimney', 'pitch', 'cap', 'over', 'party', 'found')}, []
 
 def footprint(p, poly, eave, roof):
     """roof: 0 flat, 1 pitched, 2 only a roof (its outline differs from the one of the walls)"""
     st = B[p['bid']]; base = len(verts); old = 'roof_mat' not in st
     verts.extend((x, y, 0.0) for x, y in poly)
     faces.append(tuple(range(base, base + len(poly))))
-    for k, v in (('height', p['height']), ('roof', roof), ('bid', p['bid']), ('wallmat', st['wall_mat']), ('party', int(st.get('zone', 'andalusian') == 'andalusian')), ('roofmat', -1 if old else st['roof_mat']), ('top', st.get('top', -1)),
+    for k, v in (('height', p['height']), ('roof', roof), ('bid', p['bid']), ('wallmat', st['wall_mat']), ('found', st.get('found', 1.2)), ('party', int(st.get('zone', 'andalusian') == 'andalusian' and st['family'] not in ('iglesia', 'mercado'))), ('roofmat', -1 if old else st['roof_mat']), ('top', st.get('top', -1)),
                  ('chimney', 1 if old or st['family'] in ('house', 'cottage', 'timber') and p.get('role', 'main') == 'main' else 0),
                  ('pitch', math.radians(p.get('pitch', 24))), ('cap', p.get('cap', 2.6)), ('over', p.get('over', .45))):
         f_attr[k].append(v)
@@ -79,7 +79,7 @@ def footprint(p, poly, eave, roof):
 
 mine = [p for p in data['parts'] if p['bid'] in B]
 for p in mine:
-    footprint(p, p['poly'], p['eave'], 0 if 'roof_poly' in p else p['roof'])
+    footprint(p, p['poly'], p['eave'], 0 if 'roof_poly' in p or p.get('planned') else p['roof'])
 for p in mine:                                                          # (after all the walls: the parts keep their numbers)
     if 'roof_poly' in p:
         footprint(p, p['roof_poly'], p['roof_eave'], 2)
@@ -91,6 +91,45 @@ add_attr(me, 'eave', 'CORNER', c_eave)
 me.attributes.new('solver', 'INT', 'FACE')
 fp_ob = bpy.data.objects.new('SB_Footprints', me)
 c_in.objects.link(fp_ob)
+
+def roof_solids(rows):
+    """the roofs planned by scripts/roofs.py: their faces on top, closed by upright sides and a level underside"""
+    vs, fs, at = [], [], {k: [] for k in ('bid', 'wallmat', 'roofmat', 'chimney', 'tilevar', 'theta0')}
+    for r in rows:
+        ids, count = {}, {}
+        low = min(v[2] for f in r['faces'] for v in f['poly']) - .03
+
+        def vertex(x, y, top):
+            k = round(x, 3), round(y, 3), top
+            if k not in ids:
+                ids[k] = len(vs)
+                vs.append((x, y, r['base'] + (z_at[k[:2]] if top else low)))
+            return ids[k]
+        z_at = {(round(x, 3), round(y, 3)): z for f in r['faces'] for x, y, z in f['poly']}
+        n0 = len(fs)
+        for f in r['faces']:
+            ring = [(x, y) for x, y, _ in f['poly']]
+            fs.append([vertex(x, y, True) for x, y in ring])
+            fs.append([vertex(x, y, False) for x, y in ring[::-1]])
+            for a, b in zip(ring, ring[1:] + ring[:1]):
+                k = tuple(round(v, 3) for v in (*a, *b))
+                count[k] = a, b
+        for k, (a, b) in count.items():
+            if (*k[2:], *k[:2]) not in count:                           # an edge of the roof
+                fs.append([vertex(*b, True), vertex(*a, True), vertex(*a, False), vertex(*b, False)])
+        st = B[r['bid']]
+        for k, v in (('bid', r['bid']), ('wallmat', st['wall_mat']), ('roofmat', r.get('mat', -1)), ('chimney', 0), ('tilevar', r['bid'] * .618 % 1), ('theta0', 0)):
+            at[k] += [float(v)] * (len(fs) - n0)
+    me = bpy.data.meshes.new('SB_Roofs')
+    me.from_pydata(vs, [], fs)
+    for k, v in at.items():
+        add_attr(me, k, 'FACE', v)
+    ob = bpy.data.objects.new('SB_Roofs', me)
+    c_in.objects.link(ob)
+    return ob
+
+
+rf_ob = roof_solids([r for r in data.get('roofs', []) if r['bid'] in B])
 
 SEG_KEYS = ['sx', 'sy', 'dx', 'dy', 'L', 'z0', 'z1', 'floors', 'win', 'street', 'bid', 'seg', 'roof', 'wallmat']
 sv, se, sa = [], [], {k: [] for k in SEG_KEYS}
@@ -224,7 +263,7 @@ for bid, st in sorted(B.items()):
         getattr(mi, ids['Footprints']).value = fp_ob
         getattr(mi, ids['Segments']).value = sg_ob
         getattr(mi, ids['Building ID']).value = bid
-        for k, v in (('Openings', op_ob), ('Trims', tr_ob), ('Decor', de_ob), ('Cutters', c_cut),
+        for k, v in (('Roofs', rf_ob), ('Openings', op_ob), ('Trims', tr_ob), ('Decor', de_ob), ('Cutters', c_cut),
                      ('Kits L0', c_kits[0]), ('Kits L1', c_kits[1]), ('Kits L2', c_kits[2])):
             getattr(mi, ids[k]).value = v
         getattr(mi, ids['LOD']).value = lv
@@ -241,7 +280,7 @@ def bvh_of(me):
     return BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons])
 
 
-def missing_wall(bvh, bid):
+def missing_wall(bvh, bid, where=None):
     """square metres of the planned facade runs with nothing there (one ray per square metre)"""
     n = 0
     for sg in data['segments']:
@@ -253,18 +292,37 @@ def missing_wall(bvh, bid):
         for i in range(1, int(L) + 1):
             for k in range(int(max(0, sg['z1'] - sg['z0'] - .9)) + 1):
                 p = Vector((*sg['start'], sg['z0'] + .6 + k)) + u * min(L - .15, i - .4)
-                n += bvh.ray_cast(p + out * .12, -out, .8)[0] is None          # (belfry openings and church doors are half a metre deep)
+                hole = bvh.ray_cast(p + out * .12, -out, .8)[0] is None
+                n += hole
+                if hole and where is not None:
+                    where.add(sg['part'])          # (belfry openings and church doors are half a metre deep)
     return n
 
 
-def walled_up(bvh, bid):
+def part_at(bid, p):
+    """the part of a building whose outline is closest"""
+    from mathutils.geometry import intersect_point_line
+
+    def far(poly):
+        d = []
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            q, t = intersect_point_line((p[0], p[1]), a, b)
+            d.append(math.dist(p[:2], a if t < 0 else b if t > 1 else q[:2]))
+        return min(d)
+    return min((i for i, pt in enumerate(data['parts']) if pt['bid'] == bid), key=lambda i: far(data['parts'][i]['poly']))
+
+
+def walled_up(bvh, bid, where=None):
     """openings of the building that have wall in front of them"""
     n = 0
     for r in data['openings']:
         if r['bid'] == bid:
             c = json.loads(r['c']); out = Vector((-math.sin(r['yaw']), math.cos(r['yaw']), 0))
             p = Vector((r['p'][0], r['p'][1], r['p'][2] + c['z'] + c['h'] / 2))
-            n += bvh.ray_cast(p + out * .8, -out, .84)[0] is not None
+            shut = bvh.ray_cast(p + out * .8, -out, .84)[0] is not None
+            n += shut
+            if shut and where is not None:
+                where.add(part_at(bid, r['p']))
     return n
 
 
@@ -276,18 +334,34 @@ def pick_solvers():
     for ob in objs:
         if ob.name not in bid_of:
             continue
-        bid = bid_of[ob.name]
+        bid, t0 = bid_of[ob.name], time.time()
         ob.modifiers[0].show_viewport = True
 
+        bad = set()                                                     # the parts where something is wrong
+
         def defects():
+            bad.clear()
             fp_ob.data.update(); fp_ob.update_tag()
             bvh = bvh_of(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data)
-            return missing_wall(bvh, bid) + walled_up(bvh, bid)
+            return missing_wall(bvh, bid, bad) + walled_up(bvh, bid, bad)
         n0 = n = defects()
+        mine = [f for f, i in enumerate(part_i) if data['parts'][i]['bid'] == bid]
+        best = 0
+        for way in (1, 2) if n else ():                                 # the whole building first, that is mostly enough
+            for f in mine:
+                sol[f].value = way
+            k = defects()
+            if k < n:
+                n, best = k, way
+        for f in mine:
+            sol[f].value = best
+        if n:
+            defects()
+        todo = set(bad)
         for f, i in enumerate(part_i):
-            if n and data['parts'][i]['bid'] == bid:
-                best = 0
-                for way in (1, 2):
+            if n and i in todo:
+                best = sol[f].value
+                for way in {0, 1, 2} - {best}:
                     sol[f].value = way
                     k = defects()
                     if k < n:
@@ -296,6 +370,8 @@ def pick_solvers():
         ob.modifiers[0].show_viewport = False
         if n0:
             fixed.append(f'{ob.name} {n0} -> {n}')
+        if time.time() - t0 > 60:
+            log(f'  {ob.name}: {time.time() - t0:.0f} s to cut its openings')
     log('walls cut with another solver:', ', '.join(fixed) or 'none')
 
 

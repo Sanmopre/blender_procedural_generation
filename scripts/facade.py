@@ -95,6 +95,8 @@ def choose_style(ref, year, use, maxf, near, preset=None, own=None, plot=None):
           'awning': rnd.randrange(6), 'blind': rnd.randrange(3), 'number': rnd.randrange(1, 60),
           'street': rnd.choice(streets), 'seed': rnd.randrange(1 << 30), 'accent': rnd.randrange(6), 'lang': preset.get('lang', 'es')}
     st['shops'] = 0 if fam == 'civic' else 1 if ('retail' in use or 'office' in use or maxf >= 3 and rnd.random() < .7) else 0
+    if fam in preset.get('tiled', {}):                                  # share of the houses of a family with a tiled roof
+        st['pitched'] = int(random.Random(ref + 'tiled').random() < preset['tiled'][fam])
     st.update(preset.get('all', {})); st.update(own)
     return st
 
@@ -104,26 +106,91 @@ class Facades:
         self.openings, self.trims, self.decor = [], [], []
         self.shops = []            # for the street planner (terraces, boards, crates)
         self.shop_i = 0
+        self.g = {}; self.feet = []
+
+    # ------------------------------------------------------------ slopes: g['gz'] = pavement in front of the run, every metre or so
+    def street_z(self, u):
+        """pavement at u, relative to the ground floor"""
+        z = self.g.get('gz')
+        if not z:
+            return 0.0
+        t = min(max(u / self.g['L'], 0.0), 1.0) * (len(z) - 1); i = min(int(t), len(z) - 2)
+        return z[i] + (z[i + 1] - z[i]) * (t - i)
+
+    def sloped(self):
+        z = self.g.get('gz')
+        return bool(z) and max(max(z), -min(z)) > .06
+
+    def shift(self, u, z):
+        """how far something of the ground floor moves with the pavement"""
+        if not self.sloped() or z >= self.st['ground_h'] * .92 or self.st['family'] == 'tower':
+            return 0.0
+        return round(min(self.street_z(u), .35), 2)
+
+    def buried(self, u, z, sill=.6):
+        return self.sloped() and self.street_z(u) > z + sill
 
     # ------------------------------------------------------------ local frame of the current run
     def at(self, u, out=0.0, z=0.0):
         g = self.g
         return [round(g['sx'] + g['dx'] * u - g['dy'] * out, 4), round(g['sy'] + g['dy'] * u + g['dx'] * out, 4), round(z, 4)]
 
+    STAYS = ('quoins', 'pilaster', 'eave', 'gutter', 'balustrade', 'urn', 'lobby', 'curtain', 'corner_post', 'crown', 'rake')
+
     def put(self, kit, u, z, /, out=0.0, s=(1, 1, 1), yaw=0.0, **kw):
+        if kit not in self.STAYS:
+            if self.buried(u, z + (kw.get('z') or 0)):
+                return
+            d = self.shift(u, z)
+            z += d
+            if kit in ('downpipe', 'buttress') and d:
+                kw['h'] = round(kw['h'] - d, 2)
         self.decor.append({'k': kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False), 'p': self.at(u, out, z),
                            'yaw': round(self.g['yaw'] + yaw, 5), 'bid': self.bid, 's': [round(v, 4) for v in s]})
 
     def cut(self, u, z, /, **kw):
+        if self.buried(u, z + (kw.get('z') or 0)):
+            return
+        d = self.shift(u, z)
+        z += d
+        if d < -2.2 and z - d < .01:
+            self.feet.append((u, z + kw['z'] + kw['h'], kw['w']))
         self.openings.append({'c': json.dumps(kw, sort_keys=True), 'p': self.at(u, 0, z), 'yaw': round(self.g['yaw'], 5), 'bid': self.bid})
 
     def strip(self, m, u0, u1, y0, y1, z0, z1, op=1):
+        """a moulding. The plinth (everything below 1.3 m) follows a sloping pavement in steps"""
+        gz = self.g.get('gz')
+        if gz and op == 1 and z0 < -1 and self.sloped():
+            z0 = min(gz) - 1.0
+        if gz and op == 1 and z1 <= 1.3 and self.sloped() and self.st['family'] != 'tower':
+            n = max(1, min(round((u1 - u0) / 1.6), math.ceil((max(gz) - min(gz)) / .12)))
+            for i in range(n):
+                a, b = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+                d = round(max(self.street_z(a), self.street_z(b)) * 10) / 10
+                self._strip(m, a, b, y0, y1, z0 if z0 < -1 else z0 + d, z1 + d, op)
+            return
+        self._strip(m, u0, u1, y0, y1, z0, z1, op)
+
+    def lower_windows(self):
+        """where the street falls away by a storey or more: windows between the door down there and the ground floor"""
+        feet, self.feet = self.feet, []
+        top = self.st['ground_h'] - .5
+        for u, z, w in feet:
+            n = int((top - z) / 2.7)
+            for i in range(n):
+                q = z + (top - z) * i / n
+                k = round(q - self.shift(u, 0) + .85, 2)                # (window() moves with the pavement as well)
+                self.window(u, 0, min(1.1, w), 1.35, k, fr=min(self.st['fr'], 4), sur='flat', leaves=2 if w > .9 else 1)
+
+    def _strip(self, m, u0, u1, y0, y1, z0, z1, op=1):
         self.trims.append({'m': m, 'c': self.at((u0 + u1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), 's': [round(u1 - u0, 4), round(y1 - y0, 4), round(z1 - z0, 4)],
                            'yaw': round(self.g['yaw'], 5), 'bid': self.bid, 'op': op})
 
     # ------------------------------------------------------------ openings
     def window(self, u, z, w, h, sill, arch='flat', fr=0, sur='none', hood=None, rec=.20, blind=None, simple=False, **frame):
         rnd = self.rnd
+        if self.buried(u, z, sill):
+            return
         self.cut(u, z, w=w, h=h, z=sill, arch=arch, rec=rec)
         self.put('pane', u, z, w=w, h=h, z=sill, arch=arch, i=rnd.randrange(8), rec=rec)
         self.put('frame', u, z, w=w, h=h, z=sill, arch=arch, fr=fr, rec=rec, **frame)
@@ -229,7 +296,14 @@ class Facades:
 
     # ------------------------------------------------------------ one run of facade
     def run(self, g, st, street_name):
-        """g: segment with sx, sy, dx, dy, yaw, L, z0, z1, floors, ff, win, street, bid, roof"""
+        """g: segment with sx, sy, dx, dy, yaw, L, z0, z1, floors, ff, win, street, bid, roof, gz"""
+        self.feet = []
+        self._run(g, st, street_name)
+        self.lower_windows()
+        if st.get('centre'):
+            families.landmarks.centrepiece(self, g, st)
+
+    def _run(self, g, st, street_name):
         self.g, self.st, self.bid = g, st, g['bid']
         self.rnd = rnd = random.Random(st['seed'] * 31 + g['seg'])
         fam, L, z0, z1, H = st['family'], g['L'], g['z0'], g['z1'], st['upper_h']
@@ -423,7 +497,7 @@ class Facades:
             if st['rustic']:                                            # horizontal channelled courses
                 z, q = top + .07, .40
                 n = max(1, round((gh - .24 - z) / q)); q = (gh - .24 - z) / n
-                for i in range(n):
+                for i in range(-math.ceil(max(0, -min(g.get('gz') or [0])) / q), n):
                     S('stone', -.055, L + .055, -.1, .055, z + i * q + .025, z + (i + 1) * q)
             if g['floors'] > 1:
                 S('stone' if fam != 'modern' else 'cornice', -.07, L + .07, -.1, .07, gh - .20, gh - .07)
@@ -505,6 +579,79 @@ class Facades:
                 self.put('lantern', self.m0 + bw * (1 if nb > 1 else .1), 3.0, st=0)
         if fam == 'civic' and g['floors'] > 1 and L > 8:
             self.put('model', L / 2, g['z1'] - 1.12, n='lion_head', ratio=.3, wall=True, far=False, s=(1.3, 1.3, 1.3))
+
+    def tops(self, st, bid, centre, high):
+        """domes, spires and lanterns that landmarks.py planned. high: function (x, y) -> height of the walls there"""
+        self.g, self.st, self.bid = {'sx': 0, 'sy': 0, 'dx': 1, 'dy': 0, 'yaw': 0}, st, bid
+        for t in st.get('tops', []):
+            self.put(t['k'], t['p'][0] - centre[0], t['z'], out=t['p'][1] - centre[1], yaw=t['yaw'], **t['kw'])
+        for x, y, w in st.get('spires', []):
+            self.put('chapitel', x - centre[0], high(x - centre[0], y - centre[1]), out=y - centre[1], yaw=st['front'], w=w, h=round(w * 1.5, 1), st=0)
+
+    # ------------------------------------------------------------ tiled roofs
+    def on_tiles(self, r, st, i):
+        """chimneys, dormers, roof windows and aerials on a roof planned by scripts/roofs.py"""
+        from shapely.geometry import Polygon, Point, LineString
+        rnd = self.rnd = random.Random(st['seed'] * 13 + i)
+        self.st, self.bid, self.feet = st, r['bid'], []
+        slopes = [(Polygon([v[:2] for v in f['poly']]), f['poly']) for f in r['faces'] if f['kind'] == 'slope']
+        E, taken = r['base'], []
+        t = math.tan(math.radians(r['pitch']))
+        home = {'sx': 0, 'sy': 0, 'dx': 1, 'dy': 0, 'yaw': 0, 'L': 1}
+        own = st['family'] in ('eclectic', 'block', 'civic', 'andaluz', 'regional', 'townhall', 'palace')
+        dormers = own and rnd.random() < {'eclectic': .6, 'civic': .5, 'townhall': .6, 'palace': .6, 'block': .25}.get(st['family'], .12) and t < .8
+        for ax, ay, bx, by in r['eaves']:                               # along the eaves; seen from outside the wall runs b -> a
+            L = math.dist((ax, ay), (bx, by))
+            if L < 4 or not own:
+                continue
+            self.g = {'sx': bx, 'sy': by, 'dx': (ax - bx) / L, 'dy': (ay - by) / L, 'yaw': math.atan2(ay - by, ax - bx), 'L': L}
+            n = int((L - 1.2) / 3.4)
+            for k in range(n):
+                u = L * (k + .5) / n
+                for kind, w, d0, d1 in ((('dormer', 1.7, .5, 1.0 + 1.75 / t),) if dormers else ()) + (('velux', 1.2, 1.3, 3.0),):
+                    if kind == 'velux' and rnd.random() > (.35 if dormers else .3):
+                        continue
+                    c = [self.at(u + x, -d)[:2] for x, d in ((-w / 2, d0), (w / 2, d0), (w / 2, d1), (-w / 2, d1))]
+                    q = Polygon(c)
+                    if any(P.buffer(-.12).contains(q) and abs(self.height(f, c[0]) - self.height(f, c[1])) < .05 for P, f in slopes) and not any(q.intersects(o) for o in taken):
+                        z = E + .06 + 1.0 * t
+                        if kind == 'dormer':
+                            self.put('dormer', u, z, out=-1.0, p=round(t, 3), fr=min(st['fr'], 4), slate=1 if st.get('roof_mat') in (2, 3) else 0)
+                        else:
+                            self.put('velux', u, E + .06 + 2.1 * t, out=-2.1, p=round(t, 3))
+                        taken.append(q.buffer(.25))
+                        break
+        self.g = home
+        area = sum(P.area for P, _ in slopes)
+        if st['family'] in ('church', 'iglesia', 'mercado', 'shed', 'barn', 'factory') or not slopes:
+            return
+        for kind, k, half in [('roof_stack', min(6, 1 + int(area / 75)), .45), ('roof_aerial', min(3, int(area / 120) + (rnd.random() < .5)), .2)]:
+            for _ in range(k):
+                for _ in range(25):
+                    P, f = rnd.choice(slopes)
+                    x0, y0, x1, y1 = P.bounds
+                    x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1); q = Point(x, y).buffer(half + .15)
+                    if P.contains(q) and self.height(f, (x, y)) > min(1.0, r['top'] * .45) and not any(q.intersects(o) for o in taken):
+                        e = min(r['eaves'], key=lambda e: LineString([e[:2], e[2:]]).distance(Point(x, y)))
+                        self.put(kind, x, E + self.height(f, (x, y)), out=y, yaw=math.atan2(e[3] - e[1], e[2] - e[0]), **({'w': rnd.randrange(3), 'n': rnd.choice([1, 2, 2, 3])} if kind == 'roof_stack' else {}))
+                        taken.append(q)
+                        break
+
+    @staticmethod
+    def height(f, p):
+        """height of a sloping face (its first corners give the plane) at p"""
+        best = None
+        a = f[0]
+        for b, c in zip(f[1:], f[2:]):
+            d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if best is None or abs(d) > abs(best[0]):
+                best = (d, b, c)
+        d, b, c = best
+        if abs(d) < 1e-6:
+            return a[2]
+        s = ((p[0] - a[0]) * (c[1] - a[1]) - (p[1] - a[1]) * (c[0] - a[0])) / d
+        t = ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / d
+        return a[2] + s * (b[2] - a[2]) + t * (c[2] - a[2])
 
     # ------------------------------------------------------------ flat roofs
     def roof(self, poly, z, st, bid):

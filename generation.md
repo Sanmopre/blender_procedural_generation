@@ -573,6 +573,27 @@ a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
 * Blank party walls stay unpainted plaster only on buildings of an Andalusian zone; a tower keeps its own cladding.
 * Signs keep one language over the whole map (`lang`), or a transition would mix English and Spanish shops.
 
+## Revision 11: roofs on any outline, steep streets, landmarks
+
+Real places only had simple roofs, one floor level per building and no public buildings. Request and package of
+`scripts/district.py` follow contract 2. Decisions worth knowing:
+
+* `scripts/roofs.py` is a weighted straight skeleton (a wavefront that moves the edges inwards). An edge with speed 0 is a gable
+  or a party wall. An upright edge next to an inner corner becomes an eave, or the roof gets a cliff there. Lines are noded on a
+  1 mm grid. If an outline defeats it, it is tried again with less overhang and edges moved by millimetres, then without spikes and
+  strips under 60 cm. Blender only gets finished faces (`roofs` in the plan). Roofs drawn by a layout keep the old way.
+* A courtyard drawn as a hole splits the part into pieces without holes; the walls along the cuts vanish as between any two parts.
+* The base of a building is the pavement at its door, not the lowest ground (`prep.py --dem`, `base` and `found` in the plan). The
+  plinth steps down with the street, windows and shops of a sloping front follow it, what would be buried is left out.
+* `scripts/ground.py` is the only place that reads heights, so that doors and pavements agree.
+* `scripts/works.py`: stairs (`highway=steps`), bridges and retaining walls as plain solids (`works` in the site file). A bridge is
+  only built where the height model has at least 1.2 m under it; ways side by side share one deck; piers keep off the streets below.
+* `scripts/landmarks.py`: churches, markets, town halls, palaces... get a design that fits their outline. It is a building of the
+  right kind, not a copy of the real one. Mapped parts with heights are kept.
+* Spikes in an outline made the boolean lose whole church walls. Parts are cleaned before anything is planned on them.
+* Every part and every moulding is now cut only by the openings near it, not by all of the building: 52 s became 3 s for a palace
+  with 470 windows. A building with lost walls is first tried whole with the other solvers, then part by part.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)
@@ -622,9 +643,9 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 * `Site_Context` is preview context – drop it if the real city is generated around.
 
 ## Known limitations
-* Polygon holes (14/807 polygons in the box) are filled; courtyards inside a single part
-  are lost (courtyards made of separate 0-floor parts work).
-* Pitched roofs only on convex parts with ≤ 8 vertices; other parts get flat roofs.
+* Landmarks follow their outline, kind and mapped heights, not their real architecture.
+* Stairs follow a smoothed 5 m height model: their number of steps is plausible, not surveyed.
+* A window that looks into a slot under 80 cm between two parts is reported as walled up.
 * Facade runs come from cleaned catastro edges; very short runs (< 1.7 m) get no windows.
 * Parts of neighbouring buildings outside the selection are treated as present (their
   walls are not generated, so party walls show as medianeras) – correct for a full city run.
@@ -635,7 +656,6 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 ## Ideas / next steps
 * Lowered curbs (vados) at crossings, give-way/stop lines and lane arrows at junctions, SER
   parking bay colours, parked cars, traffic signs from OSM `traffic_sign`.
-* Steeper sites: step the ground floor per facade run instead of one base per building.
 * **More optimisation**: facade plants as instances too, merge flat-colour materials into an
   atlas, KTX2/Basis textures once Godot supports them in glTF, MultiMesh conversion of the
   prop instances in the import script, per-tile merging of LOD2 buildings, impostors for trees

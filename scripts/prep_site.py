@@ -14,10 +14,8 @@ Invented towns (scripts/layout.py) use it too: <osm.json> then also has surfaces
 2D work only (polygon offsets/unions with shapely); every bit of 3D geometry is made in Blender GN
 (blender/site_tree.py).
 """
-import sys, json, math
-import numpy as np
-import tifffile
-from scipy import ndimage
+import sys, os, json, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapely.geometry import LineString, Polygon, MultiPolygon, Point, box, GeometryCollection
 from shapely.ops import unary_union, substring
 from shapely.geometry.polygon import orient
@@ -48,62 +46,9 @@ BOX = box(X0, Y0, X1, Y1)
 BIG = box(X0 - 40, Y0 - 40, X1 + 40, Y1 + 40)       # work area (avoid boundary artefacts)
 
 # ------------------------------------------------------------------ DEM
+import ground as heightmap
 RELIEF = osm.get('relief')                  # invented places (scripts/layout.py) bring their own height grid
-if RELIEF:
-    win = np.array(RELIEF['h'])
-
-    def dem_at(lx, ly):
-        fc, fr = (lx - RELIEF['x0']) / RELIEF['step'], (ly - RELIEF['y0']) / RELIEF['step']
-        i0, j0 = min(max(int(fr), 0), win.shape[0] - 2), min(max(int(fc), 0), win.shape[1] - 2)
-        a, b = fr - i0, fc - j0
-        return float(win[i0, j0] * (1 - a) * (1 - b) + win[i0, j0 + 1] * (1 - a) * b + win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
-else:
-    with tifffile.TiffFile(DEM) as tf:
-        pg = tf.pages[0]
-        tags = {t.name: t.value for t in pg.tags.values()}
-        sx, sy = tags['ModelPixelScaleTag'][:2]
-        tx, ty = tags['ModelTiepointTag'][3:5]
-        nodata = float(tags.get('GDAL_NODATA', -9999))
-        dem = pg.asarray().astype(np.float64)
-    # crop to the work area (+ blur margin)
-    c0 = int((CX + X0 - 60 - tx) / sx); c1 = int((CX + X1 + 60 - tx) / sx) + 1
-    r0 = int((ty - (CY + Y1 + 60)) / sy); r1 = int((ty - (CY + Y0 - 60)) / sy) + 1
-    win = dem[r0:r1, c0:c1].copy()
-    win[win <= nodata + 1] = np.nan
-    if np.isnan(win).any():
-        win[np.isnan(win)] = np.nanmedian(win)
-    # MDT05 has 1-2 m steps between neighbouring cells around buildings: median + gaussian (~10 m)
-    win = ndimage.median_filter(win, size=3)
-    win = ndimage.gaussian_filter(win, sigma=1.6)
-
-    def dem_at(lx, ly):
-        """bilinear sample at local coords (pixel-is-area)"""
-        X, Y = CX + lx, CY + ly
-        fc = (X - tx) / sx - 0.5 - c0
-        fr = (ty - Y) / sy - 0.5 - r0
-        i0, j0 = int(math.floor(fr)), int(math.floor(fc))
-        a, b = fr - i0, fc - j0
-        i0 = min(max(i0, 0), win.shape[0] - 2); j0 = min(max(j0, 0), win.shape[1] - 2)
-        v = (win[i0, j0] * (1 - a) * (1 - b) + win[i0, j0 + 1] * (1 - a) * b +
-             win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
-        return float(v)
-
-if osm.get('blend_border') and not RELIEF:      # the smooth ground meets the measured one around the site (scripts/district.py)
-    smooth_at, smooth, rough = dem_at, win, dem[r0:r1, c0:c1].copy()
-    rough[rough <= nodata + 1] = np.nan
-    rough = np.where(np.isnan(rough), smooth, rough)
-
-    def dem_at(lx, ly):
-        global win
-        k = min(lx - X0, X1 - lx, ly - Y0, Y1 - ly) / osm['blend_border']
-        k = min(max(k, 0.0), 1.0); k = k * k * (3 - 2 * k)
-        z = smooth_at(lx, ly) if k > 0 else 0.0
-        if k < 1:
-            win = rough
-            z = z * k + smooth_at(lx, ly) * (1 - k)
-            win = smooth
-        return z
-
+dem_at = heightmap.sampler(osm, DEM, (CX, CY), (X0, Y0, X1, Y1))
 Z0 = round(dem_at(0.0, 0.0), 2)
 STEP = 1.0
 nx, ny = int((X1 - X0) / STEP) + 1, int((Y1 - Y0) / STEP) + 1
@@ -174,8 +119,9 @@ def sw_h(g):
     return 0.15 if st.get('sidewalk', 5) else 0.04
 
 
+planned = {b['bid']: b['base'] for b in inp['buildings'] if 'base' in b}      # (prep.py --dem: the doors stand on the street)
 for bid, shapes in sel_shapes.items():
-    bases[bid] = round(min(ring_min_terrain(s) for s in shapes) + sw_h(shapes[0]), 3)
+    bases[bid] = planned[bid] if bid in planned else round(min(ring_min_terrain(s) for s in shapes) + sw_h(shapes[0]), 3)
 for c in context:
     c['base'] = round(ring_min_terrain(Polygon(c['poly'])) + sw_h(Polygon(c['poly'])), 3)
 
@@ -201,12 +147,17 @@ def parking_extent(tags, side):
     return {'parallel': 2.2, 'diagonal': 4.4, 'perpendicular': 4.8}.get(ori, 2.2)
 
 
+import works as structures                  # stairs, bridges, retaining walls (real places only)
+W = structures.Works()
+bridges = [] if RELIEF else [b for b in structures.find_bridges([(i, oloc(w['pts']), w['tags']) for i, w in enumerate(osm['ways'])], terrain) if b['deck'].intersects(BOX)]
+on_bridge = {i for b in bridges for i in b['ways']}
+
 roads, ped_lines, crossing_ways, ped_areas, green_areas, tree_plazas, ped_half = [], [], [], [], [], [], []
 node_use = {}
-for w in osm['ways']:
+for wi, w in enumerate(osm['ways']):
     t = w['tags']; hw = t.get('highway')
     pts = oloc(w['pts'])
-    if len(pts) < 2:
+    if len(pts) < 2 or wi in on_bridge:
         continue
     if hw in CAR and t.get('area') != 'yes' and t.get('tunnel') not in ('yes',) and t.get('layer', '0') in ('0', '', None):
         oneway = t.get('oneway') in ('yes', '1', 'true', '-1')
@@ -392,6 +343,31 @@ for g in flat_lines(merged):
         walls.append([[round(x, 3), round(y, 3)] for x, y in g.simplify(0.05).coords])
 
 
+# ------------------------------------------------------------------ stairs, bridges, retaining walls (scripts/works.py)
+stair_area, deck_area, bridge_lamps, retained = Polygon(), Polygon(), [], []
+if not RELIEF:
+    for b in bridges:
+        bridge_lamps += structures.bridge(W, b, terrain, road_all, BOX)
+    deck_area = unary_union([b['deck'] for b in bridges]) if bridges else deck_area
+    stair_area = structures.stairs(W, [(oloc(w['pts']), w['tags']) for w in osm['ways'] if w['tags'].get('highway') == 'steps' and w['tags'].get('tunnel') != 'yes' and len(w['pts']) > 1], terrain, BUILD, road_all.buffer(.05), BOX)
+    retained = structures.retaining(W, BIG.difference(BUILD).difference(unary_union([road_all, side, ped, OWN])), unary_union([road_all, side, ped]), BUILD,
+                                    unary_union([stair_area.buffer(1.0), deck_area.buffer(1.5)]), BOX, terrain, {'x0': X0, 'y0': Y0, 'step': STEP, 'h': heights}, green)
+    if retained:
+        _r = unary_union(retained).buffer(1.2)
+        walls = [[[round(x, 3), round(y, 3)] for x, y in g.coords] for w in walls for g in flat_lines(LineString(w).difference(_r)) if g.length > 1.5]
+        _dem = terrain
+
+        def terrain(lx, ly):
+            """the ground with its terraces"""
+            if not (X0 <= lx <= X1 and Y0 <= ly <= Y1):
+                return _dem(lx, ly)
+            i, j = min(int((lx - X0) / STEP), nx - 2), min(int((ly - Y0) / STEP), ny - 2); a, b = (lx - X0) / STEP - i, (ly - Y0) / STEP - j
+            return (heights[j][i] * (1 - a) + heights[j][i + 1] * a) * (1 - b) + (heights[j + 1][i] * (1 - a) + heights[j + 1][i + 1] * a) * b
+    if W.rows:
+        print('works', len(W.rows), 'pieces: stairs', round(stair_area.area), 'm2, bridges', [(round(b['path'].L), round(b['l'] - b['r'], 1)) for b in bridges], 'm, retaining walls', round(sum(w.length for w in retained)), 'm')
+clear_of = unary_union([stair_area.buffer(.3), deck_area.buffer(1.0), *[w.buffer(.9) for w in retained]])      # nothing stands there
+
+
 def rings(geom, clip=BOX):
     geom = geom.intersection(clip)
     out = []
@@ -565,7 +541,7 @@ for r in roads:
             except Exception:
                 pass
 park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
-plan = {'side': side, 'curb': curb, 'ped': ped, 'green': green, 'tree_plazas': tree_plazas, 'yard': yard.intersection(BOX), 'carr': carr,
+plan = {'side': side.difference(clear_of), 'curb': curb, 'ped': ped.difference(clear_of), 'green': green.difference(clear_of), 'tree_plazas': [g.difference(clear_of) for g in tree_plazas], 'yard': yard.intersection(BOX).difference(clear_of), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
                  'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
@@ -584,7 +560,7 @@ for f in osm.get('fences', []) + gardens[0]:
             x, y = a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n
             given.append({'k': f['k'], 'p': [round(x, 3), round(y, 3), round(surface_z(x, y), 4)], 'yaw': round(yaw, 4), 's': [round(L_ / n / f['L'], 4), 1, 1], 'given': 1})
 plan['given'] = given
-props = Planner(plan).run()
+props = Planner(plan).run() + [{'k': 5, 'v': 0, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'yaw': round(a, 4), 's': 1.0} for x, y, z, a in bridge_lamps]
 street = given + street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
 _kc = {}
 for p_ in props:
@@ -594,7 +570,7 @@ out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
        'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
        'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
-       'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {})}
+       'axes': axes, 'points': pts, 'walls': walls, 'works': W.rows, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {})}
 json.dump(out, open(OUT, 'w'))
 print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),
