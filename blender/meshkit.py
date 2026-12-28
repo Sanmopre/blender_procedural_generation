@@ -22,10 +22,10 @@ def unit(a):
 class Mesh:
     def __init__(self, lod=0):
         self.lod = lod
-        self.v, self.f, self.m, self.uv, self.s = [], [], [], [], []
+        self.v, self.f, self.m, self.uv, self.s, self.n = [], [], [], [], [], []       # n: normals per corner of a face or None
 
     # ------------------------------------------------------------ raw
-    def add(self, vs, fs, mat, uvs=None, smooth=False, closed=True):
+    def add(self, vs, fs, mat, uvs=None, smooth=False, closed=True, normals=None):
         """uvs: one (u, v) per vertex; closed solids are turned outside out"""
         if closed:
             vol = 0.0
@@ -39,7 +39,7 @@ class Mesh:
         self.v += vs
         for f in fs:
             self.f.append(tuple(b + i for i in f)); self.m.append(mat); self.s.append(smooth)
-            self.uv.append([uvs[i] for i in f] if uvs else None)
+            self.uv.append([uvs[i] for i in f] if uvs else None); self.n.append([normals[i] for i in f] if normals else None)
 
     def merge(self, other, t=(0, 0, 0), yaw=0.0, s=1.0):
         c, q = math.cos(yaw), math.sin(yaw)
@@ -47,6 +47,7 @@ class Mesh:
         self.v += [((x * c - y * q) * s + t[0], (x * q + y * c) * s + t[1], z * s + t[2]) for x, y, z in other.v]
         self.f += [tuple(b + i for i in f) for f in other.f]
         self.m += other.m; self.uv += other.uv; self.s += other.s
+        self.n += [n and [(a * c - b_ * q, a * q + b_ * c, d) for a, b_, d in n] for n in other.n]
 
     # ------------------------------------------------------------ solids
     def box(self, x0, x1, y0, y1, z0, z1, mat, c=0.0):
@@ -155,10 +156,10 @@ class Mesh:
         fs += [tuple(reversed(range(seg))), tuple((len(prof) - 1) * seg + k for k in range(seg))]
         self.add(vs, fs, mat, smooth=smooth)
 
-    def card(self, p0, p1, p2, p3, mat, uv=(0, 0, 1, 1)):
+    def card(self, p0, p1, p2, p3, mat, uv=(0, 0, 1, 1), n=None):
         """textured quad p0 (u0, v0) -> p1 (u1, v0) -> p2 (u1, v1) -> p3 (u0, v1); its front is counter-clockwise"""
         u0, v0, u1, v1 = uv
-        self.add([p0, p1, p2, p3], [(0, 1, 2, 3)], mat, uvs=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)], closed=False)
+        self.add([p0, p1, p2, p3], [(0, 1, 2, 3)], mat, uvs=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)], closed=False, normals=n)
 
     def text(self, s, size, mat, x=0.0, y=0.0, z=0.0, depth=0.02, maxw=None):
         """raised lettering on a wall, centred at (x, z), readable from +Y (outside)"""
@@ -205,4 +206,6 @@ class Mesh:
                 uv += [(dot(self.v[i], t) / k, dot(self.v[i], bt) / k) for i in f]
             me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(uv, np.float32).ravel())
         me.update(calc_edges=True)
+        if any(self.n):                                                 # leaves shaded as one soft volume; (0, 0, 0) = the normal of the face
+            me.normals_split_custom_set([v for f, n in zip(self.f, self.n) for v in (n or [(0, 0, 0)] * len(f))])
         return me

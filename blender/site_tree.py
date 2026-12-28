@@ -21,7 +21,11 @@ from gn import Tree
 CLASSES = [('asphalt', 0.0, 'road_asphalt'), ('gutter', 0.005, 'road_gutter'), ('curb', 0.16, 'road_curb'),
            ('sidewalk', 0.15, 'sidewalk'), ('setts', 0.02, 'setts'), ('slabs', 0.03, 'slabs'), ('mosaic', 0.03, 'mosaic'),
            ('brickpave', 0.03, 'brickpave'), ('grass', 0.04, 'grass'),
+           # surfaces of the invented places (scripts/places.py)
+           ('lawn', 0.06, 'g_lawn'), ('gravel', 0.035, 'g_gravel'), ('path', 0.05, 'g_path'), ('drive', 0.04, 'g_drive'), ('concrete', 0.03, 'g_yard'), ('plaza', 0.04, 'g_plaza'),
+           ('crop', 0.05, 'g_crop'), ('sand', 0.0, 'g_sand'), ('wetsand', 0.0, 'g_wetsand'), ('deck', 0.05, 'deck'),
            ('ground', 0.0, 'dirt')]
+COMPOSED = ('setts', 'slabs', 'mosaic', 'brickpave', 'sidewalk', 'g_lawn', 'g_gravel', 'g_yard', 'g_plaza', 'g_crop', 'g_sand', 'g_wetsand', 'g_road', 'g_cobble')      # 8 m textures
 TERRAIN_T = 1.0      # thickness of the terrain solid
 
 
@@ -36,8 +40,9 @@ def _mode(nd, prop, value, sock=None):
     return nd
 
 
-def build(M, uv_tree, MATLIST, present=None, angle=0.0):
+def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     """angle: direction of the streets, the composed pavements are laid along it.
+    look: {class: material key} of the style, instead of the third column of CLASSES.
     present: names of the surface classes that have polygons in this region (None = all). A Boolean
     INTERSECT with an empty prism returns the whole terrain solid, so missing classes must be skipped."""
     t = Tree('SB_Site',
@@ -102,6 +107,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0):
     tsolid = merge(t.join(ex['Mesh'], T))
 
     areas = obj('Areas')
+    look = look or {}
     surf = {}
     for ci, (name, dz, mk) in enumerate(CLASSES):
         if present is not None and name not in present:
@@ -117,7 +123,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0):
         solid = t.xform(tsolid, t=(0, 0, dz))
         s = t.boolean('INTERSECT', bs=[solid, prism])
         s = t.delete(s, t.normal().z.lt(-0.3), 'FACE')                 # bottom
-        s = t.setmat(s, M[mk])
+        s = t.setmat(s, M[look.get(name, mk)])
         surf[name] = s
     road = t.join(surf['asphalt'], surf['gutter'])
     walk = t.join(surf['sidewalk'], surf['curb'], surf['setts'], surf['slabs'], surf['mosaic'], surf['brickpave'])
@@ -216,7 +222,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0):
     p = t.pos(); ca, sa = math.cos(angle), math.sin(angle)
     along = t.vec((p.x * ca + p.y * sa) / 8.0, (p.y * ca - p.x * sa) / 8.0, 0)
     up = t.normal().z.gt(0.5)
-    for k in ('setts', 'slabs', 'mosaic', 'brickpave', 'sidewalk'):
+    for k in sorted({look.get(n, m) for n, _, m in CLASSES if present is None or n in present} & set(COMPOSED)):
         sel = t.n('GeometryNodeMaterialSelection', {'Material': M[k]})[0]
         layer0 = t.store(layer0, 'UVMap', along, 'FLOAT2', 'CORNER', sel=sel & up)
 

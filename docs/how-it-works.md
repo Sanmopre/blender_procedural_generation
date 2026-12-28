@@ -1,0 +1,31 @@
+# How it works
+
+```text
+styles/<name>.json
+   │  scripts/layout.py      two streets, plots, buildings, gardens, things
+   │  scripts/prep.py        every façade: openings, mouldings, pieces
+   │  scripts/prep_site.py   pavements, kerbs, street furniture, cars, trees
+   ▼
+blender/build.py             Geometry Nodes, collision check, three levels of detail
+   ├─ out/<name>.blend, out/<name>.glb     for Blender and Godot
+   ├─ out/<name>_*.png                     photos
+   └─ web/optimize.mjs → docs/models/<name>.glb     the light copy on these pages
+```
+
+## Nothing cuts into anything else
+
+Before anything is placed, `blender/collisions.py` compares the real shapes of all pieces: balconies, shutters, lamps, plants,
+signs, tables, cars, trees. A piece that touches another one is moved a little, and left out if there is no free spot. The build
+then checks the result again and names whatever still overlaps.
+
+## Real places
+
+Layouts can also come from maps. With Spanish cadastre and OpenStreetMap extracts the same rules rebuild an existing town, on its
+real terrain. The Huelva data in `data/` is an example, and `run.ps1` shows the steps.
+
+## Installing
+
+- Python 3.11 or later with `bpy` (Blender as a Python module), `numpy`, `scipy`, `shapely` and `pillow`
+- `python scripts/assets.py` downloads the textures and models, `python scripts/make_textures.py` makes the derived ones
+- Node 20 or later for the web models: `npm install` in `web/`
+- These pages: `pip install -r docs/requirements.txt`, then `mkdocs serve`

@@ -7,26 +7,33 @@ blender/main_tree.py instances:
                                                                   op 2 = laid over it (parapets, copings)
   decor     {k: "kit|{parameters}" (blender/facade_kits.py), p, yaw, bid, s}
 
-Five families of building, picked by year and use and kept different from their neighbours:
+The Spanish families, picked by year and use (or by the weights of the style preset) and kept different from their neighbours:
   eclectic  1900-1955 bourgeois block: pilasters or quoins, pediments, bulged balconies, balustrade with urns
   andaluz   lime-washed or albero walls, glazed bays (cierros), pot-bellied grilles, tiled dado, flower pots
   regional  brick and glazed tile, arched windows, rafter eaves
   block     1960-90 housing block: brick, sliding windows, blinds, awnings, laundry, air conditioning
   modern    from 1992: big openings, glass balconies, thin frames, polished stone base
   civic     public buildings: rusticated ground floor, arches, flags
+More families (lofts, towers, houses, cottages, sheds...) live in families.py.
 """
 import json, math, random
+import families
 
 NAMES = ['FARMACIA', 'PANADERÍA', 'BAR', 'FRUTERÍA', 'CAFETERÍA', 'PELUQUERÍA', 'FERRETERÍA', 'ESTANCO', 'MERCERÍA',
          'CARNICERÍA', 'LIBRERÍA', 'ULTRAMARINOS', 'HELADERÍA', 'FLORISTERÍA', 'ZAPATERÍA', 'BODEGA', 'JOYERÍA', 'MODAS LOLA']
 DISPLAY = [0, 1, 3, 4, 3, 2, 5, 5, 2, 1, 5, 4, 1, 4, 2, 4, 5, 2]       # which window display goes with each trade
+# the same trades in other languages (the planners go by the Spanish names above)
+SHOP_NAMES = {'en': ['PHARMACY', 'BAKERY', 'BAR', 'GREENGROCER', 'COFFEE', 'HAIR', 'HARDWARE', 'NEWS', 'TAILOR', 'BUTCHER', 'BOOKS', 'DELI', 'GELATO', 'FLOWERS', 'SHOES', 'WINE BAR', 'JEWELLER', 'VINTAGE'],
+              'de': ['APOTHEKE', 'BÄCKEREI', 'WEINSTUBE', 'OBST & GEMÜSE', 'CAFÉ', 'FRISEUR', 'EISENWAREN', 'TABAK', 'STOFFE', 'METZGEREI', 'BÜCHER', 'FEINKOST', 'EISCAFÉ', 'BLUMEN', 'SCHUHE', 'WEINHAUS', 'JUWELIER', 'MODE']}
 STREETS = ['C/ MARINA', 'C/ PUERTO', 'C/ RÁBIDA', 'C/ PALOS', 'C/ BOCAS', 'C/ TETUÁN', 'C/ MÉNDEZ N.', 'C/ CONCEPCIÓN']
 # wall materials (blender/materials.py M['wall']): 0 white 1 cream 2 ochre 3 salmon 4 red brick 5 brown brick 6 almagra
 # 7 lime 8 albero 9 pale blue 10 old brick 11 mosaic tile
 WALLS = {'eclectic': [1, 3, 2, 9, 0], 'andaluz': [7, 8, 0, 6], 'regional': [10, 7, 6], 'block': [4, 5, 11, 1], 'modern': [0, 11, 5, 1], 'civic': [2, 7, 1]}
 
 
-def family(year, use, rnd):
+def family(year, use, rnd, preset=None):
+    if preset and preset.get('families'):                               # weights given by the style
+        return rnd.choices(list(preset['families']), list(preset['families'].values()))[0]
     if 'publicServices' in use:
         return 'civic' if year < 1975 else 'modern'
     if year < 1962:
@@ -34,17 +41,28 @@ def family(year, use, rnd):
     return 'block' if year < 1992 else 'modern'
 
 
-def choose_style(ref, year, use, maxf, near):
-    """near: styles of the neighbours decided so far (avoid the same wall or family next door)"""
+def choose_style(ref, year, use, maxf, near, preset=None, own=None):
+    """near: styles of the neighbours decided so far (avoid the same wall or family next door). preset: the "buildings" part of a
+    style file. own: what the layout already decided for this building"""
+    preset, own = preset or {}, own or {}
     rnd = random.Random(ref)
     best = None
     for k in range(12):
-        fam = family(year, use, rnd)
-        wall = rnd.choice(WALLS[fam])
+        fam = own.get('family') or family(year, use, rnd, preset)
+        walls = preset.get('walls', {}).get(fam) or WALLS.get(fam) or families.DEFAULTS[fam]['walls']
+        wall = own.get('wall_mat', rnd.choice(walls))
         clash = sum((n['wall_mat'] == wall) * 3 + (n['family'] == fam) for n in near)
         if best is None or clash < best[0]:
             best = (clash, fam, wall)
     _, fam, wall = best
+    streets = preset.get('streets') or STREETS
+    if fam in families.DEFAULTS:
+        st = {**families.BASE, **{k: v for k, v in families.DEFAULTS[fam].items() if k != 'walls'}, 'family': fam, 'wall_mat': wall, 'awning': rnd.randrange(6), 'blind': rnd.randrange(3),
+              'number': rnd.randrange(1, 60), 'accent': rnd.randrange(6), 'street': rnd.choice(streets), 'seed': rnd.randrange(1 << 30), 'lang': preset.get('lang', 'en')}
+        if fam == 'timber':
+            st['fr'] = rnd.choice([1, 0, 2, 1]); st['shops'] = int(rnd.random() < .65)
+        st.update(preset.get('all', {})); st.update(own)
+        return st
     old = fam in ('eclectic', 'andaluz', 'regional', 'civic')
     st = {'family': fam, 'wall_mat': wall, 'upper_h': 3.3 if fam in ('eclectic', 'civic') else 3.15 if old else 2.95,
           'fr': rnd.choice({'eclectic': [1, 0, 2, 4], 'andaluz': [2, 1, 4], 'regional': [1, 2], 'block': [0, 0, 1], 'modern': [3, 3, 0], 'civic': [1, 2]}[fam]),
@@ -58,8 +76,9 @@ def choose_style(ref, year, use, maxf, near):
           'pitched': 0 if fam == 'eclectic' and rnd.random() < .7 else 1 if old else (1 if maxf <= 2 or rnd.random() < .3 else 0),
           'cornice': {'eclectic': rnd.choice(['dentils', 'modillions']), 'civic': 'modillions', 'andaluz': 'plain', 'regional': 'plain', 'block': 'thin', 'modern': 'thin'}[fam],
           'awning': rnd.randrange(6), 'blind': rnd.randrange(3), 'number': rnd.randrange(1, 60),
-          'street': rnd.choice(STREETS), 'seed': rnd.randrange(1 << 30)}
+          'street': rnd.choice(streets), 'seed': rnd.randrange(1 << 30), 'accent': rnd.randrange(6), 'lang': preset.get('lang', 'es')}
     st['shops'] = 0 if fam == 'civic' else 1 if ('retail' in use or 'office' in use or maxf >= 3 and rnd.random() < .7) else 0
+    st.update(preset.get('all', {})); st.update(own)
     return st
 
 
@@ -94,7 +113,7 @@ class Facades:
         if sill > .2:
             self.put('sill', u, z, w=w, z=sill, stone=self.st['family'] != 'modern')
         if sur != 'none':
-            self.put('surround', u, z, w=w, h=h, z=sill, arch=arch, st=sur, mat='stone' if sur == 'quoin' else 'cornice')
+            self.put('surround', u, z, w=w, h=h, z=sill, arch=arch, st=sur, mat='stone' if sur == 'quoin' else 'trim_white' if self.st['family'] == 'house' else 'cornice')
         if hood:
             self.put('hood', u, z, w=w, z=round(sill + h + (.17 if sur == 'mould' else .13), 3), st=hood)
         if blind and arch == 'flat' and rnd.random() < .75:
@@ -168,6 +187,20 @@ class Facades:
             elif fam != 'civic' and rnd.random() < .10:
                 self.ac(u, z + .12)
 
+    def balcony_set(self, u, z, w, d):
+        """a chair or two and a towel on a deep terrace"""
+        rnd = self.rnd
+        if rnd.random() < .7:
+            self.put('terrace_set', u + rnd.uniform(-.3, .3), z + .03, out=round(d * .5, 2), c=rnd.randrange(6))
+        else:
+            self.balcony_life(u, z, w * .5, d)
+
+    def edge(self, g, st):
+        """a whole edge of a roof (run() sees only the pieces that are not covered by a neighbour)"""
+        self.g, self.st, self.bid = g, st, g['bid']
+        self.rnd = random.Random(st['seed'] * 17 + g['seg'])
+        families.edge(self, g, st)
+
     def ac(self, u, z):
         self.put('model', u, z, n='exterior_aircon_unit', ratio=.4, wall=True, far=False, s=(.66, .66, .66))
 
@@ -188,6 +221,10 @@ class Facades:
         flat = not g['roof']
         self.shut = rnd.random() < .6
         wall = f'wall:{st["wall_mat"]}'
+        self.street_name = street_name
+        if fam in families.RUN:
+            families.RUN[fam](self, g, st)
+            return
         if g['win'] and street:
             self.trim(g, st, wall)
         elif g['win']:
@@ -331,19 +368,20 @@ class Facades:
     def shop(self, u, bw, gh, fam):
         rnd = self.rnd
         i = (self.shop_i * 7 + 3) % len(NAMES); self.shop_i += 1
-        w = max(1.3, min(math.floor((bw - .72) * 5) / 5, 3.6)); h = 2.8
+        w = max(1.3, min(math.floor((bw - .72) * 5) / 5, 3.6)); h = 2.8 if gh > 3.6 else 2.5
+        name = SHOP_NAMES.get(self.st.get('lang'), NAMES)[i]
         wood = fam in ('eclectic', 'andaluz', 'regional') and rnd.random() < .7
         closed = 0.0 if wood else rnd.choice([0, 0, 0, .25, 1.0])
         c = rnd.choice([1, 2, 4, 3]); sign = rnd.randrange(4); side = rnd.choice([-1, 1])
         self.cut(u, 0, w=w, h=h, z=0.0, arch='flat', rec=.22)
         self.put('pane', u, 0, w=w, h=h, z=0.0, i=DISPLAY[i], disp=True, rec=.20)
-        self.put('shop', u, 0, w=w, h=h, st='wood' if wood else 'alu', name=NAMES[i], c=c, closed=closed, sign=sign, side=side)
+        self.put('shop', u, 0, w=w, h=h, st='wood' if wood else 'alu', name=name, c=c, closed=closed, sign=sign, side=side)
         if i == 0:
             self.put('blade_sign', u + bw / 2 - .12, 3.0, st='cross')
         elif rnd.random() < .5:
-            self.put('blade_sign', u + bw / 2 - .12, 2.95, name=NAMES[i].split()[0], sign=rnd.randrange(3))
+            self.put('blade_sign', u + bw / 2 - .12, 2.95, name=name.split()[0], sign=rnd.randrange(3))
         if closed < .9 and rnd.random() < .55:
-            self.put('awning', u, h - .04 if not wood else h + .16, out=.102 if wood else .012, w=round(w - .1, 2), c=rnd.randrange(6), d=1.25, drop=.55, name=NAMES[i])
+            self.put('awning', u, h - .04 if not wood else h + .16, out=.102 if wood else .012, w=round(w - .1, 2), c=rnd.randrange(6), d=1.25, drop=.55, name=name)
         if rnd.random() < .35:
             self.put('model', u - side * (w / 2 + .18), 3.55, n='security_camera_01', ratio=.3, wall=True, far=False)
         g = self.g
@@ -463,10 +501,19 @@ class Facades:
             return
         e = max(zip(poly, poly[1:] + poly[:1]), key=lambda s: math.dist(*s))
         yaw = math.atan2(e[1][1] - e[0][1], e[1][0] - e[0][0])
-        done = []
+        done, own = [], {}
+        new = st['family'] in families.RUN
+        if st['family'] == 'factory' and P.area > 250 and families.sawtooth(self, poly, z, st, bid):
+            return
         want = [('stair', 2.4)] if P.area > 70 else []
         want += rnd.sample([('solar', 2.3), ('pergola', 2.6), ('clothesline', 2.0), ('clothesline', 2.0), ('skylight', 1.1), ('antenna', .8), ('antenna', .8), ('plants', .9), ('plants', .9), ('vent', .5), ('vent', .5)],
                            min(11, 2 + int(P.area / 22)))
+        if new:
+            q = families.ROOF.get(st['family'], [])
+            own = {f'{k}{i}': (k, kw) for i, (k, r, kw) in enumerate(q)}
+            want = [(f'{k}{i}', r) for i, (k, r, kw) in enumerate(q) if P.area > (60 if r > 1.5 else 25)]
+            if st['family'] != 'tower':
+                want = want[:2] + rnd.sample(want[2:], min(len(want[2:]), 1 + int(P.area / 40)))
         x0, y0, x1, y1 = inner.bounds
         for k, r in want:
             for _ in range(40):
@@ -477,6 +524,7 @@ class Facades:
             else:
                 continue
             q = yaw + rnd.choice([0, math.pi / 2, math.pi, -math.pi / 2])
+            k, kw = own.get(k, (k, None))
             if k == 'stair':
                 self.g = {'sx': x, 'sy': y, 'dx': math.cos(q), 'dy': math.sin(q), 'yaw': q}
                 self.strip(f'wall:{st["wall_mat"]}', -1.6, 1.6, -1.3, 1.3, z, z + 2.5, 2)
@@ -487,6 +535,9 @@ class Facades:
                 for i in range(rnd.randint(2, 4)):
                     self.decor.append({'k': 'model|' + json.dumps({'far': False, 'n': rnd.choice(['potted_plant_01', 'potted_plant_02', 'planter_box_01', 'potted_plant_04']), 'ratio': .12}, sort_keys=True),
                                        'p': [round(x + rnd.uniform(-.7, .7), 3), round(y + rnd.uniform(-.7, .7), 3), z], 'yaw': rnd.uniform(0, 6), 'bid': bid, 's': [1, 1, 1]})
+            elif kw is not None:
+                if k == 'solar': q = math.pi
+                self.decor.append({'k': k + '|' + json.dumps(kw, sort_keys=True), 'p': [round(x, 3), round(y, 3), z], 'yaw': round(q, 4), 'bid': bid, 's': [1, 1, 1]})
             else:
                 name, kw = {'solar': ('solar', {'n': rnd.choice([2, 3])}), 'pergola': ('pergola', {'seed': rnd.randrange(3)}), 'clothesline': ('clothesline', {'seed': rnd.randrange(5)}),
                             'skylight': ('skylight', {}), 'antenna': ('antenna', {}), 'vent': ('vent_cowl', {})}[k]

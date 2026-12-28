@@ -542,6 +542,21 @@ use boxes, trees are not tested, and parts inside one kit (flower box on its rai
   frames, curtains, blinds and weathering.
 * The import script has a `Street` range (0-45, 45-140, 140-600 m).
 
+## Revision 9: a generator with styles
+
+Huelva is now one use of a general generator. `scripts/generate.py <style>` builds a small sample (one crossing, four corners)
+of any style in `styles/`; the real-data steps of `run.ps1` are unchanged. The documentation (`mkdocs serve`) shows each sample as
+a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
+
+* `scripts/families.py`: a building family only decides what goes where on one facade run; the pieces are kits
+  (`world_kits`, `nature_kits`, `vehicle_kits`, `place_kits` in `blender/`), so the collision check covers them without extra work.
+* `scripts/layout.py` writes the same two files as the cadastre and OSM extracts, plus lawns, things and fences. A layout has
+  its own coordinates (`crs: local`) and a relief formula in place of the DEM.
+* Roof pitch, overhang, material and flat-roof surface are attributes of every building part.
+* Blank party walls (medianeras) keep their own material only in the Andalusian style and in real towns.
+* The missing-wall check looks 0.7 m into the wall, because belfry openings and church doors are half a metre deep.
+* Web models (`web/optimize.mjs`): LOD0 only, repeated pieces as GPU instances, WebP, meshopt. About a fifth of the full GLB.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)

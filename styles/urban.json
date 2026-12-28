@@ -1,0 +1,191 @@
+{
+ "name": "urban",
+ "title": "Urban area",
+ "seed": 21,
+ "about": "Dense city blocks: brick lofts with fire escapes and water towers next to recent flats with glass balconies, traffic lights, parked cars, a pocket park with a food truck.",
+ "buildings": {
+  "lang": "en",
+  "streets": ["MERCER ST", "CANAL ST"]
+ },
+ "street": {
+  "cars": 0.8,
+  "lights": true,
+  "life": ["shop_fronts", "wall_side", "ground"],
+  "skip": [6, 11]
+ },
+ "look": {"asphalt": "g_road", "gutter": "g_road", "sidewalk": "g_yard"},
+ "layout": {
+  "size": [80, 74],
+  "ground": "concrete",
+  "streets": {
+   "x": {
+    "w": 19,
+    "type": "tertiary",
+    "name": "Mercer Street",
+    "tags": {"lanes": 2, "width": "6.4", "parking__both": "parallel"}
+   },
+   "y": {
+    "w": 16,
+    "type": "residential",
+    "name": "Canal Street",
+    "tags": {"lanes": 2, "width": "6.2", "parking__right": "parallel"}
+   }
+  },
+  "crossings": [
+   [10.5, 0],
+   [-10.5, 0],
+   [0, 12.2],
+   [0, -12.2]
+  ],
+  "corners": {
+   "ne": {
+    "buildings": [
+     {
+      "parts": [
+       [0, 0, 21, 15, 6],
+       [0, 15, 13, 26, 5]
+      ],
+      "family": "loft",
+      "wall_mat": 26,
+      "number": 12
+     }
+    ]
+   },
+   "nw": {
+    "buildings": [
+     {
+      "parts": [
+       [0, 0, 24, 14, 8],
+       [0, 14, 14, 24, 6]
+      ],
+      "family": "condo",
+      "wall_mat": 27,
+      "number": 7
+     }
+    ]
+   },
+   "se": {
+    "buildings": [
+     {
+      "parts": [
+       [0, 0, 14, 15, 5]
+      ],
+      "family": "loft",
+      "wall_mat": 28,
+      "number": 5
+     },
+     {
+      "parts": [
+       [14.02, 0, 30, 14, 9]
+      ],
+      "family": "condo",
+      "wall_mat": 25,
+      "number": 31
+     }
+    ]
+   },
+   "sw": {
+    "surfaces": [
+     {
+      "cls": "gravel",
+      "disc": [14, 13, 6]
+     },
+     {
+      "cls": "gravel",
+      "line": [
+       [1, 1],
+       [14, 13],
+       [31, 26]
+      ],
+      "w": 2.6
+     },
+     {
+      "cls": "gravel",
+      "line": [
+       [30, 1],
+       [14, 13],
+       [1, 26]
+      ],
+      "w": 2.2
+     },
+     {
+      "cls": "lawn",
+      "box": [1, 1, 31, 26]
+     }
+    ],
+    "things": [
+     {
+      "kit": "fountain_big",
+      "at": [14, 13],
+      "yaw": 0,
+      "r": 2.0
+     },
+     {
+      "kit": "park_bench",
+      "at": [9.6, 13],
+      "yaw": -90
+     },
+     {
+      "kit": "park_bench",
+      "at": [18.4, 13],
+      "yaw": 90
+     },
+     {
+      "kit": "park_bench",
+      "at": [14, 17.4],
+      "yaw": 0
+     },
+     {
+      "kit": "food_truck",
+      "at": [25, 3.4],
+      "yaw": 90
+     },
+     {
+      "kit": "swing",
+      "at": [24.5, 14.0],
+      "yaw": 20
+     },
+     {
+      "kit": "garden_table",
+      "at": [6, 21],
+      "yaw": 30,
+      "c": 1
+     },
+     {
+      "kit": "garden_table",
+      "at": [21.5, 5.6],
+      "yaw": 0,
+      "c": 3
+     }
+    ],
+    "trees": [
+     {
+      "box": [2, 2, 30, 25],
+      "species": ["oak", "birch", "oak"],
+      "step": 6.6,
+      "keep": 0.8,
+      "s": [0.7, 0.95],
+      "under": 1
+     }
+    ]
+   }
+  }
+ },
+ "shots": {
+  "aerial": [
+   [58, -58, 50],
+   [0, 0, 6],
+   32
+  ],
+  "street": [
+   [-33, -3.2, 1.8],
+   [2, 1.5, 6.5],
+   21
+  ],
+  "corner": [
+   [-15, -14, 2.0],
+   [9, 10, 9],
+   18
+  ]
+ }
+}

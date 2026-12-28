@@ -1,0 +1,48 @@
+site_name: Procedural towns
+site_description: Styles of the Blender town generator, each with a 3D model to turn around
+use_directory_urls: false          # plain relative links: the built site also works from a folder or as an uploaded page
+theme:
+  name: material
+  font:
+    text: Figtree
+    code: JetBrains Mono
+  icon:
+    logo: material/home-city
+  features: [navigation.tabs, navigation.top, content.code.copy, toc.follow]
+  palette:
+    - media: '(prefers-color-scheme: light)'
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: Dark }
+    - media: '(prefers-color-scheme: dark)'
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: Light }
+extra:
+  generator: false
+  social:
+    - { icon: fontawesome/brands/github, link: https://github.com/Sanmopre/blender_procedural_generation, name: The code on GitHub }
+extra_css: [assets/site.css]
+extra_javascript:
+  - path: assets/viewer.js
+    defer: true
+markdown_extensions: [attr_list, md_in_html, tables, admonition, pymdownx.superfences, pymdownx.highlight, toc: { permalink: true }]
+exclude_docs: |
+  models/*.json
+  requirements.txt
+nav:
+  - Models: index.md
+  - Styles:
+      - Andalusian city centre: styles/andalusian.md
+      - Urban area: styles/urban.md
+      - Business district: styles/business.md
+      - Suburban zone: styles/suburb.md
+      - Village: styles/village.md
+      - Medieval old town: styles/medieval.md
+      - Industrial estate: styles/industrial.md
+      - Seaside promenade: styles/seaside.md
+  - Make your own style: make-a-style.md
+  - How it works: how-it-works.md
+  - Credits: credits.md

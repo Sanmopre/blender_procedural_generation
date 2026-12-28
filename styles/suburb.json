@@ -1,0 +1,142 @@
+{
+ "name": "suburb",
+ "title": "Suburban zone",
+ "seed": 41,
+ "about": "Detached family houses in timber siding and stone, with porches, garages and drives; gardens with pools, sheds, swings and barbecues behind board fences, hedges and picket fences.",
+ "buildings": {
+  "lang": "en",
+  "streets": ["MAPLE ROAD", "ORCHARD CLOSE"]
+ },
+ "street": {
+  "sidewalk": 1.7,
+  "cars": 0.01,
+  "life": ["ground"],
+  "skip": [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12]
+ },
+ "look": {"asphalt": "g_road", "gutter": "g_road", "sidewalk": "g_drive"},
+ "layout": {
+  "size": [60, 75],
+  "ground": "lawn",
+  "relief": 0.8,
+  "species": ["oak", "birch", "fir", "fruit"],
+  "streets": {
+   "x": {
+    "w": 11.6,
+    "type": "residential",
+    "name": "Maple Road",
+    "tags": {"lanes": 2, "width": "6.4", "lane_markings": "no"}
+   },
+   "y": {
+    "w": 11.2,
+    "type": "residential",
+    "name": "Orchard Close",
+    "tags": {"lanes": 2, "width": "6.0", "lane_markings": "no"}
+   }
+  },
+  "corners": {
+   "ne": {
+    "house": {
+     "at": [12.2, 12.75],
+     "front": "x",
+     "k": 0,
+     "side": 1,
+     "garden": ["pool"],
+     "hedge": "picket",
+     "wall_mat": 13,
+     "accent": 0,
+     "garage": [6.2, 6.8],
+     "cars": 2
+    }
+   },
+   "nw": {
+    "house": {
+     "at": [12.2, 12.75],
+     "front": "x",
+     "k": 1,
+     "side": -1,
+     "garden": ["trampoline", "swing"],
+     "hedge": "hedge",
+     "wall_mat": 28,
+     "accent": 1,
+     "garage": [3.9, 6.6]
+    }
+   },
+   "sw": {
+    "house": {
+     "at": [12.2, 12.75],
+     "front": "x",
+     "k": 5,
+     "side": 1,
+     "garden": ["pool"],
+     "hedge": "hedge",
+     "wall_mat": 16,
+     "accent": 2,
+     "roof_mat": 4,
+     "garage": [5.8, 6.8]
+    }
+   },
+   "se": {
+    "house": {
+     "at": [12.2, 12.75],
+     "front": "x",
+     "k": 3,
+     "side": -1,
+     "garden": ["swing", "trampoline"],
+     "hedge": "picket",
+     "wall_mat": 17,
+     "accent": 4,
+     "roof_mat": 2,
+     "garage": [3.9, 6.6]
+    }
+   }
+  },
+  "things": [
+   {
+    "kit": "street_light",
+    "at": [9, 4.7],
+    "yaw": 180
+   },
+   {
+    "kit": "street_light",
+    "at": [-16, -4.7],
+    "yaw": 0
+   },
+   {
+    "kit": "street_light",
+    "at": [-4.6, 22],
+    "yaw": -90
+   },
+   {
+    "kit": "car",
+    "at": [-14, -1.7],
+    "yaw": -90,
+    "st": "estate",
+    "c": 6
+   },
+   {
+    "kit": "car",
+    "at": [1.6, -24],
+    "yaw": 180,
+    "st": "hatch",
+    "c": 3
+   }
+  ]
+ },
+ "shots": {
+  "aerial": [
+   [46, -50, 38],
+   [0, 0, 1],
+   32
+  ],
+  "street": [
+   [-25, -2.6, 1.8],
+   [8, 7, 3.2],
+   24
+  ],
+  "corner": [
+   [1.5, -2.6, 2.0],
+   [13, 17, 3.6],
+   22
+  ]
+ }
+}

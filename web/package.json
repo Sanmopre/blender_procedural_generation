@@ -1,0 +1,16 @@
+{
+  "name": "style-models",
+  "private": true,
+  "type": "module",
+  "description": "Turns the GLB files from Blender into small ones for the documentation's 3D viewer",
+  "scripts": { "viewer": "node build_viewer.mjs" },
+  "dependencies": {
+    "@gltf-transform/core": "^4.2.0",
+    "@gltf-transform/extensions": "^4.2.0",
+    "@gltf-transform/functions": "^4.2.0",
+    "meshoptimizer": "^0.22.0",
+    "sharp": "^0.33.5",
+    "three": "^0.170.0"
+  },
+  "devDependencies": { "esbuild": "^0.24.0" }
+}
