@@ -1,0 +1,84 @@
+# Checks every change of the generator, and shows what it changes in the pictures (tests/looks.py).
+#   plans: seconds, no Blender. Every style from its layout to the planned pieces, and what is written down in two places.
+#   looks: builds the test scenes with Blender, checks them and compares their photos with those of main. The report is an
+#          artifact of the run. After a merge the photos of main go to the branch "looks", so the next change compares with
+#          them: nothing to update by hand. About half an hour, and this repository is private: its minutes count. So it
+#          runs only for pull requests that are ready for review and touch what it builds; "python tests/looks.py" is the same.
+name: checks
+
+on:
+  push:
+    branches: [main]
+    paths: &what ["blender/**", "scripts/**", "styles/**", "assets/**", "data/**", "tests/**", "godot/*.gd", "requirements.txt", ".github/workflows/checks.yml"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: *what
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -q -r requirements.txt pytest
+      - run: python -m pytest -q tests
+
+  looks:
+    needs: plans
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write        # the branch "looks", only after a merge
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - name: Blender as a Python module
+        run: |
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1
+          pip install -q -r requirements.txt bpy==5.3.1
+      - uses: actions/cache@v6
+        with:
+          path: |
+            textures
+            models
+          key: textures-${{ hashFiles('assets/manifest.json', 'scripts/assets.py', 'scripts/*_textures.py', 'scripts/district.py') }}
+      - name: Textures and models
+        run: python -c "import sys; sys.path.insert(0, 'scripts'); import district; district.textures(sys.executable)"
+      - name: Build and compare
+        run: python tests/looks.py
+      - name: Summary
+        if: always()
+        run: |
+          [ -f out/looks/summary.md ] || exit 0
+          cat out/looks/summary.md >> "$GITHUB_STEP_SUMMARY"
+          printf '\nPhotos before and now: `report.html` in the artifact **looks** of this run.\n' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: looks
+          path: |
+            out/looks/*.html
+            out/looks/*.jpg
+            out/looks/*.log
+            out/looks/*.json
+          retention-days: 14
+      - name: These are the pictures of main now
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir /tmp/looks && cp out/looks/*.jpg out/looks/facts.json /tmp/looks && cd /tmp/looks
+          printf 'The pictures of main at %s, for tests/looks.py. Made by .github/workflows/checks.yml, which replaces them after every merge.\n' "$GITHUB_SHA" > README.md
+          git init -q -b looks && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Pictures of $GITHUB_SHA"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${{ github.token }}" | base64 -w0)" push -q -f "https://github.com/$GITHUB_REPOSITORY.git" looks
