@@ -93,7 +93,8 @@ def choose_style(ref, year, use, maxf, near, preset=None, own=None, plot=None):
           'pitched': 0 if fam == 'eclectic' and rnd.random() < .7 else 1 if old else (1 if maxf <= 2 or rnd.random() < .3 else 0),
           'cornice': {'eclectic': rnd.choice(['dentils', 'modillions']), 'civic': 'modillions', 'andaluz': 'plain', 'regional': 'plain', 'block': 'thin', 'modern': 'thin'}[fam],
           'awning': rnd.randrange(6), 'blind': rnd.randrange(3), 'number': rnd.randrange(1, 60),
-          'street': rnd.choice(streets), 'seed': rnd.randrange(1 << 30), 'accent': rnd.randrange(6), 'lang': preset.get('lang', 'es')}
+          'street': rnd.choice(streets), 'seed': rnd.randrange(1 << 30), 'accent': rnd.randrange(6), 'lang': preset.get('lang', 'es'),
+          'flags': preset.get('flags', ['spain', 'eu'] if preset.get('lang', 'es') == 'es' else ['eu'])}
     st['shops'] = 0 if fam == 'civic' else 1 if ('retail' in use or 'office' in use or maxf >= 3 and rnd.random() < .7) else 0
     if fam in preset.get('tiled', {}):                                  # share of the houses of a family with a tiled roof
         st['pitched'] = int(random.Random(ref + 'tiled').random() < preset['tiled'][fam])
@@ -101,6 +102,7 @@ def choose_style(ref, year, use, maxf, near, preset=None, own=None, plot=None):
     return st
 
 
+FLAGS = {'spain': 0, 'andalusia': 1, 'eu': 2}               # on public buildings (facade_kits.flag); a style names its own: buildings.flags
 PLASTER = {0, 1, 2, 3, 6, 7, 8, 9, 21, 30, 33, 34, 35}      # walls (materials.py, M['wall']) that stain and flake
 BRICK = {4, 5, 10, 25, 26, 27, 28}
 LIT = (.35, .10, .15, .20, .20)                             # windows that stay dark at night, and the four kinds of the others
@@ -475,8 +477,8 @@ class Facades:
                 if fam != 'modern' and bw > 2.6:
                     self.put('lantern', u + 1.08, 2.45, st=1 if fam in ('eclectic', 'civic') else 0)
                 if fam == 'civic':
-                    for i, k in enumerate((0, 1, 2)):
-                        self.put('flag', u + (i - 1) * .75, gh + .70, out=.626, kind=k)
+                    for i, k in enumerate(st['flags']):
+                        self.put('flag', u + (i - (len(st['flags']) - 1) / 2) * .75, gh + .70, out=.626, kind=FLAGS[k])
             elif b == gar:
                 self.cut(u, 0, w=2.7, h=2.5, z=0.0, arch='flat', rec=.18)
                 self.put('garage', u, 0, w=2.7, h=2.5, st=rnd.randrange(3))
