@@ -70,9 +70,13 @@
       "pine_bark": "conifer trunks",
       "farm_soil": "fields",
       "corrugated_iron_02": "metal roofs",
-      "bark_brown_02": "oak bark",
       "grass_ground": "lawns",
-      "medieval_wood": "timber frames"
+      "medieval_wood": "timber frames",
+      "japanese_zelkova_bark": "lime and hackberry bark",
+      "sakura_bark": "fruit tree bark",
+      "jolcham_oak_bark_01": "oak bark",
+      "bark_willow_02": "olive and holm oak bark",
+      "japanese_cedar_bark": "cypress bark"
     }
   },
   "polyhaven_models": {
@@ -120,21 +124,21 @@
           "leaves_diff",
           "leaves_alpha"
         ],
-        "use": "scanned pinnate leaves -> sophora foliage cards"
-      },
-      "tree_small_02": {
-        "maps": [
-          "leaves_diff",
-          "leaves_alpha"
-        ],
-        "use": "scanned elliptic leaves -> privet foliage cards"
+        "use": "scanned feather leaves -> sprays of jacaranda and sophora"
       },
       "island_tree_02": {
         "maps": [
           "leaves_diff",
           "leaves_alpha"
         ],
-        "use": "scanned leaf texture -> plane tree foliage cards (palmate cut-outs)"
+        "use": "scanned leaves -> sprays of orange, privet and olive trees, shrubs"
+      },
+      "fir_tree_01": {
+        "maps": [
+          "twig_diff",
+          "twig_alpha"
+        ],
+        "use": "scanned twigs -> fir sprays"
       }
     }
   }

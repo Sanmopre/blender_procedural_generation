@@ -57,7 +57,7 @@ def commit():
 def textures(py):
     """downloaded and derived once, and again (only what is missing) when a newer version asks for other ones"""
     h = hashlib.sha256()
-    for f in ('assets/manifest.json', 'scripts/assets.py', 'scripts/make_textures.py', 'scripts/paving_textures.py', 'scripts/decor_textures.py', 'scripts/detail_textures.py'):
+    for f in ('assets/manifest.json', 'scripts/assets.py', 'scripts/make_textures.py', 'scripts/paving_textures.py', 'scripts/decor_textures.py', 'scripts/detail_textures.py', 'scripts/foliage.py', 'scripts/make_trees.py', 'scripts/tree_table.py'):
         p = os.path.join(ROOT, f)
         if os.path.exists(p):
             with open(p, 'rb') as g:

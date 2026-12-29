@@ -52,10 +52,20 @@ def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
         b.inputs['Emission Color'].default_value = (*c, 1); b.inputs['Emission Strength'].default_value = 2.0 if n != 'Amber' else .1
         M.setdefault('signal', []).append(m)
     # ---- plants
-    leaf = lambda n, f, t: cutout(f'Foliage_{n}', os.path.join(GEN, f'foliage_{f}.png'), rough=.7, tint=t)
-    M['leaf'] = {'oak': leaf('Oak', 'oak', (.92, 1.0, .80)), 'birch': leaf('Birch', 'birch', (1.0, 1.05, .8)), 'olive': leaf('Olive', 'olive', (1, 1, 1)), 'fir': leaf('Fir', 'fir', (1.7, 1.75, 1.5)), 'palm': leaf('Palm', 'palm', (.95, 1.0, .85)),
-                 'fruit': leaf('Fruit', 'birch', (.80, .98, .62)), 'hedge': leaf('Hedge', 'privet', (.70, .92, .62))}
-    M['bark_world'] = {'oak': pbr('Bark_Oak', 'bark_brown_02', uv=1.0), 'birch': flat('Bark_Birch', (.66, .64, .59), .8), 'fir': pbr('Bark_Pine', 'pine_bark', uv=1.0), 'palm': pbr('Bark_Palm', 'palm_tree_bark', uv=1.0)}
+    # ---- trees (scripts/tree_table.py): leaves in the light and, in the same picture, the ones deep in the crown
+    def leafy(sp, tint=(1, 1, 1), deep=.58, rough=.55, spec=.35):
+        f = lambda n, t: cutout(f'Foliage_{sp.capitalize()}{n}', os.path.join(GEN, f'leaf_{sp}.png'), rough=rough, tint=t, spec=spec, normal=os.path.join(GEN, f'leaf_{sp}_nor.jpg'))
+        return f('_Tree', None if min(tint) == 1 else tint), f('_Inside', tuple(c * deep for c in tint))
+    M['leaf_tree'] = {sp: leafy(sp, **k) for sp, k in (('plane', {}), ('lime', {}), ('hackberry', {}), ('oak', {}), ('holm', dict(rough=.45)), ('birch', {}), ('fruit', {}), ('orange', dict(rough=.34, spec=.5)), ('privet', dict(rough=.4, spec=.45)),
+                                                         ('olive', {}), ('jacaranda', {}), ('sophora', {}), ('pine', dict(deep=.5)), ('cypress', dict(deep=.45)), ('fir', dict(deep=.5)), ('palm', dict(deep=.62)))}
+    M['bark_tree'] = {n: pbr(f'Bark_{n.capitalize()}', t, tint=c, uv=1.0) for n, t, c in (
+        ('plane', 'bark_platanus', (1.30, 1.28, 1.12)), ('lime', 'japanese_zelkova_bark', (.92, .90, .86)), ('hackberry', 'chinese_hackberry_bark', None), ('sophora', 'tree_bark_03', (.85, .82, .78)), ('jacaranda', 'chinese_hackberry_bark', (.82, .76, .68)),
+        ('orange', 'japanese_zelkova_bark', (.52, .50, .42)), ('privet', 'chinese_hackberry_bark', (.92, .92, .88)), ('oak', 'jolcham_oak_bark_01', None), ('holm', 'bark_willow_02', (.62, .60, .56)), ('birch', 'birch_bark', None), ('fruit', 'sakura_bark', None),
+        ('olive', 'bark_willow_02', (.92, .92, .88)), ('pine', 'pine_bark', None), ('cypress', 'japanese_cedar_bark', None), ('palm', 'palm_tree_bark', (.66, .57, .46)))}
+    F = M['leaf_tree']; M['leaf'] = {'oak': F['oak'][0], 'birch': F['birch'][0], 'olive': F['olive'][0], 'fruit': F['fruit'][0], 'hedge': F['privet'][0]}      # shrubs, hedges, flower beds, pots
+    M['foliage'] = [F['privet'][0]] * 3
+    M['bark_world'] = {'oak': M['bark_tree']['oak']}
+    M['orange_fruit'] = flat('Orange_Fruit', (.88, .30, .02), .45)
     M['petal'] = [flat(f'Petal_{n}', c, .7) for n, c in (('White', (.85, .84, .80)), ('Pink', (.78, .24, .42)), ('Violet', (.33, .15, .55)), ('Yellow', (.85, .60, .05)), ('Red', (.62, .03, .04)))]
     M['hedge_core'] = flat('Hedge_Core', (.018, .040, .010), .9)
     M['trim_white'] = flat('Trim_White', (.82, .82, .79), .45)

@@ -224,18 +224,22 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
         if space is not None:
             rows = collisions.settle(rows, shape_of(specs, colls), collisions.STREET, space, log=log, name='street')
             log('pieces that still cut each other:', collisions.audit(space) or 'none')
-        me = bpy.data.meshes.new('SB_Street'); me.from_pydata([r['p'] for r in rows], [], [])
-        _add_attr(me, 'kit', 'POINT', [idx[r['k']] for r in rows], 'INT')
-        _add_attr(me, 'yaw', 'POINT', [r['yaw'] for r in rows]); _add_attr(me, 's', 'POINT', [r['s'][0] for r in rows]); _add_attr(me, 'sq', 'POINT', [r['s'][1] for r in rows])
-        pts = _obj('SB_Street', me, c_in)
-        for lv in range(3):
-            c = colls[lv]
-            t = Tree(f'SB_Street_L{lv}', ins=[('Geometry', 'GEO')], outs=[('Geometry', 'GEO')])
-            oi = t.n('GeometryNodeObjectInfo', None, transform_space='ORIGINAL'); oi.node.inputs['Object'].default_value = pts
-            ci = t.n('GeometryNodeCollectionInfo', {'Separate Children': True, 'Reset Children': True}); ci.node.inputs['Collection'].default_value = c
-            t.out(Geometry=t.instance(oi['Geometry'], ci[0], pick=True, idx=t.attr('kit', 'INT'), rot=t.euler(0, 0, t.attr('yaw')), scale=t.vec(t.attr('s'), t.attr('sq'), t.attr('sq'))))
-            ob = _obj(f'Street_kits_LOD{lv}', bpy.data.meshes.new(f'Street_kits_LOD{lv}'), c_out)
-            ob.modifiers.new('Street', 'NODES').node_group = t.tree
-            lod.tag(ob, 'Street', lv)
-            objs.append(ob)
+        trees = {i for k, i in idx.items() if k.partition('|')[0] in ('tree', 'street_tree')}
+        for name, group, mine in (('Street_kits', 'Street', [r for r in rows if idx[r['k']] not in trees]), ('Street_trees', 'Trees', [r for r in rows if idx[r['k']] in trees])):
+            if not mine:
+                continue
+            me = bpy.data.meshes.new(f'SB_{name}'); me.from_pydata([r['p'] for r in mine], [], [])
+            _add_attr(me, 'kit', 'POINT', [idx[r['k']] for r in mine], 'INT')
+            _add_attr(me, 'yaw', 'POINT', [r['yaw'] for r in mine]); _add_attr(me, 's', 'POINT', [r['s'][0] for r in mine]); _add_attr(me, 'sq', 'POINT', [r['s'][1] for r in mine])
+            pts = _obj(f'SB_{name}', me, c_in)
+            for lv in range(3):
+                c = colls[lv]
+                t = Tree(f'SB_{name}_L{lv}', ins=[('Geometry', 'GEO')], outs=[('Geometry', 'GEO')])
+                oi = t.n('GeometryNodeObjectInfo', None, transform_space='ORIGINAL'); oi.node.inputs['Object'].default_value = pts
+                ci = t.n('GeometryNodeCollectionInfo', {'Separate Children': True, 'Reset Children': True}); ci.node.inputs['Collection'].default_value = c
+                t.out(Geometry=t.instance(oi['Geometry'], ci[0], pick=True, idx=t.attr('kit', 'INT'), rot=t.euler(0, 0, t.attr('yaw')), scale=t.vec(t.attr('s'), t.attr('sq'), t.attr('sq'))))
+                ob = _obj(f'{name}_LOD{lv}', bpy.data.meshes.new(f'{name}_LOD{lv}'), c_out)
+                ob.modifiers.new('Street', 'NODES').node_group = t.tree
+                lod.tag(ob, group, lv)
+                objs.append(ob)
     return objs

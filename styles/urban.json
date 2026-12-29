@@ -12,6 +12,7 @@
   "streets": ["MERCER ST", "CANAL ST"]
  },
  "street": {
+  "trees": ["plane", "lime", "hackberry", "sophora"],
   "yard": {"cls": "concrete"},
   "cars": 0.8,
   "lights": true,
@@ -167,7 +168,7 @@
     "trees": [
      {
       "box": [2, 2, 30, 25],
-      "species": ["oak", "birch", "oak"],
+      "species": ["plane", "lime", "sophora", "birch"],
       "step": 6.6,
       "keep": 0.8,
       "s": [0.7, 0.95],

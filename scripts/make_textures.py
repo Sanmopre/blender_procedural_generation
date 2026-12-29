@@ -1,9 +1,7 @@
 """Generated / derived textures (venv python: numpy, scipy, pillow).
 
-  * textures/generated/foliage_<species>.png  RGBA leaf-cluster atlases (2x2 twig clusters) for the tree
-    foliage cards. Made from the CC0 Poly Haven leaf scans in textures/source/ (see assets/manifest.json):
-    leaves are cut out with the scan's alpha map, oriented, recoloured slightly and arranged along a twig.
-    The colour is bled into the transparent area so mipmaps do not get dark fringes.
+  * textures/generated/leaf_<species>.png  sprays of leaves (scripts/foliage.py) and textures/generated/trees/ the trees that carry
+    them (scripts/make_trees.py).
   * textures/generated/sign_<code>.png  Spanish traffic signs (S-13 paso de peatones, R-308 estacionamiento
     prohibido), drawn from scratch.
   * textures/1k/  half-resolution copies of the roughness / normal maps and of the colour maps of small items
@@ -74,119 +72,6 @@ def sprites(aid, min_frac=0.0015, keep=None):
     return out
 
 
-def palmate(src, size=520, lobes=5, seed=0):
-    """plane-tree style leaf: a palmate silhouette cut out of a scanned leaf texture"""
-    rnd = random.Random(seed)
-    # leaf interior only: bleed the leaf colour over the transparent background, crop the central part
-    a = np.asarray(src).astype(np.float32)
-    op = a[..., 3] > 200
-    mean = tuple(int(v) for v in a[op][:, :3].mean(0)) if op.any() else (90, 110, 50)
-    flat = Image.new('RGB', src.size, mean)
-    flat.paste(src.convert('RGB'), (0, 0), src.getchannel('A').point(lambda v: 255 if v > 200 else 0))
-    w, h = flat.size
-    tex = flat.crop((int(w * 0.2), int(h * 0.15), int(w * 0.8), int(h * 0.85))).resize((size, size), Image.BICUBIC)
-    mask = Image.new('L', (size, size), 0)
-    dr = ImageDraw.Draw(mask)
-    bx, by = size / 2, size * 0.86
-    angs = [-68, -36, 0, 36, 68]
-    lens = [0.5, 0.82, 0.95, 0.82, 0.5]
-    pts = []
-    N = 240
-    for k in range(N + 1):
-        th = -88 + 176 * k / N
-        # nearest lobe tips
-        r = 0.2
-        for a, l in zip(angs, lens):
-            d = abs(th - a)
-            r = max(r, l * (1 - 0.45 * min(1.0, d / 22.0) ** 1.4))     # broad lobes, shallow sinuses
-        r *= 1 + 0.03 * math.sin(k * 1.7) + rnd.uniform(-0.01, 0.01)        # small teeth
-        rr = r * size * 0.78
-        t = math.radians(th)
-        pts.append((bx + math.sin(t) * rr, by - math.cos(t) * rr))
-    dr.polygon(pts, fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(1.2))
-    # main veins (lighter) from the base to the lobe tips
-    tex = tex.convert('RGB')
-    vd = ImageDraw.Draw(tex, 'RGBA')
-    for a, l in zip(angs, lens):
-        t = math.radians(a)
-        vd.line([(bx, by), (bx + math.sin(t) * l * size * 0.7, by - math.cos(t) * l * size * 0.7)],
-                fill=(205, 215, 150, 110), width=max(2, size // 120))
-    # petiole
-    vd.line([(bx, by), (bx, size - 2)], fill=(120, 110, 60, 255), width=max(3, size // 70))
-    pm = ImageDraw.Draw(mask)
-    pm.line([(bx, by), (bx, size - 2)], fill=255, width=max(3, size // 70))
-    im = tex.convert('RGBA')
-    im.putalpha(mask)
-    return im.crop(im.getchannel('A').getbbox())
-
-
-def tint(im, rnd, amt=0.12, bias=(1.0, 1.0, 1.0)):
-    a = np.asarray(im).astype(np.float32)
-    f = np.array([1 + rnd.uniform(-amt, amt) * 0.6, 1 + rnd.uniform(-amt, amt), 1 + rnd.uniform(-amt, amt) * 0.6]) * np.array(bias)
-    f *= rnd.uniform(0.82, 1.08)
-    a[..., :3] = (a[..., :3] * f).clip(0, 255)
-    return Image.fromarray(a.astype(np.uint8), 'RGBA')
-
-
-def twig_cluster(leaves, rnd, cell=1024, n=(6, 9), scale=(0.3, 0.42), spread=(35, 70), twig_len=0.82,
-                 twig_col=(84, 66, 46), side_twigs=0, dense=False, bias=(1.0, 1.0, 1.0)):
-    """one cluster card: a curved twig from the bottom centre with leaves along it"""
-    canvas = Image.new('RGBA', (cell, cell), (0, 0, 0, 0))
-    dr = ImageDraw.Draw(canvas)
-
-    def twig(x0, y0, ang0, length, width):
-        pts = []
-        ang = ang0
-        x, y = x0, y0
-        steps = 24
-        for i in range(steps + 1):
-            pts.append((x, y))
-            ang += rnd.uniform(-0.05, 0.05)
-            x += math.sin(ang) * length / steps
-            y -= math.cos(ang) * length / steps
-        for i in range(steps):
-            w = max(2, int(width * (1 - i / steps * 0.7)))
-            dr.line([pts[i], pts[i + 1]], fill=twig_col + (255,), width=w)
-        return pts
-
-    main = twig(cell / 2 + rnd.uniform(-40, 40), cell - 4, rnd.uniform(-0.25, 0.25), cell * twig_len, cell / 90)
-    twigs = [main]
-    for s in range(side_twigs):
-        p = main[rnd.randint(6, 16)]
-        twigs.append(twig(p[0], p[1], rnd.choice([-1, 1]) * rnd.uniform(0.5, 0.9), cell * twig_len * 0.45, cell / 140))
-    places = []
-    for tw in twigs:
-        k = rnd.randint(*n) if tw is main else max(2, rnd.randint(*n) // 2)
-        for i in range(k):
-            f = 0.25 + 0.75 * (i + rnd.uniform(0, 0.6)) / k
-            j = min(int(f * (len(tw) - 1)), len(tw) - 2)
-            p, q = tw[j], tw[j + 1]
-            tang = math.degrees(math.atan2(q[0] - p[0], -(q[1] - p[1])))
-            side = 1 if i % 2 == 0 else -1
-            places.append((p, tang + side * rnd.uniform(*spread)))
-        # terminal leaf
-        p, q = tw[-2], tw[-1]
-        places.append((q, math.degrees(math.atan2(q[0] - p[0], -(q[1] - p[1]))) + rnd.uniform(-10, 10)))
-    rnd.shuffle(places)
-    for (p, ang) in places:
-        lf = rnd.choice(leaves)
-        s = rnd.uniform(*scale) * cell / max(lf.size)
-        if dense:
-            s *= rnd.uniform(0.8, 1.15)
-        lf = lf.resize((max(4, int(lf.size[0] * s)), max(4, int(lf.size[1] * s))), Image.BICUBIC)
-        lf = tint(lf, rnd, bias=bias)
-        # rotate around the leaf base (bottom centre)
-        w, h = lf.size
-        pad = Image.new('RGBA', (w, h * 2), (0, 0, 0, 0))
-        pad.paste(lf, (0, 0))
-        pad = pad.rotate(-ang, resample=Image.BICUBIC, expand=True, center=(w / 2, h))
-        cx, cy = pad.size[0] / 2, pad.size[1] / 2
-        canvas.alpha_composite(pad, (int(p[0] - cx), int(p[1] - cy)) if 0 <= int(p[0] - cx) and 0 <= int(p[1] - cy)
-                               else (max(0, int(p[0] - cx)), max(0, int(p[1] - cy))))
-    return canvas
-
-
 def bleed(im):
     """fill the colour of transparent pixels with the nearest opaque colour (no dark mip fringes)"""
     a = np.asarray(im).astype(np.float32)
@@ -196,36 +81,6 @@ def bleed(im):
         filled = a[idx[0], idx[1], :3]
         a[..., :3] = np.where(op[..., None], a[..., :3], filled)
     return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
-
-
-def atlas(name, cells):
-    out = os.path.join(GEN, f'foliage_{name}.png')
-    if os.path.exists(out) and not FORCE:
-        return
-    A = Image.new('RGBA', (2048, 2048), (0, 0, 0, 0))
-    for i, c in enumerate(cells[:4]):
-        A.alpha_composite(c, ((i % 2) * 1024, (i // 2) * 1024))
-    bleed(A).save(out, optimize=True)
-    print('wrote', out)
-
-
-def make_foliage():
-    # privet (aligustre): small elliptic leaves, dense twigs
-    # (the island_tree_02 scans are clean single elliptic leaves: small + dark glossy green = privet)
-    br = sprites('island_tree_02', min_frac=0.004)
-    rnd = random.Random(11)
-    atlas('privet', [twig_cluster(br, rnd, n=(11, 15), scale=(0.1, 0.13), spread=(40, 80), side_twigs=4,
-                                  dense=True, twig_col=(70, 62, 48), bias=(0.74, 0.92, 0.64)) for _ in range(4)])
-    # sophora (acacia del Japon): pinnate fronds radiating from a short twig
-    fr = sprites('jacaranda_tree', min_frac=0.01)
-    rnd = random.Random(12)
-    atlas('sophora', [twig_cluster(fr, rnd, n=(3, 4), scale=(0.5, 0.62), spread=(20, 55), twig_len=0.45,
-                                   twig_col=(78, 70, 52)) for _ in range(4)])
-    # plane tree (platano): palmate leaves cut from the scanned broad leaves
-    rnd = random.Random(13)
-    pal = [palmate(b, seed=i) for i, b in enumerate(br)]
-    atlas('plane', [twig_cluster(pal, rnd, n=(7, 10), scale=(0.2, 0.26), spread=(30, 75), twig_len=0.62,
-                                 side_twigs=2, twig_col=(96, 84, 60), bias=(0.85, 1.0, 0.8)) for _ in range(4)])
 
 
 # ------------------------------------------------------------------ traffic signs
@@ -355,17 +210,18 @@ def make_awnings(S=1024):
 
 
 if __name__ == '__main__':
-    make_foliage()
     make_signs()
     if FORCE or not os.path.exists(os.path.join(ROOT, 'textures', 'awning2_red_nor.jpg')):
         make_awnings()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import decor_textures, paving_textures
-    import world_textures, detail_textures
+    import world_textures, detail_textures, foliage, make_trees
     if FORCE or not os.path.exists(os.path.join(GEN, 'pane_7_lit.jpg')):
         decor_textures.make_all(ROOT)
     if FORCE or not os.path.exists(os.path.join(GEN, 'stain_2.png')):
         paving_textures.make_all(ROOT)
-    world_textures.make_all(ROOT, twig_cluster, sprites, bleed, FORCE)
+    world_textures.make_all(ROOT, FORCE)
     detail_textures.make_all(ROOT, FORCE)
+    foliage.make(ROOT, FORCE)
+    make_trees.make(FORCE)
     make_low()

@@ -5,7 +5,7 @@ scripts/make_textures.py.
   pave_concrete / plaza / cobble                  8 m pavements laid stone by stone (see paving_textures.compose)
   office_<n>.jpg     what is seen through the curtain wall of an office floor (one image per 3 m module)
   stained_<n>.jpg    church windows; clock.png  clock face
-  foliage_oak / birch / fir / palm / olive .png   leaf clusters; water_nor.jpg  small waves
+  water_nor.jpg      small waves
 """
 import math, os, random
 import numpy as np
@@ -144,45 +144,7 @@ def offices(gen, h=640, w=512):
     im.save(os.path.join(gen, 'clock.jpg'), quality=92)
 
 
-def foliage(gen, twig_cluster, sprites, bleed):
-    br = sprites('island_tree_02', min_frac=0.004)
-
-    def atlas(name, cells):
-        A = Image.new('RGBA', (2048, 2048), (0, 0, 0, 0))
-        for i, c in enumerate(cells):
-            A.alpha_composite(c, ((i % 2) * 1024, (i // 2) * 1024))
-        bleed(A).resize((1024, 1024), Image.LANCZOS).save(os.path.join(gen, f'foliage_{name}.png'))
-    for name, seed, kw in (('oak', 21, dict(n=(20, 26), scale=(.12, .17), spread=(35, 80), side_twigs=6, dense=True, twig_col=(74, 62, 46), bias=(.80, .98, .60))),
-                           ('birch', 22, dict(n=(20, 26), scale=(.075, .10), spread=(30, 70), side_twigs=6, dense=True, twig_col=(90, 80, 66), bias=(1.05, 1.22, .62))),
-                           ('olive', 23, dict(n=(18, 24), scale=(.075, .10), spread=(25, 60), side_twigs=5, dense=True, twig_col=(110, 104, 92), bias=(1.12, 1.12, 1.25)))):
-        rnd = random.Random(seed); atlas(name, [twig_cluster(br, rnd, **kw) for _ in range(4)])
-    cells = []
-    for i in range(4):                                                  # fir: flat sprays of needles
-        rnd = random.Random(40 + i); im = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-
-        def spray(x, y, a, l, w):
-            n = int(l / 5)
-            for k in range(n):
-                t = k / n; px, py = x + math.cos(a) * l * t, y + math.sin(a) * l * t
-                for s in (-1, 1):
-                    q = a + s * rnd.uniform(.75, 1.05); nl = w * (1 - .55 * t) * rnd.uniform(.8, 1.1)
-                    g = rnd.uniform(.7, 1.25); d.line([(px, py), (px + math.cos(q) * nl, py + math.sin(q) * nl)], fill=(int(38 * g), int(68 * g), int(40 * g), 255), width=5)
-            d.line([(x, y), (x + math.cos(a) * l, y + math.sin(a) * l)], fill=(74, 56, 38, 255), width=7)
-        spray(512, 1018, -math.pi / 2, 900, 46)
-        for k in range(9):
-            for s in (-1, 1):
-                spray(512, 940 - k * 88, -math.pi / 2 + s * rnd.uniform(.72, .95), (430 - k * 34) * rnd.uniform(.85, 1.05), 44)
-        cells.append(im)
-    atlas('fir', cells)
-    im = Image.new('RGBA', (512, 2048), (0, 0, 0, 0)); d = ImageDraw.Draw(im); rnd = random.Random(60)   # palm frond, base at the bottom
-    for k in range(120):
-        t = k / 120; y = 1960 - 1850 * t; l = 250 * math.sin(math.pi * (.12 + .84 * t)) ** .7
-        for s in (-1, 1):
-            q = rnd.uniform(.50, .62) + .25 * t; g = rnd.uniform(.72, 1.18)
-            ex, ey = 256 + s * l * math.cos(q), y - l * math.sin(q) * rnd.uniform(.9, 1.1)
-            d.polygon([(256, y + 7), (256, y - 7), (256 + s * l * .5 * math.cos(q), y - l * .5 * math.sin(q) - 9), (ex, ey), (256 + s * l * .5 * math.cos(q), y - l * .5 * math.sin(q) + 7)], fill=(int(72 * g), int(102 * g), int(40 * g), 255))
-    d.polygon([(244, 2048), (268, 2048), (259, 120), (253, 120)], fill=(136, 128, 70, 255))
-    bleed(im).save(os.path.join(gen, 'foliage_palm.png'))
+def sea(gen):
     S = 1024; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S * math.tau; h = np.zeros((S, S), np.float32); rng = np.random.default_rng(4)
     for _ in range(46):                                                 # sea: a sum of tiling waves, most of them running ashore
         ky = rng.integers(2, 22); kx = int(round(rng.normal(0, ky * .45))); k = math.hypot(kx, ky)
@@ -200,12 +162,12 @@ def slate(root):
     print('slate_clean')
 
 
-def make_all(root, twig_cluster, sprites, bleed, force=False):
+def make_all(root, force=False):
     gen = os.path.join(root, 'textures', 'generated')
     if force or not os.path.exists(os.path.join(gen, 'office_5.jpg')):
         offices(gen)
-    if force or not os.path.exists(os.path.join(gen, 'foliage_palm.png')):
-        foliage(gen, twig_cluster, sprites, bleed)
+    if force or not os.path.exists(os.path.join(root, 'textures', 'water_nor.jpg')):
+        sea(gen)
     if force or not os.path.exists(os.path.join(root, 'textures', 'pave_cobble_nor.jpg')):
         grounds(root)
     if force or not os.path.exists(os.path.join(root, 'textures', 'slate_clean_rough.jpg')):

@@ -2,27 +2,12 @@
 
 Origin at ground level, +Z up, +X along the curb (direction of the curb line), +Y towards the road.
 
-Trees are grown in GN: a noisy trunk, scaffold branches sampled along it (golden-angle azimuths, elevation
-and length by height), secondary branches sampled along the scaffolds, bark UVs from the spline length,
-and alpha-tested foliage cards (twig clusters from textures/generated/foliage_*.png) on the outer branches,
-with normals bent away from the crown centre so the crown shades as a volume.
+Trees are meshes that scripts/make_trees.py has grown: blender/tree_kits.py.
 """
 import math
 from gn import Tree
 
 UV = None      # SB_PlanarUV node group (set by build_all): box-projected UVs for textured kit parts
-GOLDEN = 2.39996323
-
-# species: plane tree (platano de sombra), sophora (acacia del Japon), privet (aligustre)
-SPECIES = [
-    # crown = ellipsoid envelope (centre height above the trunk base, radii xy / z) filled with foliage cards
-    dict(name='Plane', trunk=3.1, lead=4.4, r0=0.19, np=10, f0=0.38, f1=0.97, el=(0.55, 1.2), lp=3.9, top=0.5,
-         droop=0.3, ns=9, ls=1.9, nleaf=14, card=0.52, wob=0.35, cz=6.6, crx=3.7, crz=3.0, ncard=4200),
-    dict(name='Sophora', trunk=2.4, lead=3.0, r0=0.16, np=9, f0=0.42, f1=0.97, el=(0.35, 1.0), lp=3.4, top=0.65,
-         droop=0.5, ns=8, ls=1.6, nleaf=13, card=0.55, wob=0.45, cz=5.2, crx=3.4, crz=2.3, ncard=3700),
-    dict(name='Privet', trunk=1.8, lead=1.9, r0=0.1, np=8, f0=0.35, f1=0.97, el=(0.55, 1.25), lp=1.8, top=0.7,
-         droop=0.15, ns=6, ls=0.9, nleaf=10, card=0.44, wob=0.25, cz=3.4, crx=1.9, crz=1.7, ncard=3400),
-]
 LODS = 3
 
 
@@ -50,39 +35,10 @@ def _res(lod, r0, r1, r2):
     return (r0, r1, r2)[min(lod, 2)]
 
 
-# ======================================================================== trees
-def _noise_vec(t, pos, scale, seed):
-    nz = t.n('ShaderNodeTexNoise', {'Vector': pos, 'W': float(seed), 'Scale': scale, 'Detail': 1.5},
-             noise_dimensions='4D')['Color']
-    return t.vmath('SUBTRACT', nz, (0.5, 0.5, 0.5))
-
-
-def _unit_line(t, n):
-    c = t.n('GeometryNodeCurvePrimitiveLine', {'Start': (0, 0, 0), 'End': (0, 0, 1)})[0]
-    return t.n('GeometryNodeResampleCurve', {'Curve': c, 'Count': n})[0]
-
-
+# ======================================================================== leaves
 def _align_z(t, vec, roll=None):
     r = t.euler(0, 0, roll) if roll is not None else t.euler(0, 0, 0)
     return t.n('FunctionNodeAlignRotationToVector', {'Rotation': r, 'Vector': vec}, axis='Z')['Rotation']
-
-
-def _rand_unit(t, idx, seed):
-    v = t.rand((-1, -1, -1), (1, 1, 1), id=idx, seed=seed, typ='FLOAT_VECTOR')
-    return t.vmath('NORMALIZE', v)
-
-
-def _tube(t, crv, res, mat, uv_v=1.3):
-    """curve -> bark mesh with UVs (u around, v = metres along / uv_v)"""
-    sp = t.n('GeometryNodeSplineParameter')
-    crv = t.store(crv, 'bv', sp['Length'], 'FLOAT', 'POINT')
-    prof = t.n('GeometryNodeCurveArc', {'Resolution': res + 1, 'Radius': 1.0, 'Sweep Angle': 2 * math.pi}, mode='RADIUS')['Curve']
-    prof = t.store(prof, 'bu', t.n('GeometryNodeSplineParameter')['Factor'], 'FLOAT', 'POINT')
-    # Blender 5.x: the profile is scaled by the 'Scale' input (default 1), not implicitly by the curve radius
-    m = t.n('GeometryNodeCurveToMesh', {'Curve': crv, 'Profile Curve': prof, 'Fill Caps': False,
-                                        'Scale': t.n('GeometryNodeInputRadius')[0]})[0]
-    m = t.store(m, 'UVMap', t.vec(t.attr('bu') * 2.0, t.attr('bv') / uv_v, 0), 'FLOAT2', 'CORNER')
-    return t.setmat(m, mat)
 
 
 def _card(t, k, mat):
@@ -94,117 +50,6 @@ def _card(t, k, mat):
     m = t.xform(m, t=(0, 0.5, 0))
     m = t.xform(m, r=t.euler(math.pi / 2, 0, 0))
     return t.setmat(m, mat)
-
-
-def kit_tree(name, M, sp, lod, var=0):
-    P = SPECIES[sp]
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    bark, leaf = M['bark_sp'][sp], M['foliage'][sp]
-    s0 = 100 * sp + 17 * var                         # seed base
-    tr, br, sr = _res(lod, 10, 7, 5), _res(lod, 6, 4, 3), _res(lod, 4, 3, 3)
-    H = P['trunk'] + P['lead']
-
-    # ---- trunk: noisy line, radius tapering, flared base
-    trunk = t.n('GeometryNodeCurvePrimitiveLine', {'Start': (0, 0, -0.1), 'End': (0, 0, H)})[0]
-    trunk = t.n('GeometryNodeResampleCurve', {'Curve': trunk, 'Count': 14})[0]
-    f = t.n('GeometryNodeSplineParameter')['Factor']
-    wob = _noise_vec(t, t.pos(), 0.25, s0 + 1)
-    trunk = t.set_pos(trunk, offset=t.vmath('MULTIPLY', wob, t.vec(P['wob'] * 2, P['wob'] * 2, 0)) * f)
-    rad = P['r0'] * (1.0 - 0.55 * f) + P['r0'] * 0.6 * t.maxf(0.0, 1.0 - f * 14.0)
-    trunk = t.n('GeometryNodeSetCurveRadius', {'Curve': trunk, 'Radius': rad})[0]
-
-    # ---- scaffold branches sampled along the upper trunk
-    n_p = P['np']
-    pts = t.line_points(n_p, (0, 0, 0), (0, 0, 0))
-    i = t.index()
-    fi = t.math('DIVIDE', i, float(max(n_p - 1, 1)))
-    ft = P['f0'] + (P['f1'] - P['f0']) * fi
-    smp = t.n('GeometryNodeSampleCurve', {'Curves': trunk, 'Factor': ft}, mode='FACTOR')
-    az = i * GOLDEN + t.rand(-0.35, 0.35, id=i, seed=s0 + 2)
-    el = P['el'][0] + (P['el'][1] - P['el'][0]) * fi + t.rand(-0.15, 0.15, id=i, seed=s0 + 3)
-    ce = t.math('COSINE', el)
-    d = t.vec(t.math('COSINE', az) * ce, t.math('SINE', az) * ce, t.math('SINE', el))
-    L = P['lp'] * (1.0 + (P['top'] - 1.0) * fi) * t.rand(0.8, 1.15, id=i, seed=s0 + 4)
-    rb = P['r0'] * (1.0 - 0.55 * ft) * 0.62
-    pts = t.set_pos(pts, pos=smp['Position'])
-    pts = t.store(pts, 'L', L, 'FLOAT', 'POINT')
-    pts = t.store(pts, 'rb', rb, 'FLOAT', 'POINT')
-    prim = t.realize(t.instance(pts, _unit_line(t, 9), rot=_align_z(t, d), scale=L))
-    f = t.n('GeometryNodeSplineParameter')['Factor']
-    Lf = t.attr('L')
-    bend = t.vec(0, 0, -P['droop'] * 0.25) * (Lf * f * f) + _noise_vec(t, t.pos(), 0.5, s0 + 5) * (Lf * 0.35 * f)
-    prim = t.set_pos(prim, offset=bend)
-    prim = t.store(prim, 'bf', f, 'FLOAT', 'POINT')
-    prim = t.n('GeometryNodeSetCurveRadius', {'Curve': prim, 'Radius': t.attr('rb') * (1.0 - 0.72 * f)})[0]
-
-    parts = [_tube(t, trunk, tr, bark), _tube(t, prim, br, bark)]
-    leaf_hosts = []
-
-    # ---- secondary branches (LOD0/1)
-    if lod <= 1:
-        ns = P['ns'] if lod == 0 else max(3, P['ns'] // 2)
-        sp_ = t.n('GeometryNodeCurveToPoints', {'Curve': prim, 'Count': ns + 2}, mode='COUNT')
-        spts = t.store(sp_['Points'], 'tg', sp_['Tangent'], 'FLOAT_VECTOR', 'POINT')
-        bf = t.attr('bf')
-        j = t.index()
-        spts = t.delete(spts, bf.lt(0.22) | bf.gt(0.96) | t.rand(0, 1, id=j, seed=s0 + 6).gt(0.88), 'POINT')
-        d2 = t.vmath('NORMALIZE', t.attr('tg', 'FLOAT_VECTOR') * 0.7 + _rand_unit(t, j, s0 + 7) * 0.95 + t.vec(0, 0, 0.35))
-        L2 = P['ls'] * (t.attr('L') / P['lp']) * t.rand(0.65, 1.1, id=j, seed=s0 + 8) * (1.0 - 0.45 * bf)
-        spts = t.store(spts, 'L', L2, 'FLOAT', 'POINT')
-        spts = t.store(spts, 'rb', t.attr('rb') * (1.0 - 0.72 * bf) * 0.6, 'FLOAT', 'POINT')
-        sec = t.realize(t.instance(spts, _unit_line(t, 6), rot=_align_z(t, d2), scale=L2))
-        f = t.n('GeometryNodeSplineParameter')['Factor']
-        sec = t.set_pos(sec, offset=t.vec(0, 0, -P['droop'] * 0.2) * (t.attr('L') * f * f) +
-                        _noise_vec(t, t.pos(), 1.1, s0 + 9) * (t.attr('L') * 0.4 * f))
-        sec = t.store(sec, 'bf', f, 'FLOAT', 'POINT')
-        sec = t.n('GeometryNodeSetCurveRadius', {'Curve': sec, 'Radius': t.maxf(t.attr('rb') * (1.0 - 0.8 * f), 0.008)})[0]
-        parts.append(_tube(t, sec, sr, bark))
-        nl = P['nleaf'] if lod == 0 else max(3, int(P['nleaf'] * 0.45))
-        a = t.n('GeometryNodeCurveToPoints', {'Curve': sec, 'Count': nl}, mode='COUNT')['Points']
-        leaf_hosts.append(t.delete(a, t.attr('bf').lt(0.15), 'POINT'))
-        a2 = t.n('GeometryNodeCurveToPoints', {'Curve': prim, 'Count': 7}, mode='COUNT')['Points']
-        leaf_hosts.append(t.delete(a2, t.attr('bf').lt(0.62), 'POINT'))
-        card_s = P['card'] * (1.0 if lod == 0 else 1.5)
-    else:
-        a2 = t.n('GeometryNodeCurveToPoints', {'Curve': prim, 'Count': 8}, mode='COUNT')['Points']
-        leaf_hosts.append(t.delete(a2, t.attr('bf').lt(0.35), 'POINT'))
-        card_s = P['card'] * 2.5
-
-    # ---- foliage cards: on the outer branches (LOD0) + on a noisy crown envelope (all LODs, same silhouette)
-    crown_c = t.vec(0, 0, P['cz'])
-    cards_geo = [_card(t, c, leaf) for c in range(4)]
-
-    def place(pts, size, seed):
-        k = t.index()
-        out = t.vmath('NORMALIZE', t.pos() - crown_c)
-        dirc = t.vmath('NORMALIZE', out * 0.85 + _rand_unit(t, k, seed) * 0.6 + t.vec(0, 0, 0.3))
-        rot = _align_z(t, dirc, roll=t.rand(0, 6.283, id=k, seed=seed + 1))
-        scl = t.rand(0.75, 1.25, id=k, seed=seed + 2) * size
-        cell = t.floor(t.rand(0, 3.999, id=k, seed=seed + 3))
-        return t.realize(t.pick_instance(pts, cards_geo, cell, rot=rot, scale=scl))
-
-    groups = []
-    if lod == 0:
-        groups.append(place(t.join(*leaf_hosts), P['card'] * 0.85, s0 + 10))
-    n_env = int(P['ncard'] * (1.0, 0.24, 0.09)[lod])
-    env_s = P['card'] * (.78, 1.45, 2.4)[lod]
-    sph = t.n('GeometryNodeMeshIcoSphere', {'Radius': 1.0, 'Subdivisions': 3})['Mesh']
-    ep = t.n('GeometryNodeDistributePointsOnFaces', {'Mesh': sph, 'Density': n_env / 12.566, 'Seed': s0 + 20})['Points']
-    e = t.pos()
-    # the crown is a heap of boughs with gaps between them, not a ball
-    lump = 1.0 + (t.n('ShaderNodeTexNoise', {'Vector': e, 'W': float(s0), 'Scale': 1.2}, noise_dimensions='4D')['Factor'] - 0.5) * 0.7 + \
-        (t.n('ShaderNodeTexNoise', {'Vector': e, 'W': float(s0 + 3), 'Scale': 3.4}, noise_dimensions='4D')['Factor'] - 0.5) * 0.55
-    depth = lump * t.rand(0.62, 1.0, id=t.index(), seed=s0 + 21)
-    ep = t.set_pos(ep, pos=t.vec(e.x * P['crx'], e.y * P['crx'], e.z * P['crz']) * depth + crown_c)
-    ep = t.delete(ep, t.pos().z.lt(P['trunk'] + 0.6), 'POINT')
-    groups.append(place(ep, env_s, s0 + 30))
-    cards = t.join(*groups)
-    # crown-volume normals: the direction from the crown centre (flattened ellipsoid) -> soft volumetric shading
-    vol = t.vmath('NORMALIZE', t.vmath('DIVIDE', t.pos() - crown_c, (P['crx'], P['crx'], P['crz'])))
-    cards = set_normals(t, cards, vol)
-
-    t.out(Geometry=t.join(*(parts + [cards])))
-    return t.tree
 
 
 def set_normals(t, mesh, vec):
@@ -230,21 +75,6 @@ def set_normals(t, mesh, vec):
     except Exception:
         return mesh
 
-
-def kit_tree_pit(name, M, lod):
-    """alcorque: square tree pit with granite curb, soil and a cast-iron grate ring"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    c = M['road_curb']
-    parts = [t.box(-0.6, 0.6, -0.6, 0.6, -0.03, 0.115, M['dirt']),
-             t.box(-0.68, 0.68, -0.68, -0.6, -0.05, 0.16, c), t.box(-0.68, 0.68, 0.6, 0.68, -0.05, 0.16, c),
-             t.box(-0.68, -0.6, -0.6, 0.6, -0.05, 0.16, c), t.box(0.6, 0.68, -0.6, 0.6, -0.05, 0.16, c)]
-    if lod == 0:
-        for k in range(8):                     # grate bars around the trunk
-            a = k / 8 * math.pi
-            bar = t.n('GeometryNodeMeshCube', {'Size': (1.12, 0.035, 0.02)})[0]
-            parts.append(t.setmat(t.xform(bar, t=(0, 0, 0.13), r=t.euler(0, 0, a)), M['iron_grate']))
-    t.out(Geometry=_uv(t, t.join(*parts)))
-    return t.tree
 
 
 # ======================================================================== furniture
@@ -440,10 +270,10 @@ def kit_planter(name, M, lod):
 
 # ======================================================================== registry
 # kind -> (category, number of variants, LOD levels available)
-KINDS = {0: ('Trees', 6, 3), 1: ('Medium', 1, 2), 2: ('Small', 1, 2), 3: ('Small', 1, 2), 4: ('Medium', 1, 2),
+KINDS = {1: ('Medium', 1, 2), 2: ('Small', 1, 2), 3: ('Small', 1, 2), 4: ('Medium', 1, 2),
          5: ('Lamps', 1, 3), 6: ('Lamps', 1, 3), 7: ('Medium', 5, 3), 8: ('Medium', 1, 2), 9: ('Small', 2, 2),
-         10: ('Medium', 1, 3), 11: ('Trees', 6, 3), 12: ('Small', 1, 2)}
-CATEGORIES = ['Trees', 'Lamps', 'Medium', 'Small']
+         10: ('Medium', 1, 3), 12: ('Small', 1, 2)}
+CATEGORIES = ['Lamps', 'Medium', 'Small']
 
 
 def build_all(M, uv_tree=None):
@@ -452,13 +282,7 @@ def build_all(M, uv_tree=None):
     UV = uv_tree
     K = {}
     for lod in range(LODS):
-        for sp in range(3):
-            for var in range(2):
-                g = kit_tree(f'K_Tree_{SPECIES[sp]["name"]}{var}_L{lod}', M, sp, lod, var)
-                K[(0, sp * 2 + var, lod)] = g
-                K[(11, sp * 2 + var, lod)] = g
         if lod <= 1:
-            K[('pit', 0, lod)] = kit_tree_pit(f'K_TreePit_L{lod}', M, lod)
             K[(1, 0, lod)] = kit_bench(f'K_Bench_L{lod}', M, lod)
             K[(2, 0, lod)] = kit_bin(f'K_Bin_L{lod}', M, lod)
             K[(3, 0, lod)] = kit_bollard(f'K_Bollard_L{lod}', M, lod)

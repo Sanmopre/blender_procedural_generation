@@ -535,6 +535,9 @@ for r in roads:
 
 # ------------------------------------------------------------------ point features
 pts = []
+GENUS = {'platanus': 'plane', 'tilia': 'lime', 'celtis': 'hackberry', 'ulmus': 'hackberry', 'acer': 'plane', 'sophora': 'sophora', 'styphnolobium': 'sophora', 'robinia': 'sophora', 'gleditsia': 'sophora', 'melia': 'sophora', 'jacaranda': 'jacaranda', 'citrus': 'orange',
+         'ligustrum': 'privet', 'magnolia': 'privet', 'quercus': 'oak', 'quercus ilex': 'holm', 'quercus suber': 'holm', 'betula': 'birch', 'populus': 'birch', 'prunus': 'fruit', 'pyrus': 'fruit', 'olea': 'olive', 'pinus': 'pine', 'cedrus': 'fir', 'abies': 'fir', 'picea': 'fir',
+         'cupressus': 'cypress', 'phoenix': 'palm', 'washingtonia': 'palm', 'trachycarpus': 'palm'}      # of a mapped tree -> scripts/tree_table.py
 for n in osm['nodes']:
     t = n['tags']
     p = (n['xy'][0] + DX, n['xy'][1] + DY)
@@ -555,6 +558,10 @@ for n in osm['nodes']:
         k = 5
     if k is not None and not BUILD.contains(Point(p)):
         pts.append({'xy': [round(p[0], 3), round(p[1], 3)], 'kind': k})
+        name = str(t.get('species') or t.get('genus') or '').lower().split() if k == 0 else []
+        sp = GENUS.get(' '.join(name[:2])) or GENUS.get(name[0]) if name else None
+        if sp:
+            pts[-1]['sp'] = sp
 
 # ------------------------------------------------------------------ street furniture plan (scripts/furniture.py)
 from furniture import Planner
@@ -598,11 +605,25 @@ for f in osm.get('fences', []) + gardens[0]:
         for i in range(n):
             x, y = a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n
             given.append({'k': f['k'], 'p': [round(x, 3), round(y, 3), round(surface_z(x, y), 4)], 'yaw': round(yaw, 4), 's': [round(L_ / n / f['L'], 4), 1, 1], 'given': 1})
+import tree_table                           # trees of the layout and of the gardens: not into the walls, not over the lanes
+_lanes = unary_union([r['line'].buffer(r['lanes'] * r['lw'] / 2) for r in roads]) if roads else Polygon()
+for g in given:
+    if g['k'].startswith('tree|'):
+        a = json.loads(g['k'].partition('|')[2]); pt = Point(g['p'][:2]); f = tree_table.form(a.get('sp', 'oak'), a.get('v', 0)); sc = min(g['s'][0], (BUILD.distance(pt) - .3) / f[2] if not BUILD.is_empty else 9)
+        if not _lanes.is_empty and f[2] * sc > _lanes.distance(pt) and f[3] * sc < tree_table.HEIGHT_CLEAR:
+            sc = _lanes.distance(pt) / f[2]
+        g['s'] = [round(max(sc, .45), 3)] * 3
 plan['given'] = given
 props = Planner(plan).run()
 street = given + street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
 street += [{'k': 'street_light|' + json.dumps({'arm': p_['arm'], 'c': plan['seed'] % 2, 'h': p_['h']}), 'p': [p_['x'], p_['y'], p_['z']], 'yaw': p_['yaw'], 's': [1, 1, 1]} for p_ in props if p_['k'] == 13]
-props = [p_ for p_ in props if p_['k'] != 13]
+for p_ in props:                            # trees are street pieces too, so that their crowns are kept out of the balconies (blender/collisions.py)
+    if p_['k'] in (0, 11):
+        at_ = {'p': [p_['x'], p_['y'], p_['z']], 'yaw': p_['yaw']}
+        street.append({'k': ('street_tree|' if p_['k'] == 0 else 'tree|') + json.dumps({'sp': p_['sp'], 'v': p_['v']}, sort_keys=True), **at_, 's': [p_['s']] * 3})
+        if p_['k'] == 0:
+            street.append({'k': 'tree_pit|{}', 'p': at_['p'], 'yaw': p_['pit'], 's': [1, 1, 1]})
+props = [p_ for p_ in props if p_['k'] not in (0, 11, 13)]
 _kc = {}
 for p_ in props:
     _kc[p_['k']] = _kc.get(p_['k'], 0) + 1

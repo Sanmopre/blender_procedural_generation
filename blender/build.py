@@ -14,9 +14,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.append(os.path.join(ROOT, 'scripts'))
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'people_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util', 'surfaces'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'people_kits', 'tree_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util', 'surfaces'):
     sys.modules.pop(m, None)
-import materials, kits, main_tree, site_build, lod, kit_library, collisions, facade_kits
+import materials, kits, main_tree, site_build, lod, kit_library, collisions, facade_kits, tree_kits
 
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 INPUT = os.path.join(ROOT, argv[0] if argv else 'data/input.json')
@@ -161,6 +161,8 @@ def shape_of(specs, colls):
     """spec -> the mesh used for the test: the middle level, or the close one for what only exists there"""
     r = {}
     for i, k in enumerate(specs):
+        if k.startswith(('tree|', 'street_tree|')):
+            r[k] = tree_kits.hull(**json.loads(k.partition('|')[2])); continue
         near, mid = (c.objects[f'{c.name}_{i:04d}'].data for c in colls[:2])
         r[k] = mid if len(mid.polygons) else near
     return r.__getitem__

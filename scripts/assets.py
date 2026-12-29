@@ -108,7 +108,7 @@ for kind, title in [('texture', 'Textures (PBR)'), ('model', '3D models'), ('mod
     L.append('')
 L += ['## Derived and generated assets (this project)', '',
       '| Asset | Made from | Licence |', '|---|---|---|',
-      '| `textures/generated/foliage_*` leaf-cluster atlases | leaf scans of Poly Haven *Jacaranda Tree*, *Tree Small 02*, *Island Tree 02* (CC0), cut out, re-arranged into twig clusters by `scripts/make_textures.py` | CC0 1.0 (derived from CC0) |',
+      '| `textures/generated/leaf_*`, `textures/generated/trees/*` leaves and trees | leaf and twig scans of Poly Haven *Jacaranda Tree*, *Island Tree 02*, *Fir Tree 01* (CC0) laid out as sprays, the other leaves drawn, by `scripts/foliage.py`; stems and boughs grown by `scripts/make_trees.py` | CC0 1.0 (derived from CC0) |',
       '| `textures/generated/sign_*` traffic signs | drawn by `scripts/make_textures.py` after the public Spanish road sign catalogue (Reglamento General de Circulacion) | CC0 1.0 |',
       '| `textures/awning_*` awning stripes | generated in `blender/materials.py` | CC0 1.0 |',
       '| `assets/people/*` people in the streets | base mesh, morphs and skeleton of [MakeHuman](https://github.com/makehumancommunity/makehuman) (MakeHuman team, assets CC0 1.0); clothes, hair, poses and skins by `scripts/make_people.py` | CC0 1.0 (derived from CC0) |',

@@ -27,7 +27,7 @@ LOOSE = collections.OrderedDict([
     ('ivy', (SIDE, (1, .8, .6))), ('model:security_camera_01', (UPDOWN + OUTDOWN, (1,))), ('model:lion_head', (SIDE, (1, .8))), ('vent', (UPDOWN, (1,))), ('pot_plant', (POT, (1, .8, .62, .48))), ('model', (POT, (1, .8, .62, .48)))])
 ROUND = [(0, 0, 0)] + [(r * math.cos(a), r * math.sin(a), 0) for r in (.4, .8, 1.3) for a in (0, .79, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5)]
 STREET = collections.OrderedDict([
-    ('tree', (ROUND, (1, .88, .76, .64))), ('car', (SIDE, (1,))), ('shrub', (ROUND, (1, .8, .6))), ('park_bench', (ROUND, (1,))), ('food_truck', (SIDE, (1,))),
+    ('street_tree', (SHIFT, (1, .94, .88, .80))), ('tree', (ROUND, (1, .88, .76, .64))), ('car', (SIDE, (1,))), ('shrub', (ROUND, (1, .8, .6))), ('park_bench', (ROUND, (1,))), ('food_truck', (SIDE, (1,))),
     ('model', ([(0, 0, 0)] + [(r * math.cos(a), r * math.sin(a), 0) for r in (.3, .6, 1.0) for a in (0, 1.57, 3.14, 4.71)], (1,))),
     ('crates', (SIDE, (1,))), ('advert', (SIDE, (1,))), ('planter', (SIDE, (1, .85))),
     ('parasol', ([(0, 0, 0)] + [(x, y, 0) for x in (-.2, .2) for y in (-.2, .2)], (1, .9, .8))),
@@ -38,7 +38,7 @@ STREET = collections.OrderedDict([
 # fixed pieces that give way when two of them meet (inner corners, crossing roofs), first to go first. When two
 # windows or balconies meet, the whole second opening goes, with its hole in the wall and what stands on it
 YIELD = ('wall_lamp', 'slat_panel', 'joist_end', 'glass_rail', 'tile_coping', 'gutter', 'door_hood', 'wall_fan', 'light_band', 'roof_garden', 'sunbeds', 'hvac', 'terrace_set', 'gable_window', 'canopy', 'wall_sign', 'clothesline', 'solar', 'antenna', 'skylight', 'blind', 'shutters', 'sill', 'surround', 'hood', 'dentils', 'modillion', 'urn', 'quoins', 'balustrade', 'eave')
-FLAT = {'grime', 'weather', 'spot', 'grate', 'cover', 'pane', 'sea', 'surf'}            # lie on a surface, nothing to hit
+FLAT = {'grime', 'weather', 'spot', 'grate', 'cover', 'tree_pit', 'pane', 'sea', 'surf'}            # lie on a surface, nothing to hit
 FITS = {frozenset(p) for p in (('box_flowers', 'sill'), ('box_flowers', 'surround'), ('blind', 'frame'), ('dentils', 'dentils'), ('modillion', 'modillion'),
                                   ('quoins', 'quoins'), ('eave', 'eave'), ('balustrade', 'balustrade'), ('balustrade', 'urn'),
                                   ('pilaster', 'trim'), ('downpipe', 'trim'))}
@@ -48,7 +48,7 @@ for _g in (('curtain', 'lobby', 'corner_post', 'crown', 'canopy', 'wall_sign'), 
            ('timber_bay', 'joist_end', 'gable_frame', 'frame', 'sill', 'box_flowers', 'surround', 'door', 'quoins', 'shop', 'gable_window'), ('lintel', 'frame', 'door_hood', 'plank_door', 'quoins', 'surround', 'sill', 'shutters'),
            ('fire_escape', 'frame', 'sill', 'surround'), ('stained', 'surround'), ('louvre', 'surround'), ('church_door', 'surround'), ('barn_door', 'surround'), ('terrace', 'frame'), ('house_door', 'porch'),
            ('sawtooth', 'sawtooth'), ('light_band', 'light_band'), ('glass_rail', 'glass_rail'), ('dock', 'wall_lamp'), ('tile_coping', 'tile_coping'),
-           ('board_fence', 'picket', 'hedge', 'drystone', 'post_rail', 'chainlink', 'gate_post', 'kerb_seat', 'sea_wall', 'beach_steps'), ('tree', 'shrub', 'hedge', 'flower_bed'), ('container', 'container'), ('pipe_rack', 'silo')):
+           ('board_fence', 'picket', 'hedge', 'drystone', 'post_rail', 'chainlink', 'gate_post', 'kerb_seat', 'sea_wall', 'beach_steps'), ('tree', 'street_tree', 'shrub', 'hedge', 'flower_bed'), ('container', 'container'), ('pipe_rack', 'silo')):
     FITS |= {frozenset((a, b)) for a in _g for b in _g}
 
 
@@ -127,8 +127,8 @@ class Space:
 
 # street furniture that comes from node kits or imported lamps: (half length, half width, height) boxes; the wall
 # lantern (6) sticks out of the wall along +X
-PROP_BOX = {0: (.25, .25, 3.0), 1: (.9, .35, .9), 2: (.25, .25, 1.0), 3: (.09, .09, .85), 4: (.3, .3, 1.1), 5: (.24, .24, 3.9), 6: (.42, .2, .95),
-            7: (.8, .7, 1.7), 8: (1.5, .4, .85), 9: (.3, .06, 2.6), 10: (.65, .35, .8), 11: (.2, .2, 2.4), 12: (.2, .2, 1.6)}
+PROP_BOX = {1: (.9, .35, .9), 2: (.25, .25, 1.0), 3: (.09, .09, .85), 4: (.3, .3, 1.1), 5: (.24, .24, 3.9), 6: (.42, .2, .95),
+            7: (.8, .7, 1.7), 8: (1.5, .4, .85), 9: (.3, .06, 2.6), 10: (.65, .35, .8), 12: (.2, .2, 1.6)}
 
 
 def settle_props(props, space, log=print):
@@ -142,7 +142,7 @@ def settle_props(props, space, log=print):
         tries = [(0, 0, 0)]
         if p['k'] == 6:
             tries = [(0, y, z) for z in (0, .5, -.4, 1.0) for y in (0, .4, -.4, .8, -.8, 1.3, -1.3, 1.8, -1.8)]
-        elif p['k'] not in (0, 11):
+        else:
             tries += [(r * math.cos(q), r * math.sin(q), 0) for r in (.5, 1.0) for q in (0, 1.57, 3.14, 4.71)]
         for n, d in enumerate(tries):
             m = matrix((p['x'], p['y'], p['z']), p['yaw'], (p['s'],) * 3, d)

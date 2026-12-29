@@ -23,6 +23,8 @@ from shapely.geometry import Point, LineString
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
+import tree_table
+
 R = {0: 0.68, 1: 1.0, 2: 0.3, 3: 0.1, 4: 0.45, 5: 0.22, 6: 0.0, 7: 0.85, 8: 1.7, 9: 0.1, 10: 0.7, 11: 1.4, 12: 0.22, 13: 0.2}
 SAME = {0: 6.5, 1: 28.0, 2: 32.0, 3: 1.2, 4: 40.0, 5: 16.0, 6: 11.0, 7: 0.0, 8: 60.0, 9: 10.0, 10: 7.0, 11: 8.5, 12: 45.0, 13: 14.0}
 PAIR = {(0, 5): 3.6, (0, 6): 2.5, (0, 9): 2.0, (0, 11): 5.0, (5, 6): 6.0, (1, 2): 1.2, (0, 13): 4.0, (11, 13): 4.0, (5, 13): 9.0, (6, 13): 6.0}
@@ -32,6 +34,8 @@ CURB_W = 0.18
 CAP = {1: 4, 8: 2, 9: 6, 10: 6, 12: 3, 'cgroups': 3}
 LAMP_EVERY, TREE_EVERY = 22.0, 8.0
 ROAD_LIGHT_EVERY, ROAD_LIGHT_FROM = 30.0, 5.0          # m along a curb; roads with at least this width of lanes and parking have them
+# trees for the streets when the style names none ("street": {"trees": [...]}), and for squares and yards
+STREET_TREES, OPEN_TREES, YARD_TREES = ['plane', 'hackberry', 'sophora', 'lime'], ['plane', 'plane', 'sophora'], ['fruit', 'privet', 'hackberry', 'orange']
 MAIN = ('motorway', 'trunk', 'primary', 'secondary', 'tertiary')       # and these, however wide
 
 
@@ -62,6 +66,8 @@ class Planner:
         self.park_p = prep(c['park_zone']) if c.get('park_zone') is not None and not c['park_zone'].is_empty else None
         self.bedge = c['BUILD'].boundary
         self.near_facade_p = prep(c['BUILD'].buffer(0.35))
+        l = [r['line'].buffer(r['lanes'] * r['lw'] / 2, cap_style='flat') for r in c['roads'] if r['line'].length > .1]
+        self.lanes = unary_union(l) if l else None
         self._sample_curbs()
 
     # ------------------------------------------------------------------ helpers
@@ -81,7 +87,7 @@ class Planner:
                 return False
         return True
 
-    def add(self, k, x, y, yaw, v=0, s=1.0, z=None, check=True):
+    def add(self, k, x, y, yaw, v=0, s=1.0, z=None, check=True, sp=None):
         if k in (self.skip if self.style_at is None else self.style_at(x, y).get('skip', [])):
             return False
         if check:
@@ -97,7 +103,7 @@ class Planner:
         if z is None:
             z = self.c['surface_z'](x, y)
         self.props.append({'k': k, 'v': v, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3),
-                           'yaw': round(yaw, 4), 's': round(s, 3)})
+                           'yaw': round(yaw, 4), 's': round(s, 3), **({'sp': sp} if sp else {})})
         self.count[k] = self.count.get(k, 0) + 1
         return True
 
@@ -190,10 +196,11 @@ class Planner:
                 continue
             x, y = p['xy']
             yaw = self.nearest_yaw(x, y)
-            v = 0
-            if k == 0:
-                v = self.species_for(self.local_width(x, y)) * 2 + self.rnd.randint(0, 1)
-            self.add(k, x, y, yaw, v=v, s=self.rnd.uniform(0.9, 1.1) if k == 0 else 1.0)
+            if k == 0:                                      # the map knows where it stands, sometimes also what it is
+                told = [p['sp']] if p.get('sp') else []; l = self.trees_here(x, y); n = int(self.nearest_line(x, y)) % len(l)
+                self.plant(0, x, y, told + l[n:] + l[:n] + ['privet', 'orange'], lo=.7)
+                continue
+            self.add(k, x, y, yaw)
 
     def nearest_yaw(self, x, y):
         best, by = 1e9, 0.0
@@ -204,18 +211,31 @@ class Planner:
                     best, by = d, q['yaw']
         return by
 
-    def local_width(self, x, y):
-        best, w = 1e9, 3.0
+    def nearest_line(self, x, y):
+        best, n = 1e9, 0
         for line in self.lines:
-            for q in line['S']:
+            for q in line['S'][::2]:
                 d = (q['x'] - x) ** 2 + (q['y'] - y) ** 2
                 if d < best:
-                    best, w = d, q['W']
-        return w
+                    best, n = d, line['i']
+        return n
 
-    @staticmethod
-    def species_for(W):
-        return 0 if W >= 5.2 else 1 if W >= 3.9 else 2
+    def trees_here(self, x, y, key='trees', default=None):
+        return (self.style_at(x, y) if self.style_at else self.c.get('style', {})).get(key) or default or STREET_TREES
+
+    def plant(self, k, x, y, species, lo=.78, hi=1.06, wall=.7):
+        """a tree of the first of these species that has room there: its crown stays `wall` metres off the facades (balconies) and
+        out of the way of the traffic"""
+        p = Point(x, y); room = self.c['BUILD'].distance(p) - wall if not self.c['BUILD'].is_empty else 99
+        lane = self.lanes.distance(p) if self.lanes is not None else 99
+        for sp in species:
+            m = tree_table.fit(sp, room, lane, self.rnd, lo, hi)
+            if m:
+                ok = self.add(k, x, y, self.rnd.uniform(0, 6.28), v=m[0], s=m[1], sp=sp)
+                if ok and k == 0:
+                    self.props[-1]['pit'] = round(self.nearest_yaw(x, y), 4)
+                return ok
+        return False
 
     def crossings(self):
         """bollards (2 each side of every zebra end) + one S-13 sign per crossing"""
@@ -314,14 +334,14 @@ class Planner:
             Wm = Ws[len(Ws) // 2]
             if Wm < 3.0 or self.rnd.random() < 0.25:            # some streets simply have no trees
                 continue
-            sp = self.species_for(Wm)
-            every = TREE_EVERY + (1.5 if sp == 0 else 0.0)
+            m = line['S'][len(line['S']) // 2]; l = self.trees_here(m['x'], m['y']); n = self.rnd.randrange(len(l)); l = l[n:] + l[:n] + ['orange', 'privet'][::self.rnd.choice((1, -1))]
+            every = TREE_EVERY + (1.5 if Wm >= 5.2 else 0.0)
             need = (CURB_W + 0.72, CURB_W + 0.72 + 0.68 + CLEAR)
             for q in self.sweep(line, every, self.rnd.uniform(2, every), lambda q: self.street_ok(q, need)):
                 x, y = self.at(q, need[0])
                 if self.near_junction(x, y, 6.0):
                     continue
-                self.add(0, x, y, self.rnd.uniform(0, 6.28), v=sp * 2 + self.rnd.randint(0, 1), s=self.rnd.uniform(0.88, 1.08))
+                self.plant(0, x, y, l)
 
     def bins(self):
         """papeleras: next to a crossing end first, then every ~45 m"""
@@ -445,7 +465,7 @@ class Planner:
                     side = -side
                     s += 14.0
 
-    def _scatter(self, area, step, keep, k, spacing_build, spacing_wall, scale, species=(0, 1, 1, 2, 2)):
+    def _scatter(self, area, step, keep, k, spacing_build, spacing_wall, scale, species=YARD_TREES):
         if area.is_empty:
             return
         ap = prep(area)
@@ -468,8 +488,8 @@ class Planner:
                 continue
             if self.rnd.random() > keep:
                 continue
-            sp = self.rnd.choice(species)
-            self.add(k, x, y, self.rnd.uniform(0, 6.28), v=sp * 2 + self.rnd.randint(0, 1), s=self.rnd.uniform(*scale))
+            l = list(species); self.rnd.shuffle(l)
+            self.plant(k, x, y, l + ['fruit', 'orange'], *scale)
 
     def yard_trees(self):
         """a few trees in private yards (patios de manzana), away from facades and walls; none in small
@@ -483,14 +503,14 @@ class Planner:
         for pz in self.c.get('tree_plazas', []):
             area = pz.intersection(self.c['ped']).intersection(self.c['BOX'])
             n0 = len(self.props)
-            self._scatter(area, 7.0, 0.8, 0, 3.5, 1.5, (0.9, 1.15), species=(0, 0, 1))
+            self._scatter(area, 7.0, 0.8, 0, 3.5, 1.5, (0.9, 1.15), species=self.trees_here(*area.representative_point().coords[0], 'square_trees', OPEN_TREES) if not area.is_empty else OPEN_TREES)
             trees = self.props[n0:]
             for t in trees[::3]:                     # a bench next to every third tree, facing away from it
                 a = t['yaw']
                 self.add(1, t['x'] + math.cos(a) * 1.9, t['y'] + math.sin(a) * 1.9, a + math.pi / 2)
 
     def park_trees(self):
-        self._scatter(self.c['green'].intersection(self.c['BOX']), 4.0, 0.55, 11, 3.0, 1.5, (0.85, 1.1), species=(0, 0, 1))
+        self._scatter(self.c['green'].intersection(self.c['BOX']), 4.0, 0.55, 11, 3.0, 1.5, (0.85, 1.1), species=OPEN_TREES)
 
     def run(self):
         self.road_lights()
