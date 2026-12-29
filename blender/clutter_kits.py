@@ -404,7 +404,7 @@ def curve(L, sag, dz=0.0, n=14, y=0.0, z=0.0):
 
 
 @kit
-def cable_span(mk, M, L=8.0, n=2, dz=0.0, seed=0, shoes=0):
+def cable_span(mk, M, L=8.0, n=2, dz=0.0, seed=0):
     """wires from front to front along X, z 0 = where they are fixed on the wall at -L/2, dz higher on the other one"""
     rnd = random.Random(seed); c, s = M['cable'], M['steel']; k = (16, 8, 4)[mk.lod]
     for e, z in ((-1, 0), (1, dz)):                                     # bracket with an insulator and a junction box
@@ -417,12 +417,6 @@ def cable_span(mk, M, L=8.0, n=2, dz=0.0, seed=0, shoes=0):
             P = curve(a, g, dz, (48, 12, 4)[mk.lod])
             for q in range(2 if mk.lod == 0 else 1): mk.tube([(x, y + .010 * math.cos(j * 1.3 + q * math.pi), z + .010 * math.sin(j * 1.3 + q * math.pi)) for j, (x, y, z) in enumerate(P)], .010 if mk.lod == 0 else .016, c, 5)
         else: mk.tube(curve(a, g, dz, k, w, -.02 * i), .0065, c, 4)
-    if shoes and mk.lod < 2:                                            # a pair of trainers somebody threw up there
-        x = a * .12; z = dz * .62 - 4 * a * .03 * .62 * .38
-        for e in (-1, 1):
-            mk.tube([(x, 0, z), (x + .02 * e, .03 * e, z - .16), (x + .03 * e, .04 * e, z - .30 - .05 * e)], .003, M['letters'], 3); t = type(mk)(mk.lod); h = M['wear']['shoe_white']
-            loft(t, [[(w * math.cos(q * math.tau / 8), y, .045 + o + v * math.sin(q * math.tau / 8)) for q in range(8)] for y, w, v, o in ((-.13, .02, .02, 0), (-.11, .036, .04, .01), (-.04, .038, .05, .02), (.04, .040, .035, 0), (.10, .042, .028, -.008), (.14, .024, .018, -.012))], h); t.box(-.038, .038, -.12, .13, -.004, .014, M['wear']['navy'], .005)
-            mk.merge(t, (x + .03 * e, .04 * e, z - .42 - .05 * e), e * .7 + .3)
 
 
 @kit

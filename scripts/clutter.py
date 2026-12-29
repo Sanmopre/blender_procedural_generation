@@ -369,7 +369,7 @@ class Clutter:
                 if za is None or zb is None: continue
                 Lk, dz = max(3, round(L)), round((zb - za) * 2) / 2
                 if not o.plain(v, za + dz - o.base - .65, za + dz - o.base + .2) or za + min(dz, 0) < low - .3: continue
-                self.put('cable_span', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, yaw=math.atan2(b[1] - a[1], b[0] - a[0]), z=za, sx=L / Lk, L=Lk, n=r.choice([1, 2, 3, 4]), dz=dz, seed=r.randrange(4), shoes=int(r.random() < .07)); done.append(a)
+                self.put('cable_span', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, yaw=math.atan2(b[1] - a[1], b[0] - a[0]), z=za, sx=L / Lk, L=Lk, n=r.choice([1, 2, 3, 4]), dz=dz, seed=r.randrange(4)); done.append(a)
 
     def poles(self):
         """villages, suburbs, yards: a line of poles beside the road, with a wire to the houses"""

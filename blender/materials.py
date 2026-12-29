@@ -371,7 +371,7 @@ def build():
     M['cardboard'] = flat('Render_Cardboard', (.40, .265, .15), .85)
     M['tape'] = flat('Plastic_Tape', (.50, .36, .20), .3)
     M['bottle'] = flat('Bottle_Glass', (.10, .045, .012), .12)
-    M['keg'] = flat('Galvanised_Keg', (.62, .62, .61), .32, .9)
+    M['keg'] = flat('Galvanised_Keg', (.40, .40, .39), .52, .55)
     M['butane'] = flat('Machine_Butane', (.80, .24, .02), .4)
     M['works_red'] = flat('Plastic_Works_Red', (.68, .09, .03), .5)
     M['deck_steel'] = flat('Galvanised_Deck', (.46, .47, .48), .5, .8)
