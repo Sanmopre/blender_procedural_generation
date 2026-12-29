@@ -357,11 +357,12 @@ class Facades:
         for d in self.decor[self.first:]:                               # what hangs or stands on this wall: middle, half width, from, to
             kit, _, js = d['k'].partition('|')
             if kit not in ('weather', 'grime', 'pane', 'sill', 'eave', 'gutter'):
-                kw = json.loads(js); u = (d['p'][0] - g['sx']) * g['dx'] + (d['p'][1] - g['sy']) * g['dy']; z = d['p'][2] + (kw.get('z') or 0); h = kw.get('h', .9)
-                pieces.append((u, (kw.get('w') or .4) / 2 + .10, z - .5, z + (h if isinstance(h, (int, float)) else .9) + .1))
+                kw = json.loads(js); u = (d['p'][0] - g['sx']) * g['dx'] + (d['p'][1] - g['sy']) * g['dy']      # (.55: the bells beside a door)
+                z = d['p'][2] + (kw.get('z') or 0); h = kw.get('h', .9)
+                pieces.append((u, (kw.get('w') or .4) / 2 + (.55 if kit.endswith('door') else .10), z - .5, z + (h if isinstance(h, (int, float)) else .9) + .1))
         mould = [((t['c'][0] - g['sx']) * g['dx'] + (t['c'][1] - g['sy']) * g['dy'], t['s'][0] / 2, t['c'][2] - t['s'][2] / 2, t['c'][2] + t['s'][2] / 2, (t['c'][1] - g['sy']) * g['dx'] - (t['c'][0] - g['sx']) * g['dy'] + t['s'][1] / 2) for t in self.trims[self.first_trim:]]
 
-        def spot(w, h, lo, hi, tries=14):
+        def spot(w, h, lo, hi, tries=30):
             """(u, z, how far out): a place for something w x h with its foot between lo and hi"""
             for _ in range(tries):
                 if L < w + .3:
@@ -390,9 +391,11 @@ class Facades:
             paint(atlas.PIECES, .15, .35)
         for _ in range(int(L * .035 * spray + rnd.random())):
             paint(atlas.THROWS, .35, .9, rnd.choice((.8, 1.0)))
-        for _ in range(int(L * .085 * spray + rnd.random())):
+        for _ in range(int(L * .12 * spray + rnd.random())):
             paint(rnd.choice((atlas.TAGS, atlas.TAGS, atlas.STENCILS, atlas.SCRAWLS)), .9, 1.6, rnd.choice((.6, .8, 1.0)))
-        if rnd.random() < .5 * bills:                                   # posters in rows, pasted by the same firm
+        for _ in range(1 + int(L / 12)):                                # posters in rows, pasted by the same firm
+            if rnd.random() > .65 * bills:
+                continue
             for cols, rows in ((rnd.randint(2, 5), rnd.choice((1, 1, 2))), (2, 1), (1, 1)):
                 w, h = atlas.size('poster_0'); q = spot(cols * w + .1, rows * h + .08, .85, 1.35)
                 if q:
