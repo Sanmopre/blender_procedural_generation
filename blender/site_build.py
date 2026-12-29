@@ -130,7 +130,7 @@ def build_props(coll):
     return models, man
 
 
-def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=None, shape_of=None):
+def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=None, shape_of=None, closest=0):
     import props_kits, props_tree, lod
     K = props_kits.build_all(M, uv_tree)
     models, manhole = build_props(c_in)
@@ -143,6 +143,19 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(ny - 1) for i in range(nx - 1)]
     me = bpy.data.meshes.new('SB_Terrain'); me.from_pydata(verts, [], faces)
     terrain = _obj('SB_Terrain', me, c_in)
+    # the ground of the blocks next to this one (scripts/blocks.py): markings that reach over the border lie on it
+    G, v, f = site.get('margin'), [], []
+    if G:
+        nx, st = G['nx'], G['step']
+        inside = lambda b, x, y: b[0] < x < b[2] and b[1] < y < b[3]
+        v = [(G['x0'] + i * st, G['y0'] + j * st, G['h'][j][i]) for j in range(G['ny']) for i in range(nx)]
+        for j in range(G['ny'] - 1):
+            for i in range(nx - 1):
+                x, y = G['x0'] + (i + .5) * st, G['y0'] + (j + .5) * st
+                if not inside(site['box'], x, y) and any(inside(b, x, y) for b in G['boxes']):
+                    f.append((j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i))
+    me = bpy.data.meshes.new('SB_Margin'); me.from_pydata(v if f else [], [], f)
+    margin = _obj('SB_Margin', me, c_in)
 
     # area loops
     loops, cls = [], []
@@ -153,12 +166,12 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     areas = _polylines('SB_Areas', loops, {'cls': cls}, c_in, closed=True)
     L = site['lines']
     lines = _polylines('SB_Lines', [l['pts'] for l in L],
-                       {'kind': [l['kind'] for l in L], 'w': [l['w'] for l in L], 'side': [l.get('side', 0) for l in L]}, c_in)
+                       {'kind': [l['kind'] for l in L], 'w': [l['w'] for l in L], 'side': [l.get('side', 0) for l in L], 'u0': [l.get('u0', 0) for l in L]}, c_in)
     C = site['crossings']
     crossings = _polylines('SB_Crossings', [[c['a'], c['b']] for c in C], {'w': [c['w'] for c in C]}, c_in)
     curbs = _polylines('SB_Curbs', site['curb_lines'], {}, c_in)
     axes = _polylines('SB_Axes', site['axes'], {}, c_in)
-    walls = _polylines('SB_Walls', site.get('walls', []), {'wid': list(range(len(site.get('walls', []))))}, c_in)
+    walls = _polylines('SB_Walls', site.get('walls', []), {'wid': site.get('wall_ids') or list(range(len(site.get('walls', []))))}, c_in)
     # context buildings
     v, f, h, b = [], [], [], []
     for c in site['context']:
@@ -186,6 +199,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     if space is not None:
         import collisions
         P = collisions.settle_props(P, space, log)
+    P = [p for p in P if not p.get('halo')]
     me = bpy.data.meshes.new('SB_Props'); me.from_pydata([(p['x'], p['y'], p['z']) for p in P], [], [])
     for key in ('k', 'v', 'yaw', 's'):
         _add_attr(me, key, 'POINT', [float(p[key]) for p in P])
@@ -202,14 +216,14 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
         ids = {s.name: s.identifier for s in tree.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
         mi = mod.properties.inputs
         for k, o in (('Terrain', terrain), ('Areas', areas), ('Lines', lines), ('Crossings', crossings),
-                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls), ('Works', works)):
+                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls), ('Margin', margin), ('Works', works)):
             getattr(mi, ids[k]).value = o
         getattr(mi, ids['Layer']).value = layer
         objs.append(ob)
 
     # street props: one object per category and level of detail, output = instances
     for cat in props_kits.CATEGORIES:
-        for lv in range(3):
+        for lv in range(closest, 3):
             g = props_tree.build(K, models, cat, lv)
             if g is None:
                 continue
@@ -236,11 +250,12 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
         if space is not None:
             rows = collisions.settle(rows, shape_of(specs, colls), collisions.STREET, space, log=log, name='street')
             log('pieces that still cut each other:', collisions.audit(space) or 'none')
+        rows = [r for r in rows if not r.get('halo')]
         me = bpy.data.meshes.new('SB_Street'); me.from_pydata([r['p'] for r in rows], [], [])
         _add_attr(me, 'kit', 'POINT', [idx[r['k']] for r in rows], 'INT')
         _add_attr(me, 'yaw', 'POINT', [r['yaw'] for r in rows]); _add_attr(me, 's', 'POINT', [r['s'][0] for r in rows]); _add_attr(me, 'sq', 'POINT', [r['s'][1] for r in rows])
         pts = _obj('SB_Street', me, c_in)
-        for lv in range(3):
+        for lv in range(closest, 3):
             c = colls[lv]
             t = Tree(f'SB_Street_L{lv}', ins=[('Geometry', 'GEO')], outs=[('Geometry', 'GEO')])
             oi = t.n('GeometryNodeObjectInfo', None, transform_space='ORIGINAL'); oi.node.inputs['Object'].default_value = pts

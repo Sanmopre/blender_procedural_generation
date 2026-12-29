@@ -1,7 +1,7 @@
 """Run inside Blender 5.3:
   blender -b --factory-startup --python blender/build.py -- data/input.json out/barajas_buildings [--render] [--no-export] [--no-webp] [--one-file]
 
-Every building is an empty B_<ref> (catastro extras) with three meshes B_<ref>_LOD0/1/2; street props are
+Every building is an empty B_<ref> (catastro extras) with four meshes B_<ref>_LOD0/1/2/3; street props are
 Props_<Category>_LOD<n> objects whose GN output stays instanced (one glTF mesh per kit). LOD distances: lod.py.
 The pictures go to textures/ next to the GLB, shared by every model built into the same folder (scripts/share_textures.py);
 --one-file keeps them inside.
@@ -189,8 +189,8 @@ cut_specs = sorted({r['c'] for r in data['openings']})
 kit_specs = sorted({r['k'] for r in data['decor']})
 c_cut = hide(kit_library.cutters(cut_specs, -1))
 c_kits = []
-for lv in (0, 1, 2):
-    c, n = kit_library.collection(f'SB_Kits_L{lv}', kit_specs, M, lv)
+for lv in (0, 1, 2, 3):
+    c, n = kit_library.collection(f'SB_Kits_L{lv}', kit_specs, M, min(lv, 2), mid=lv == 2)
     c_kits.append(hide(c))
     log(f'facade kits LOD{lv}: {len(kit_specs)} kinds, {n} tris')
 
@@ -212,6 +212,8 @@ for r in data['trims']:
     c = (r['c'][0], r['c'][1], r['c'][2] + _base(r))
     space.add('trim', _cube, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)], collisions.matrix(c, r['yaw'], r['s']))
 data['decor'] = collisions.settle(data['decor'], shape_of(kit_specs, c_kits), collisions.LOOSE, space, _base, log, 'facades', data['openings'])
+for k in ('decor', 'trims', 'openings'):                                 # (what stands in the next block was only there for the test)
+    data[k] = [r for r in data[k] if not r.get('halo')]
 
 
 def point_object(name, rows, index):
@@ -242,7 +244,8 @@ for ng in bpy.data.node_groups:
             print('  to-node outputs:', [(o.name, [x.to_node.name for x in o.links]) for o in l.to_node.outputs])
             print('INVALID LINK', ng.name, l.from_node.bl_idname, l.from_socket.name, '->', l.to_node.bl_idname, l.to_socket.name, l.from_node.name, l.to_node.name)
 
-# ------------------------------------------------------------------ one empty + 3 LOD meshes per building
+# ------------------------------------------------------------------ one empty + its LOD meshes per building
+CLOSEST = data.get('closest', 0)                                        # (blocks around the detailed ones do without the closest level)
 objs, parents = [], {}
 for bid, st in sorted(B.items()):
     par = bpy.data.objects.new(f'B_{st["ref"]}', None)
@@ -250,7 +253,9 @@ for bid, st in sorted(B.items()):
     for k in ('ref', 'year', 'use'):
         par[f'catastro_{k}'] = st[k]
     parents[bid] = par
-    for lv, kits in ((0, False), (0, True), (1, False), (1, True), (2, False)):
+    for lv, kits in ((0, False), (0, True), (1, False), (1, True), (2, False), (3, False)):
+        if lv < CLOSEST:
+            continue
         name = f'B_{st["ref"]}_kits_LOD{lv}' if kits else f'B_{st["ref"]}_LOD{lv}'
         me = bpy.data.meshes.new(name)
         ob = bpy.data.objects.new(name, me)
@@ -264,7 +269,7 @@ for bid, st in sorted(B.items()):
         getattr(mi, ids['Segments']).value = sg_ob
         getattr(mi, ids['Building ID']).value = bid
         for k, v in (('Roofs', rf_ob), ('Openings', op_ob), ('Trims', tr_ob), ('Decor', de_ob), ('Cutters', c_cut),
-                     ('Kits L0', c_kits[0]), ('Kits L1', c_kits[1]), ('Kits L2', c_kits[2])):
+                     ('Kits L0', c_kits[0]), ('Kits L1', c_kits[1]), ('Kits L2', c_kits[2]), ('Kits L3', c_kits[3])):
             getattr(mi, ids[k]).value = v
         getattr(mi, ids['LOD']).value = lv
         getattr(mi, ids['Kits']).value = kits
@@ -273,7 +278,7 @@ for bid, st in sorted(B.items()):
         objs.append(ob)
 
 # ------------------------------------------------------------------ are the walls whole and the windows open?
-bid_of = {f"B_{b['ref']}_LOD0": b['bid'] for b in data['buildings']}
+bid_of = {f"B_{b['ref']}_LOD{CLOSEST}": b['bid'] for b in data['buildings']}
 
 
 def bvh_of(me):
@@ -383,7 +388,7 @@ if site:
     origin = origin + [site['z0']]
     for bid, par in parents.items():
         par.location.z = site['bases'].get(str(bid), 0.0)
-    site_objs = site_build.build(scene, site, M, uv_tree, list(MATS.values()), c_in, c_out, fp_ob, log, space, shape_of)
+    site_objs = site_build.build(scene, site, M, uv_tree, list(MATS.values()), c_in, c_out, fp_ob, log, space, shape_of, CLOSEST)
 else:
     gx = [v[0] for v in verts]; gy = [v[1] for v in verts]
     pad = 18
@@ -458,8 +463,8 @@ log('buildings with walled-up openings:', ', '.join(walled) or 'none')
 for key in sorted(groups):
     extra = f"  ({ninst[key]} instances, unique meshes {sum(uniq[key].values())} tris)" if key in uniq else ''
     log(f'{key:24s} tris {groups[key]:9d}{extra}')
-log('LOD0 view (buildings LOD0 + site + props LOD0) tris',
-    sum(v for k, v in groups.items() if k.endswith('LOD0') or k.startswith('Site_')))
+log(f'LOD{CLOSEST} view (buildings + site + props) tris',
+    sum(v for k, v in groups.items() if k.endswith(f'LOD{CLOSEST}') or k.startswith('Site_')))
 
 bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 log('saved blend')

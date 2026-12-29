@@ -360,6 +360,7 @@ def bridge(W, b, terrain, roads_below, box):
 # ---------------------------------------------------------------- retaining walls
 def retaining(W, inner, street, build, keep_off, box, terrain, grid, green):
     """walls along the edge of the streets. grid: {'x0', 'y0', 'step', 'h'}, changed where a terrace starts. Returns the walls as lines"""
+    inner = unary_union([g for g in getattr(inner, 'geoms', [inner]) if g.geom_type in ('Polygon', 'MultiPolygon')])      # (a difference may leave stray lines)
     if inner.is_empty:
         return []
     edges = inner.boundary.intersection(street.buffer(.06)).difference(build.buffer(1.0)).difference(keep_off).intersection(box.buffer(-1.0))

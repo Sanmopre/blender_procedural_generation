@@ -20,7 +20,7 @@ sharp.concurrency(4);
 
 // only the closest level of detail
 const drop = (n) => { n.listChildren().forEach(drop); n.dispose(); };
-for (const n of root.listNodes()) if (!n.isDisposed() && /_LOD[12](_|$|\.)/.test(n.getName())) drop(n);
+for (const n of root.listNodes()) if (!n.isDisposed() && /_LOD[1-9](_|$|\.)/.test(n.getName())) drop(n);
 for (const n of root.listNodes()) n.setExtras({});
 for (const m of root.listMeshes()) m.setExtras({});
 

@@ -14,6 +14,9 @@ Usage: python prep.py data/barajas_center.json <radius_m> data/input.json [offse
          generated too, so no street ends in blank walls; 0 = only the buildings inside the radius.
   --zones: styles drawn on a map, mixed along the borders (scripts/style_map.py). Outside the zones, the style of the file's
          "style_defaults" or --style.
+  --block: a large place is planned whole and built in square blocks of about this size (metres), one Blender run each
+         (scripts/blocks.py). The place then is the blocks within reach of the ring instead of one rectangle.
+  --middle: metres of further blocks around those, planned the same but built without the closest level of detail.
   --dem <file>: height of the ground ("-" for invented places). Every building then stands at the height of its street, with doors
          and shops at the pavement in front of them. Without it, buildings stand on the lowest ground around them.
 
@@ -25,7 +28,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import clutter, facade, landmarks, roofs
+import clutter, facade, landmarks, near, roofs
 
 ARGS = [a for a in sys.argv[1:]]
 OSM_PATH = None
@@ -38,6 +41,11 @@ DEM = None
 if '--dem' in ARGS:
     i = ARGS.index('--dem'); DEM = ARGS[i + 1]; del ARGS[i:i + 2]
 PRESET = {}
+BLOCK, MIDDLE = 0.0, 0.0
+if '--block' in ARGS:
+    i = ARGS.index('--block'); BLOCK = float(ARGS[i + 1]); del ARGS[i:i + 2]
+if '--middle' in ARGS:
+    i = ARGS.index('--middle'); MIDDLE = float(ARGS[i + 1]); del ARGS[i:i + 2]
 if '--style' in ARGS:
     import layout
     i = ARGS.index('--style'); PRESET = layout.load_style(ARGS[i + 1]); del ARGS[i:i + 2]
@@ -58,7 +66,7 @@ CX, CY = d['center']
 CX, CY = CX + OFFX, CY + OFFY      # optional shift of the selection centre (metres)
 
 # OSM street lines (any highway=*), in the local frame of this region
-STREET_LINES, STREET_NAMES = [], []
+STREET_LINES, STREET_NAMES, STREET_GRID = [], [], near.Grid(20.0)
 if OSM_PATH:
     _o = json.load(open(OSM_PATH))
     _dx, _dy = _o['center_utm'][0] - CX, _o['center_utm'][1] - CY
@@ -67,6 +75,8 @@ if OSM_PATH:
             pts = [(x + _dx, y + _dy) for x, y in w['pts']]
             STREET_LINES += list(zip(pts[:-1], pts[1:]))
             STREET_NAMES += [w['tags'].get('name', '')] * (len(pts) - 1)
+    for (a, b), n in zip(STREET_LINES, STREET_NAMES):
+        STREET_GRID.add((a, b, n), min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
 
 
 def _pseg(p, a, b):
@@ -85,7 +95,7 @@ def faces_street(s, e):
     nx, ny = -(e[1] - s[1]) / L, (e[0] - s[0]) / L
     for f in (0.25, 0.5, 0.75):
         p = (s[0] + (e[0] - s[0]) * f + nx * 3.0, s[1] + (e[1] - s[1]) * f + ny * 3.0)
-        if min(_pseg(p, a, b) for a, b in STREET_LINES) < 10.0:
+        if any(_pseg(p, a, b) < 10.0 for a, b, _ in STREET_GRID.at(*p, 10.0)):
             return True
     return False
 
@@ -191,7 +201,7 @@ if ZONES:
 # ---------------------------------------------------------------- all parts
 def street_near(p):
     """1 where a seam in the wall would be seen"""
-    return 1.0 if STREET_LINES and min(_pseg(p, a, b) for a, b in STREET_LINES) < 12 else .2
+    return 1.0 if STREET_LINES and any(_pseg(p, a, b) < 12 for a, b, _ in STREET_GRID.at(*p, 12.0)) else .2
 
 
 def outlines(q):
@@ -207,7 +217,7 @@ def outlines(q):
     return [list(g.exterior.coords)[:-1] for g in roofs.split_holes(P, lambda c: 0.0 if min(Point(c).distance(k) for k in corners) < .3 else street_near(c))]
 
 
-core = {bi for bi, b in enumerate(d['buildings']) if math.hypot(*bld_centroid(b)) < RADIUS + 60}
+core = {bi for bi, b in enumerate(d['buildings']) if math.hypot(*bld_centroid(b)) < RADIUS + 60 + MIDDLE + 2 * BLOCK}
 designed = {bi: landmarks.design({**d['buildings'][bi], 'landmark': LOOK.get('landmarks')}, (CX, CY), STREET_LINES) for bi in core if d['buildings'][bi].get('kind')}
 allparts = []
 for bi, b in enumerate(d['buildings']):
@@ -231,6 +241,10 @@ for bi, b in enumerate(d['buildings']):
                                           max(x for x, _ in poly), max(y for _, y in poly))})
 
 
+PART_GRID = near.Grid(12.0)
+for j, p in enumerate(allparts):
+    PART_GRID.add(j, *p['bbox'])
+
 # ---------------------------------------------------------------- selection + style
 sel = {}
 for bi, b in enumerate(d['buildings']):
@@ -243,23 +257,33 @@ for bi, b in enumerate(d['buildings']):
 _core = [] if 'site_box' in d else [p['bbox'] for p in allparts if p['b'] in sel and p['floors'] > 0]
 SITE_BOX = d['site_box'] if 'site_box' in d else [math.floor(min(b[0] for b in _core) - RING), math.floor(min(b[1] for b in _core) - RING),
             math.ceil(max(b[2] for b in _core) + RING), math.ceil(max(b[3] for b in _core) + RING)]
+SITE_CELLS = None
 if RING > 0 and 'site_box' not in d:
     _box = box(*SITE_BOX)
+    if BLOCK:                                                           # the place is a set of blocks
+        import blocks
+        SITE_CELLS = blocks.cells([Polygon(p['poly']).buffer(0) for p in allparts if p['b'] in sel and p['floors'] > 0], BLOCK, RING, MIDDLE)
+        _box = blocks.area(SITE_CELLS)
+        SITE_BOX = [round(v) for v in _box.bounds]
+        from shapely.prepared import prep as _prepared
+        _box = _prepared(_box)
     for p in allparts:
-        if p['b'] not in sel and p['floors'] > 0 and Polygon(p['poly']).buffer(0).intersects(_box):
+        if p['b'] not in sel and p['floors'] > 0 and _box.intersects(Polygon(p['poly']).buffer(0)):
             sel[p['b']] = d['buildings'][p['b']]
 
 
-styles = {}
+styles, own_boxes = {}, {}
+for p in allparts:
+    own_boxes.setdefault(p['b'], []).append(p['bbox'])
 for bi, b in sorted(sel.items(), key=lambda kv: kv[1]['ref']):
-    boxes = [p['bbox'] for p in allparts if p['b'] == bi]
-    near = {q['b'] for q in allparts if q['b'] in styles and
-            any(q['bbox'][0] < x1 + 4 and q['bbox'][2] > x0 - 4 and q['bbox'][1] < y1 + 4 and q['bbox'][3] > y0 - 4 for x0, y0, x1, y1 in boxes)}
+    boxes = own_boxes[bi]
+    beside = {q['b'] for x0, y0, x1, y1 in boxes for q in (allparts[j] for j in PART_GRID.around(x0 - 4, y0 - 4, x1 + 4, y1 + 4)) if q['b'] in styles and
+              q['bbox'][0] < x1 + 4 and q['bbox'][2] > x0 - 4 and q['bbox'][1] < y1 + 4 and q['bbox'][3] > y0 - 4}
     year = int(b['year'] or 1970)
     look = own_look.get(bi, LOOK)
     if not b['year'] and look.get('years'):                             # unknown: any year that suits the style
         year = facade.random.Random(b['ref'] + 'year').randint(*look['years'])
-    st = facade.choose_style(b['ref'], year, b['use'] or '', max([p['floors_above'] for p in b['parts']] + [1]), [styles[n] for n in near], look, b.get('style'), plot_of(b))
+    st = facade.choose_style(b['ref'], year, b['use'] or '', max([p['floors_above'] for p in b['parts']] + [1]), [styles[n] for n in sorted(beside)], look, b.get('style'), plot_of(b))
     if 'zone' in look:
         st['zone'] = look['zone']
     st.update(year=year, use=b['use'] or '', ref=b['ref'])
@@ -303,7 +327,7 @@ for i, P in enumerate(allparts):
 GROUND, SW = None, 0.0
 if DEM:
     import ground
-    dem_at = ground.sampler(_o if OSM_PATH else {}, DEM, (CX, CY), SITE_BOX)
+    dem_at = ground.sampler(_o if OSM_PATH else {}, DEM, (CX, CY), SITE_BOX, blocks.area(SITE_CELLS) if SITE_CELLS else None)
     Z0 = round(dem_at(0.0, 0.0), 2)
     GROUND = lambda x, y: dem_at(x, y) - Z0
 
@@ -359,9 +383,10 @@ def over(j, bi):
 # neighbour lookup: which part (other than self) contains a point
 def lookup(pt, self_idx):
     best = None
-    for j, q in enumerate(allparts):
+    for j in PART_GRID.at(pt[0], pt[1], .1):
         if j == self_idx:
             continue
+        q = allparts[j]
         x0, y0, x1, y1 = q['bbox']
         if not (x0 - .1 <= pt[0] <= x1 + .1 and y0 - .1 <= pt[1] <= y1 + .1):
             continue
@@ -515,7 +540,7 @@ def cover(group, shape):
             continue
         o = st.get('over', .45)
         x0, y0, x1, y1 = g.bounds
-        walls = [Polygon(q['poly']) for j, q in enumerate(allparts) if j not in group and q['floors'] > 0 and q['bbox'][0] < x1 + 1 and q['bbox'][2] > x0 - 1 and q['bbox'][1] < y1 + 1 and q['bbox'][3] > y0 - 1
+        walls = [Polygon(q['poly']) for j, q in ((j, allparts[j]) for j in PART_GRID.around(x0 - 1, y0 - 1, x1 + 1, y1 + 1)) if j not in group and q['floors'] > 0 and q['bbox'][0] < x1 + 1 and q['bbox'][2] > x0 - 1 and q['bbox'][1] < y1 + 1 and q['bbox'][3] > y0 - 1
                  and (q['b'] != P['b'] or q['H'] > H - .3)]
         free = g.union(g.buffer(o + .1, join_style='mitre').difference(unary_union(walls))) if walls else None
         if free is not None and free.geom_type != 'Polygon':
@@ -556,8 +581,8 @@ for key, group in groups.items():
 def street_name(s, e):
     """name of the closest street, shortened like on the tiles: CALLE PUERTO -> C/ PUERTO"""
     m = ((s[0] + e[0]) / 2, (s[1] + e[1]) / 2)
-    near = [(_pseg(m, a, b), n) for (a, b), n in zip(STREET_LINES, STREET_NAMES) if n]
-    n = min(near)[1].upper() if near and min(near)[0] < 25 else ''
+    close = [(_pseg(m, a, b), n) for a, b, n in STREET_GRID.at(*m, 25.0) if n]
+    n = min(close)[1].upper() if close and min(close)[0] < 25 else ''
     if LOOK.get('lang', 'es') != 'es':
         return n[:24]
     for a, b in (('CALLE ', 'C/ '), ('PLAZA ', 'PL. '), ('AVENIDA ', 'AV. '), ('PASAJE ', 'PJE. ')):
@@ -565,16 +590,23 @@ def street_name(s, e):
     return n if len(n) < 26 else n[:25].rsplit(' ', 1)[0]
 
 
+END_GRID, OUT_GRID = near.Grid(4.0), near.Grid(12.0)
+for g in segs_out:
+    for a, b in ((g['start'], g['end']), (g['end'], g['start'])):
+        END_GRID.add((g, a, b), *a)
+for p in parts_out:
+    OUT_GRID.add(p, min(x for x, _ in p['poly']), min(y for _, y in p['poly']), max(x for x, _ in p['poly']), max(y for _, y in p['poly']))
+
+
 def inner_corner(g, p, tol=0.45):
     """does another exposed wall come out of the facade run g next to its end p (concave corner)?"""
     L = math.dist(g['start'], g['end'])
     n = (-(g['end'][1] - g['start'][1]) / L, (g['end'][0] - g['start'][0]) / L)
-    for h in segs_out:
+    for h, a, b in END_GRID.at(*p, tol):
         if h is g or h['z1'] < g['z0'] + 0.5 or h['z0'] > g['z1'] - 0.5:
             continue
-        for a, b in ((h['start'], h['end']), (h['end'], h['start'])):
-            if math.dist(a, p) < tol and ((b[0] - a[0]) * n[0] + (b[1] - a[1]) * n[1]) > 0.3 * math.dist(a, b):
-                return 1
+        if math.dist(a, p) < tol and ((b[0] - a[0]) * n[0] + (b[1] - a[1]) * n[1]) > 0.3 * math.dist(a, b):
+            return 1
     # a wall of a neighbour (covered or party wall) in front of the end counts too
     d = ((g['end'][0] - g['start'][0]) / L, (g['end'][1] - g['start'][1]) / L)
     s = -1 if p is g['start'] else 1
@@ -591,7 +623,7 @@ def on_roof(g):
     L = math.dist(g['start'], g['end'])
     for t in (0.2, 0.5, 0.8):
         q = (ax + (bx - ax) * t - (by_ - ay) / L * 0.4, ay + (by_ - ay) * t + (bx - ax) / L * 0.4)
-        if any(p['roof'] and abs(p['height'] - g['z0']) < 1.2 and inside(q, p['poly']) for p in parts_out):
+        if any(p['roof'] and abs(p['height'] - g['z0']) < 1.2 and inside(q, p['poly']) for p in OUT_GRID.at(*q)):
             return 1
     return 0
 
@@ -636,7 +668,7 @@ for i, pt in enumerate(parts_out):
         for k, e in enumerate(E):
             b, a = R[k], R[(k + 1) % len(R)]; L = math.dist(a, b)
             m = ((a[0] + b[0]) / 2 - (b[1] - a[1]) / L * .3, (a[1] + b[1]) / 2 + (b[0] - a[0]) / L * .3)
-            if not e and not any(q['height'] > pt['height'] - .1 and inside(m, q['poly']) for q in parts_out):
+            if not e and not any(q['height'] > pt['height'] - .1 and inside(m, q['poly']) for q in OUT_GRID.at(*m)):
                 fac.edge({'sx': a[0], 'sy': a[1], 'dx': (b[0] - a[0]) / L, 'dy': (b[1] - a[1]) / L, 'yaw': math.atan2(b[1] - a[1], b[0] - a[0]), 'L': L, 'z1': pt['height'],
                           'pitch': pt['pitch'], 'over': pt['over'], 'bid': pt['bid'], 'seg': 1000 + i * 8 + k}, st)
     if not pt['roof']:
@@ -662,7 +694,7 @@ for bi in sorted(sel):
     st = dict(styles[bi]); st['bid'] = bid_map[bi]
     bl_out.append(st)
 
-json.dump({'center_utm': [CX, CY], 'site_box': SITE_BOX, 'crs': d.get('crs', 'EPSG:25830'), 'style': PRESET, 'parts': parts_out, 'roofs': roofs_out, 'segments': segs_out,
+json.dump({'center_utm': [CX, CY], 'site_box': SITE_BOX, 'site_cells': SITE_CELLS, 'crs': d.get('crs', 'EPSG:25830'), 'style': PRESET, 'parts': parts_out, 'roofs': roofs_out, 'segments': segs_out,
            'buildings': bl_out, 'openings': fac.openings, 'trims': fac.trims, 'decor': fac.decor, 'shops': fac.shops}, open(OUT, 'w'), indent=1)
 print('roofs', len(roofs_out), 'faces', sum(len(r['faces']) for r in roofs_out), 'bases', f"{min(base.values()):.1f}..{max(base.values()):.1f}" if base else '-')
 print('buildings', len(bl_out), 'parts', len(parts_out), 'segments', len(segs_out),

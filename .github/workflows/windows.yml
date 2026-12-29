@@ -99,7 +99,7 @@ jobs:
 
       - name: run_pipeline.ps1 -Buildings blender
         run: |
-          '{"name": "windows", "center": [439850, 4473800], "radius": 25, "ring": 10, "style": "../styles/madrid_centro.json"}' | Out-File -Encoding ascii regions\es\districts\windows.json
+          '{"name": "windows", "center": [439850, 4473800], "radius": 25, "ring": 10, "middle": 0, "style": "../styles/madrid_centro.json"}' | Out-File -Encoding ascii regions\es\districts\windows.json
           .\run_pipeline.ps1 -Aoi regions\es\examples\madrid_latina_aoi.geojson -Name latina -Compress -Buildings blender -District regions\es\districts\windows.json `
               -PinnedGenerator -Blender $env:BLENDER_EXE -Only blender,terrain,water,buildings,trees,roads,furniture,barriers,structures,district,landmarks,assemble
       - name: The district is in the tileset
