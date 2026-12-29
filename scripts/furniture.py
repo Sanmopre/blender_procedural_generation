@@ -195,6 +195,8 @@ class Planner:
             if k is None:
                 continue
             x, y = p['xy']
+            if any(r['line'].distance(Point(x, y)) < r['lanes'] * r['lw'] / 2 + .3 for r in self.c['roads']):          # (the map and the width of a road do not always agree: the lanes stay empty)
+                continue
             yaw = self.nearest_yaw(x, y)
             if k == 0:                                      # the map knows where it stands, sometimes also what it is
                 told = [p['sp']] if p.get('sp') else []; l = self.trees_here(x, y); n = int(self.nearest_line(x, y)) % len(l)

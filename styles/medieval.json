@@ -8,9 +8,12 @@
    {"families": {"timber": 1}, "height": [3, 4], "any": {"roof_mat": [0, 1, 1]}}
   ],
   "lang": "de",
+  "trades": {"electronics": 0, "laundry": 0, "minimarket": 0.5, "estate": 0.5, "pub": 9, "antiques": 5, "spices": 4, "wine": 5},
   "streets": ["MARKTGASSE", "BADERGASSE"]
  },
  "street": {
+  "clutter": {"graffiti": 0.1, "bills": 0.2, "cables": 0.4, "mopeds": 0.12, "scooters": 0, "deliveries": 0.6, "columns": 1},
+  "wear": 1.1,
   "yard": {"cls": "gravel"},
   "people": 0.8,
   "life": ["shop_fronts", "wall_side"],

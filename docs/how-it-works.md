@@ -43,6 +43,11 @@ once: what every building looks like, the pavements, where each tree and bench s
 cut exactly at the border, so nothing is made twice and there is no seam. After a stop it goes on with the blocks that are missing.
 A ring around the detailed part can be built without the closest level of detail, for places that are only seen from some distance.
 
+Each building also gets a **damaged** and a **collapsed** version (`scripts/damage.py`), for programs that simulate explosions. They
+are made from the finished model without Blender: the walls are torn open with their real thickness, with rooms, floors and beams
+behind, soot above the hole and rubble at the foot. The same building always breaks in the same way. `"states": false` in the
+request leaves them out.
+
 Different parts of one place can have different styles: see [Mix styles on a map](area-types.md).
 
 ## In Godot

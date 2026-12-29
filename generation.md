@@ -622,8 +622,7 @@ Real places only had simple roofs, one floor level per building and no public bu
   neighbouring places would both have built the houses on their shared edge. Now the place is **planned once** (`prep.py --block`,
   `prep_site.py`) and the plan is cut in blocks of about 100 m (`scripts/blocks.py`):
   * a building belongs to the block its centre lies in, a prop to the block it stands in; the ground is clipped at the border, on
-    the same terrain grid, so there is no seam. Road markings come in 5 m pieces that keep their phase (`u0`) and may reach over
-    the border (`SB_Margin` is the ground they lie on there);
+    the same terrain grid, so there is no seam. Road markings and wear that reach over the border are cut by the ground of each block;
   * what stands within 5 m of a block comes along as `halo`: it takes part in the collision test and is dropped before anything is built;
   * every block is a Blender run of its own, a few minutes and 3 to 6.5 GB, several at a time. A finished block keeps a stamp (its plan
     and the code), so the same request again builds only what is missing or has changed.
@@ -664,6 +663,75 @@ The trees had 4,500 triangles, three species in the streets and one spray of lea
 * `tree_table.fit` picks the form by the room to the facade and to the lanes. Mapped trees keep their species (`GENUS` in `prep_site.py`).
 
 
+## Revision 15: everyday clutter
+What makes a street look used: bicycles, mopeds, shared electric scooters, deliveries, roadworks, scaffolding, overhead wires,
+graffiti and posters. All of it is modelled or drawn here (`blender/clutter_kits.py`, `scripts/clutter_textures.py`: every name,
+slogan and tag is invented), apart from a hand truck and a generator from Poly Haven.
+
+* **Where** (`scripts/clutter.py`, run by `street_life.py`): the big things first (roadworks, scaffolding, skips, rows of mopeds
+  across the parking lane), then the furniture and the terraces, then the small ones, then the people, who walk around them. Every
+  thing has a rectangle as its footprint: inside the pavement or the parking lane, never in a driving lane, on a zebra crossing, in
+  front of a door, or where less than 1.2 m would be left to pass. `blender/collisions.py` then tests the real meshes.
+* **Roadworks** are a real hole: the pit is cut out of the paving (`life.holes` in `prep_site.py`) and has its own walls and floor.
+* **Wires** look for a bare piece of wall on both sides. Their lowest point is 6.2 m above a lane and 4.6 m above a pavement.
+  A row of poles takes the side of the road with fewer trees; the closest house gets a wire. Lengths are whole metres,
+  stretched to fit, so that few different meshes are needed.
+* **Graffiti and posters** (`Facade.marks`) keep clear of windows, pipes, lamps and half-covered mouldings; closed roller shutters
+  are painted first. Churches, palaces and houses are spared.
+* How much of each: `street.clutter` of a style, see `docs/make-a-style.md`.
+* The lanes of a road that runs over a paved square, and trees that the map puts into a road, are now kept or taken out of the
+  lanes too: real districts had both.
+* Limits: the posters are in Spanish and English whatever the town; wires do not move in the wind.
+
+## Revision 16: every shop its own
+
+Until now 18 trades took turns, with one front in two materials, white capitals of one typeface, and six flat pictures behind the glass.
+
+* `scripts/shops.py` decides the shop of a bay: trade (37, weighed by the style: `buildings.trades`), front, colours, name, lettering, sign,
+  hanging sign, awning, room. It draws 14 shops and takes the one that repeats least of what stands nearby. The commoner a trade, the closer the next one of its kind may be (`apart`). The random numbers of a shop are their own, so a
+  change there does not change the rest of a facade. One shop in six goes on in the next bay under one wide sign.
+* `scripts/shop_names.py`: invented names, small print and words for hanging signs in Spanish, English and German.
+* `blender/shop_kits.py`: eight fronts (timber, pub, tiled, stone, steel, aluminium, panel, open to the street), entrances at the side, in the
+  middle or set back, doors that stand open; nine kinds of sign, seven kinds of hanging sign, three awnings; what stands on the pavement; café furniture.
+* `blender/shop_rooms.py` + `shop_goods.py`: the rooms are real. The opening is cut 1.0 to 2.4 m deep into the solid house and filled with floor, shelves, counter,
+  goods, lamps and sometimes a shopkeeper. The planner only does this where the house is deep enough and no other room is in the way (corners);
+  elsewhere, for closed shutters and from 70 m on, there is a picture of the same room (`assets/shops/views.jpg`, taken with `tests/take_shop_views.py`: run it after changing rooms).
+* Everything in the rooms shares **one** picture (`shop_goods.jpg`) in four materials of different glow. Faces that look up or to the street get the bright one,
+  so a shop has light from its lamps although nothing computes it, and a street of shops adds few draw calls.
+* The scanned things (fruit, bread, chairs, lamps...) are Poly Haven models reduced once by `scripts/make_goods.py` and kept in the repository.
+* Glass has to stay a separate, very smooth pane (`Glass_Shopfront`) and the pictures have to keep the name `Shop_Display`: Iris finds reflecting glass by them.
+* `street_life.py` puts things out in front of a shop with their whole footprint checked: on the pavement, off the walking lane, never in front of the door.
+
+## Revision 17: worn and uneven ground
+
+* **Nothing is flat** (`wear.Relief`): the road falls 3 cm to its gutters and is hollow under the wheels, paving has sunk in places,
+  a pedestrian street falls to its drain, and the pavement comes down to the road at crossings. The road and the paving are two
+  surfaces now (`terrain.road` and `terrain.h`, both every 0.5 m). At walls and at the edge of the place all of it fades to
+  nothing, so buildings and neighbouring tiles still fit. **A driving lane stays within 4.5 cm of the terrain** (`wear.LANE`), so
+  traffic of your own needs no change.
+* **Wear is planned, not scattered** (`wear.Wear`): tyre marks follow each lane and turn, oil lies where cars stop and park,
+  brake marks lie before crossings, trenches run between covers, the marking paint is thin where wheels cross it, water stains run
+  down the gutter, leaves gather against the kerb, gum lies where people walk, dirt lies at the foot of walls, weeds grow from joints.
+  Every item is one row with a material, a height in millimetres and four corners.
+* **Pictures** (`scripts/wear_textures.py`) are drawn, with alpha. The road itself is a mix of 8 m of asphalt without a visible repeat.
+* `blender/ground_wear.py` cuts each picture by the triangles of the ground below it and lifts it a few millimetres, so it follows
+  every dip and never cuts into it. Tyre marks, patches, paint and gutters are always there (`Site_Wear`); small things (gum, cracks,
+  drips, leaves) are in cells of 16 m that disappear with distance (`Ground_*`).
+* **Kerbs** are single stones with their own small tilt, rounded edges, and chips.
+* Style key `street.wear`: 0 is new, 1 an ordinary town (default), 1.5 neglected.
+
+## Revision 18: curated streets
+A request may bring `roads` (scripts/district.py): the streets as one network, with the paved area of every junction, the lanes, the paint and
+the islands of the roundabouts. The tileset pipeline makes it (its build step `roadnet`) and exports the same network as XML and for SUMO, so the
+vehicles of a simulation drive on the lanes of the model. Then `prep_site.py`
+* takes the roadway from the network instead of widening the lines of the map: round roundabouts, dual carriageways apart, islands between the
+  lanes; the driving lanes are the ones of the simulation. A row of parked cars gets its room outside them, and the pavement comes forward
+  7 m before a junction;
+* draws lane, centre and edge lines, stop and give-way lines and zebras where the network has them;
+* plants the islands of the roundabouts.
+
+Without `roads` (invented towns, older workspaces) nothing changes. Not yet: the arrows on the lanes; bridges still come from the lines of the map.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)
@@ -693,6 +761,25 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 * `*_overview.png`, `*_top_ne.png`, `*_street_N.png` – Cycles previews; `glbcheck_*.png` –
   renders of the re-imported GLB.
 
+## Airports (2026-12-29)
+
+`scripts/airport.py` (stable way in, contract 1) -> `scripts/airport_plan.py` (the plan, no Blender) -> one Blender per block of 130 m
+(`blender/airport_build.py`) -> the same package as `scripts/district.py`. For the user: docs/airports.md.
+
+* Files: `airport_textures.py` (pictures), `airport_materials.py` (`extend(M, code)`), `aircraft_kits.py`, `airport_kits.py` (machines, bridge,
+  masts, signs), `airport_halls.py` (buildings on any outline: `house(spec, M, lod)`). Nothing in the files of the towns changed.
+* Footprints follow the aprons and the grounds of the buildings; runways and the taxiways between them belong to the tiler.
+* `Plan` takes ground with `Taken` (20 m grid); a piece is only put where `free()` says so. Lanes are cut into the apron, stands must reach one.
+* Long terminals and garages are cut in stretches along their axis (`sections`), so that a block stays under a few million triangles. The cut
+  faces are not drawn. Interiors: one level simpler than the walls beyond 7 m from the glass, and none after the second level.
+* Fronts of hangars over 95 m have several doors. From the third level on a dark plane stands behind an open door: the hall is not there.
+* Lamps carry the labels of the tileset (`light_group` "airport/<code>/apron", "obstruction/airport", `light_hours`, `light_beam`).
+* Lessons: mitred buffers of large unions can hang for minutes, close gaps locally; names of materials starting with "Machine_" get chipped
+  paint; two-sided faces in one plane render black.
+* A floodlight's lens must look down and outwards (counter-clockwise seen from below): Iris lights the ground the way the lenses face.
+* Tunnels under an apron do not cut it. What a long wall looks at is asked every 20 m, not once. Rows keep off the way out behind the gates.
+* Seville: 59 buildings, 68 stands, 99 blocks, 4 minutes on 4 cores. Barajas Terminal 4: 84 stands, 45 bridges, 66 blocks.
+
 ## Godot notes
 * glTF is Y-up, metres. Local origin = region centre; each object carries
   `origin_utm_epsg25830` (and `catastro_ref/year/use`) in glTF *extras* → in Godot they
@@ -711,6 +798,17 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
   as the tileset, so the block drops onto the Godot terrain at y_world = z0 + local_y.
   The site terrain only covers the selection box; it ends with a 1 m skirt (diorama edge).
 * `Site_Context` is preview context – drop it if the real city is generated around.
+
+## Damaged and collapsed buildings (`scripts/damage.py`)
+* Works on the finished block GLB (walls and roofs = shell, window kits = pieces), so nothing in `blender/` has to know about it, and a change
+  of `damage.py` does not rebuild the blocks. About 1 s per version and core; `scripts/district.py` keeps them by a stamp of the block and the script.
+* A state is a field over space (below 0 = gone). Triangles near its edge are cut small first (`EDGE`), and the edge follows noise plus steps of
+  masonry courses, so that it reads as broken brick. Small islands that nothing holds are dropped (`loose`).
+* The hole goes to the side with most windows and balconies (`face_street`): on blind party walls nobody saw it.
+* Rubble stays on the building's plot and up to 2.7 m of pavement, and keeps out of the neighbours: the roads belong to the user's traffic.
+* All levels up to 180 m have their own version; the fourth level (500 m and more) shows the third.
+* Party walls of the neighbours are only plain walls where the neighbour's own model has them; behind a collapsed building they show without plaster detail.
+* New `Damage_*` materials need a rule in `blender/surfaces.py` (tests/test_damage.py checks it).
 
 ## Known limitations
 * Landmarks follow their outline, kind and mapped heights, not their real architecture.
@@ -733,7 +831,7 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 * Use `cat_dwellings` / `cat_units` to estimate bay widths and number of doors.
 * Read OSM `building:levels`, `roof:shape`, shop tags (OSM shop names → sign text).
 * Corner chamfers (chaflanes) in Ensanche-style blocks,
-  roof terraces with pergolas, graffiti decals on medianeras.
+  roof terraces with pergolas.
 * Straight-skeleton roofs for concave footprints (bpypolyskel-like) instead of the flat
   fallback.
 * Run per catastro tile in batch to fill the whole Barajas tileset database.

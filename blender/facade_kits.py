@@ -12,8 +12,8 @@ SQ = lambda r: [(-r, -r), (r, -r), (r, r), (-r, r)]
 
 
 # small print on the pieces, in the language of the style (build.py)
-WORDS = {'garage': 'VADO', 'garage2': 'PERMANENTE', 'open': 'ABIERTO'}
-LANGUAGES = {'en': {'garage': 'GARAGE', 'garage2': 'NO PARKING', 'open': 'OPEN'}, 'de': {'garage': 'AUSFAHRT', 'garage2': 'FREIHALTEN', 'open': 'OFFEN'}}
+WORDS = {'garage': 'VADO', 'garage2': 'PERMANENTE'}
+LANGUAGES = {'en': {'garage': 'GARAGE', 'garage2': 'NO PARKING'}, 'de': {'garage': 'AUSFAHRT', 'garage2': 'FREIHALTEN'}}
 
 
 def outline(w, h, z=0.0, arch='flat', grow=0.0, seg=14):
@@ -620,78 +620,6 @@ def garage(mk, M, w, h, st=0, sign=1):
         mk.lathe([(.13, 0), (.13, .004)], x, .012, M['sign'][0], 24, z=1.83, axis='y', smooth=False)
         mk.lathe([(.10, .004), (.10, .007)], x, .012, M['sign'][2], 24, z=1.83, axis='y', smooth=False)
         mk.text(WORDS['garage2'], .045, M['sign'][0], x, .012, 1.62, .002)
-
-
-# ======================================================================== shops
-def shop(mk, M, w, h, st='alu', name='BAR', c=0, disp=0, closed=0.0, rec=.22, sign=0, side=1):
-    """shop front with a lit display, a door, a sign and (st 'wood') a panelled timber front with pilasters"""
-    if mk.lod == 2:
-        mk.box(-w / 2 - .1, w / 2 + .1, 0, .06, h + .05, h + .5, M['sign'][min(sign, 2)])
-        if closed > 0:                                                  # the roller shutter, in front of the lit picture
-            mk.box(-w / 2, w / 2, 0, .035, (h - .3) * (1 - closed), h, M['shutter'])
-        return
-    y = -rec
-    wood = st == 'wood'
-    f = M['frame'][c] if wood else M['frame'][3]
-    dw = .95; kick = .5 if wood else .22; top = h - .42 if wood else h - .34
-    door_x = side * (w / 2 - dw / 2 - .06)
-    mk.sweep(P3(outline(w, h), y), [(0, 0), (-.06, 0), (-.06, .09), (0, .09)], f)
-    x0, x1 = (-w / 2 + .06, w / 2 - dw - .10) if side > 0 else (-w / 2 + dw + .10, w / 2 - .06)
-    # window: mullions, kick panel, transom
-    n = max(1, round((x1 - x0) / 1.35))
-    for i in range(n + 1):
-        x = x0 + (x1 - x0) * i / n
-        mk.box(x - .028, x + .028, y, y + .09, 0, h - .06, f, .005)
-    mk.box(x0, x1, y, y + .07, 0, kick, f); mk.box(x0, x1, y, y + .13, kick, kick + .05, f, .008)
-    mk.box(-w / 2 + .06, w / 2 - .06, y, y + .10, top - .03, top + .03, f, .005)
-    if wood:
-        for i in range(n):
-            a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
-            mk.box(a + .10, b - .10, y + .06, y + .09, .09, kick - .08, f, .015)
-            for j in range(1, 4):
-                q = a + (b - a) * j / 4
-                mk.box(q - .011, q + .011, y + .02, y + .07, top, h - .06, f)
-    # door
-    a, b = door_x - dw / 2, door_x + dw / 2
-    for p0, p1, z0, z1 in ((a, a + .08, 0, top), (b - .08, b, 0, top), (a + .075, b - .075, 0, .28 if wood else .12), (a + .075, b - .075, top - .11, top - .03)):
-        mk.box(p0, p1, y + .01, y + .07, z0, z1, f, .005)
-    hx = a + .1 if side > 0 else b - .1
-    mk.tube([(hx, y + .07, .85), (hx, y + .13, .85), (hx, y + .13, 1.45), (hx, y + .07, 1.45)], .014, M['steel'] if not wood else M['brass'], 8)
-    if mk.lod == 0:
-        q = door_x
-        mk.box(q - .13, q + .13, y + .045, y + .05, 1.42, 1.58, M['letters']); mk.text(WORDS['open'], .055, M['sign'][1], q, y + .05, 1.5, .003, .22)
-    # roller shutter, partly or fully down
-    m = M['shutter']
-    if not wood:
-        mk.box(-w / 2 + .01, w / 2 - .01, y + .10, -.015, h - .32, h - .005, m, .01)
-    if closed > 0:
-        H = (h - .3) * closed; k = max(1, round(H / .09))
-        for i in range(k):
-            z0 = h - .3 - H + H * i / k
-            if mk.lod == 0:
-                mk.prism([(y + .115, z0), (y + .14, z0 + H / k * .3), (y + .14, z0 + H / k * .7), (y + .115, z0 + H / k)], -w / 2 + .03, w / 2 - .03, m, 'yz')
-        if mk.lod:
-            mk.box(-w / 2 + .03, w / 2 - .03, y + .115, y + .13, h - .3 - H, h - .3, m)
-        mk.box(-w / 2 + .03, w / 2 - .03, y + .10, y + .16, h - .33 - H, h - .28 - H, M['alu_dark'])
-    # fascia sign
-    if wood:
-        for s in (-1, 1):
-            x = s * (w / 2 + .14)
-            mk.box(x - .13, x + .13, -.02, .07, .0, h + .02, f, .008)
-            mk.box(x - .16, x + .16, -.02, .11, 0, .34, f, .015); mk.box(x - .08, x + .08, .06, .085, .45, h - .35, f, .012)
-            mk.box(x - .16, x + .16, -.02, .13, h - .22, h + .02, f, .02)
-        mk.box(-w / 2 - .27, w / 2 + .27, -.02, .09, h + .02, h + .54, f, .01)
-        mk.prism([(-.02, h + .54), (.10, h + .54), (.13, h + .58), (.20, h + .62), (.20, h + .66), (-.02, h + .70)], -w / 2 - .33, w / 2 + .33, f, 'yz')
-        mk.text(name, .30, M['brass'] if c != 0 else M['sign'][2], 0, .09, h + .28, .025, w * .9)
-    else:
-        mk.box(-w / 2 - .1, w / 2 + .1, -.01, .10, h + .10, h + .62, M['sign'][sign] if sign < 3 else M['frame'][3], .008)
-        mk.text(name, .32, M['letters'], 0, .10, h + .36, .035, w * .9)
-        mk.box(-w / 2 - .12, w / 2 + .12, 0, .13, h + .61, h + .65, M['steel'])
-    for s in (-.3, .3):                                                 # swan-neck lamps over the sign
-        x = s * w; z = h + (.70 if wood else .66)
-        mk.tube([(x, 0, z), (x, .14, z + .13), (x, .30, z + .14), (x, .40, z + .04)], .010, M['iron'], 6)
-        mk.lathe([(.075, -.05), (.05, .0), (.02, .03), (.012, .05)], x, .41, M['iron'], 10, z=z)
-        mk.lathe([(.02, -.07), (.032, -.045), (.02, -.02)], x, .41, M['bulb'], 8, z=z)
 
 
 def blade_sign(mk, M, name='BAR', sign=0, st='box'):

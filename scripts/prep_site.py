@@ -49,6 +49,8 @@ if inp.get('site_cells'):                   # a large place: the blocks it is bu
     BIG = BOX.buffer(40, join_style='mitre')
 
 # ------------------------------------------------------------------ DEM
+import numpy as np
+from scipy import ndimage
 import ground as heightmap
 RELIEF = osm.get('relief')                  # invented places (scripts/layout.py) bring their own height grid
 dem_at = heightmap.sampler(osm, DEM, (CX, CY), (X0, Y0, X1, Y1), BOX)
@@ -155,12 +157,15 @@ W = structures.Works()
 bridges = [] if RELIEF else [b for b in structures.find_bridges([(i, oloc(w['pts']), w['tags']) for i, w in enumerate(osm['ways'])], terrain) if b['deck'].intersects(BOX)]
 on_bridge = {i for b in bridges for i in b['ways']}
 
+CUR = osm.get('roads')                      # the curated streets of the request (district.py): then the lines of the map are not used for the roadway
 roads, ped_lines, crossing_ways, ped_areas, green_areas, tree_plazas, ped_half = [], [], [], [], [], [], []
 node_use = {}
 for wi, w in enumerate(osm['ways']):
     t = w['tags']; hw = t.get('highway')
     pts = oloc(w['pts'])
     if len(pts) < 2 or wi in on_bridge:
+        continue
+    if hw in CAR and CUR:
         continue
     if hw in CAR and t.get('area') != 'yes' and t.get('tunnel') not in ('yes',) and t.get('layer', '0') in ('0', '', None):
         oneway = t.get('oneway') in ('yes', '1', 'true', '-1')
@@ -202,6 +207,21 @@ for wi, w in enumerate(osm['ways']):
         if pts[0] == pts[-1] and len(pts) >= 4:
             ped_areas.append(Polygon(pts).buffer(0))
 
+if CUR:
+    decks = unary_union([b['deck'].buffer(.5) for b in bridges])
+    for q in CUR['streets']:                # (its line is the middle between the kerbs; here it is the middle of the driving lanes)
+        L = LineString(q['pts'])
+        if q['highway'] not in CAR or q.get('bridge') or q.get('tunnel') or not L.intersects(BIG) or decks.contains(L.centroid):
+            continue
+        pl, pr = q.get('park') or (0, 0)
+        if abs(pl - pr) > .01:
+            L = L.offset_curve(-(pl - pr) / 2)
+        if L.geom_type == 'LineString' and L.length > .3:
+            roads.append({'line': L, 'hw': q['highway'], 'lanes': q['lanes'], 'lw': q['lane_width'], 'oneway': q['oneway'], 'pl': pl, 'pr': pr, 'told': bool(pl or pr),
+                          'margin': max((q['width'] - pl - pr - q['lanes'] * q['lane_width']) / 2, 0), 'mark': q['highway'] != 'service', 'nodes': []})
+    paved = [Polygon(j['rings'][0], j['rings'][1:]).buffer(0) for j in CUR['junctions'] if j['highway'] in CAR and not j.get('bridge')]
+    islands = unary_union([Polygon(j['rings'][0], j['rings'][1:]).buffer(-1.1 if j.get('kind') == 'median' else -.2) for j in CUR['islands']]).intersection(BIG)
+    green_areas.append(islands)
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 # ------------------------------------------------------------------ areas
 FREE = BIG.difference(BUILD)
@@ -237,6 +257,15 @@ for r in roads:
     room_to_park(r)
     half = r['lanes'] * r['lw'] / 2
     want_l, want_r = half + r['pl'], half + r['pr']
+    if CUR:                                 # as wide as the network says (it fits between the houses), and bays where there is room for them
+        L, m = r['line'], r['margin']
+        bufs.append(L.buffer(half + m, cap_style='flat', join_style='round'))
+        if L.length < 36:
+            r['pl'] = r['pr'] = 0.0
+        for sgn, w in ((1, r['pl']), (-1, r['pr'])):
+            if w > 0:                       # the pavement comes forward at the ends of a row of parked cars
+                bufs.append(substring(L, 7, L.length - 7).buffer(sgn * (half + max(m, w)), single_sided=True, cap_style='flat', join_style='round'))
+        continue
     cs = list(r['line'].coords)
     for (ax, ay), (bx, by) in zip(cs[:-1], cs[1:]):
         L = math.hypot(bx - ax, by - ay)
@@ -258,8 +287,11 @@ for r in roads:
         bufs.append(seg)
         bufs.append(Point(ax, ay).buffer(min(el, er)))
         bufs.append(Point(bx, by).buffer(min(el, er)))
-carr = unary_union(bufs)
-carr = carr.buffer(3.5, join_style='round').buffer(-3.5, join_style='round')   # curb fillets at junctions
+if CUR:                                     # (the corners are round already; small islands between the lanes stay)
+    carr = unary_union(bufs + paved).buffer(.6, join_style='round').buffer(-.6, join_style='round').difference(islands.buffer(.2))
+else:
+    carr = unary_union(bufs)
+    carr = carr.buffer(3.5, join_style='round').buffer(-3.5, join_style='round')   # curb fillets at junctions
 carr = carr.intersection(FREE.buffer(-0.9))                                   # safety: never touch facades
 carr = carr.buffer(-0.5).buffer(0.5).simplify(0.06)
 
@@ -270,6 +302,8 @@ asphalt = carr.difference(gutter)
 road_all = carr.union(curb)
 
 side = (ZN.join(lambda st, g: road_all.buffer(st.get('sidewalk', 5.0)).intersection(g)) if ZN else road_all.buffer(ST.get('sidewalk', 5.0))).intersection(FREE).difference(road_all)
+if CUR:
+    side = side.difference(islands)         # planted, not paved
 # swallow narrow leftovers between the sidewalk band and facades
 rest = FREE.difference(road_all).difference(side)
 slivers = rest.buffer(-1.3).buffer(1.3)
@@ -282,6 +316,8 @@ side = side.union(thin).buffer(0.02).buffer(-0.02)
 # the raised sidewalk band of a car road keeps priority close to that road
 ped = unary_union([l.buffer(h) for l, h in zip(ped_lines, ped_half)] + ped_areas)
 ped = ped.intersection(FREE).difference(road_all)
+if CUR:
+    ped = ped.difference(islands)
 ped = ped.difference(side.intersection(road_all.buffer(3.0)))
 ped = ped.buffer(-0.05).buffer(0.05)
 # the pavement runs up to the facades: strips narrower than ~2.6 m and corners left between the paved band and the
@@ -430,6 +466,8 @@ for g in (carr.geoms if hasattr(carr, 'geoms') else [carr]):
 
 # ------------------------------------------------------------------ crossings (zebras)
 crossings = []
+if CUR:                                     # drawn where the network has them
+    crossing_ways = [LineString(m['pts']) for m in CUR['marks'] if m['kind'] == 'zebra']
 for cw in crossing_ways:
     s = cw.intersection(carr).intersection(BOX.buffer(-0.5))
     for g in (s.geoms if hasattr(s, 'geoms') else [s]):
@@ -437,7 +475,7 @@ for cw in crossing_ways:
             c = list(g.coords)
             crossings.append({'a': [round(v, 3) for v in c[0]], 'b': [round(v, 3) for v in c[-1]], 'w': 4.0})
 # crossing nodes without a mapped crossing way: build one perpendicular to the road
-cnodes = [n for n in osm['nodes'] if n['tags'].get('highway') == 'crossing']
+cnodes = [n for n in osm['nodes'] if n['tags'].get('highway') == 'crossing'] if not CUR else []
 for n in cnodes:
     p = Point(n['xy'][0] + DX, n['xy'][1] + DY)
     if not BOX.contains(p) or not carr.contains(p):
@@ -479,7 +517,24 @@ def add_line(L, kind, width, side=0):
                           'side': side})
 
 
+if CUR:
+    for m in CUR['marks']:
+        if m['kind'] in ('lane', 'centre', 'edge'):
+            add_line(LineString(m['pts']), 0 if m['dash'] else 1, m['width'])
+        elif m['kind'] in ('stop', 'yield'):    # across the lanes: unbroken, or 1 m of paint and half a metre without
+            L = LineString(m['pts'])
+            n = 1 if m['kind'] == 'stop' else max(1, int((L.length + .5) / 1.5))
+            for i in range(n):
+                a = 0 if n == 1 else (L.length - (n * 1.5 - .5)) / 2 + i * 1.5
+                g = substring(L, a, L.length if n == 1 else a + 1)
+                if g.length > .4 and carr.buffer(.1).contains(g) and BOX.buffer(-.5).contains(g):
+                    lines.append({'pts': [[round(x, 3), round(y, 3)] for x, y in g.coords], 'kind': 1, 'w': .4, 'side': 0})
 for r in roads:
+    if CUR:
+        for sgn, park in ((1, r['pl']), (-1, r['pr'])):
+            if park > 0 and r['mark']:
+                add_line(r['line'].offset_curve(sgn * r['lanes'] * r['lw'] / 2), 2, 0.10, sgn)
+        continue
     if not r['mark']:
         continue
     L, n, lw = r['line'], r['lanes'], r['lw']
@@ -505,12 +560,28 @@ for n in osm['nodes']:
             stops.append({'xy': [round(p.x, 3), round(p.y, 3)], 'kind': n['tags']['highway']})
 
 # road axes (manholes) - clipped to the carriageway
-axes = []
+axes, near_axes = [], []
 for r in roads:
-    s = r['line'].intersection(asphalt.buffer(-0.5)).intersection(BOX.buffer(-1.0))
+    s = (r['line'].difference(unary_union(near_axes)) if near_axes else r['line']).intersection(asphalt.buffer(-0.5)).intersection(BOX.buffer(-1.0))
+    near_axes.append(r['line'].buffer(2.8))                 # where streets meet, the covers of one stay clear of the other's
     for g in (s.geoms if hasattr(s, 'geoms') else [s]):
         if g.geom_type == 'LineString' and g.length > 4:
             axes.append([[round(x, 3), round(y, 3)] for x, y in g.coords])
+
+# ------------------------------------------------------------------ the ground after years of use (scripts/wear.py)
+import wear
+lanes = []                                  # the middle of every lane in the direction of travel
+for r in roads:
+    for k in range(r['lanes']):
+        l = r['line'].offset_curve(-r['lanes'] * r['lw'] / 2 + (k + .5) * r['lw'])
+        lanes += [(l if r['oneway'] or k < r['lanes'] / 2 else l.reverse(), r['lw']) for l in wear.parts(l, 'LineString')]
+USED = max([st.get('wear', 1.0) for st in ([ZN.style(n).get('street', {}) for n in ZN.area] if ZN else [ST])], default=1.0)
+relief = wear.Relief(BOX, carr, BUILD, [l for l, _ in lanes], crossings, drain_lines, min(USED, 1.0), int(abs(CX * 7 + CY * 3)) % 100000, clear_of)
+FINE = 2                                    # the height model has one every metre, what the years added one every half
+fx, fy = (nx - 1) * FINE + 1, (ny - 1) * FINE + 1
+fine = ndimage.map_coordinates(np.array(heights), np.meshgrid(np.arange(fy) / FINE, np.arange(fx) / FINE, indexing='ij'), order=1)
+_at = np.meshgrid(X0 + np.arange(fx) * STEP / FINE, Y0 + np.arange(fy) * STEP / FINE)
+h_walk, h_road = (np.round(fine + f(*_at), 4).tolist() for f in (relief.walk, relief.road))
 
 # ------------------------------------------------------------------ point features
 pts = []
@@ -548,12 +619,14 @@ from shapely.prepared import prep as _prep
 _cls = [(_prep(curb.buffer(0.01)), 0.16), (_prep(side.buffer(0.01)), 0.15), (_prep(green), 0.04), (_prep(ped), 0.03)] + [(_prep(g), DZ[k]) for k, g in own.items()]
 
 
+_carr = _prep(carr)
+
+
 def surface_z(x, y):
     pt = Point(x, y)
-    for g, dz in _cls:
-        if g.contains(pt):
-            return terrain(x, y) + dz
-    return terrain(x, y)
+    if _carr.contains(pt):
+        return terrain(x, y) + float(relief.road(x, y))
+    return terrain(x, y) + float(relief.walk(x, y)) + next((dz for g, dz in _cls if g.contains(pt)), 0.0)
 
 
 park_zone = []
@@ -566,10 +639,11 @@ for r in roads:
             except Exception:
                 pass
 park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
+clear_of = unary_union([clear_of] + [r['line'].buffer(r['lanes'] * r['lw'] / 2) for r in roads])      # lanes stay empty where they run over a paved square, too
 plan = {'side': side.difference(clear_of), 'curb': curb, 'ped': ped.difference(clear_of), 'green': green.difference(clear_of), 'tree_plazas': [g.difference(clear_of) for g in tree_plazas], 'yard': yard.intersection(BOX).difference(clear_of), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
-                 'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
-                 'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
+                 'ped_lines': ped_lines, 'walls': walls, 'angle': ANG, 'ground': terrain, 'drains': drain_lines, 'concrete': own.get('concrete', Polygon()), 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
+                 'junctions': [j['xy'] for j in CUR['junctions'] if j['kind'] not in ('joint', 'dead_end')] if CUR else [node_xy[n] for n in junction_nodes if n in node_xy],
                  'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else osm.get('street_seed', int(abs(CX * 7 + CY * 3)) % 100000)}
 if ZN:
     plan['street_at'], plan['styles_here'] = ZN.street, [ZN.style(n).get('street', {}) for n in ZN.area]
@@ -593,8 +667,17 @@ for g in given:
             sc = _lanes.distance(pt) / f[2]
         g['s'] = [round(max(sc, .45), 3)] * 3
 plan['given'] = given
-props = Planner(plan).run() + [{'k': 5, 'v': 0, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'yaw': round(a, 4), 's': 1.0} for x, y, z, a in bridge_lamps]
-street = given + street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
+planner = Planner(plan)
+props = planner.run() + [{'k': 5, 'v': 0, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'yaw': round(a, 4), 's': 1.0} for x, y, z, a in bridge_lamps]
+plan.update(curbs=planner.lines, ped_half=ped_half, bases=bases, **{k: inp.get(k, []) for k in ('segments', 'openings', 'decor', 'buildings')})      # the fronts, for what leans on them or hangs from them
+life = street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG)
+life.run()
+used = wear.Wear(plan, relief, lanes, lines)
+used.run(life)
+street = given + life.rows
+if life.holes:                              # open pits of roadworks (scripts/clutter.py)
+    pits = unary_union(life.holes)
+    areas_out.update({k: {'dz': dz, 'polys': rings(g.difference(pits))} for k, (g, dz) in AREAS.items() if g.intersects(pits)})
 street += [{'k': 'street_light|' + json.dumps({'arm': p_['arm'], 'c': plan['seed'] % 2, 'h': p_['h']}), 'p': [p_['x'], p_['y'], p_['z']], 'yaw': p_['yaw'], 's': [1, 1, 1]} for p_ in props if p_['k'] == 13]
 for p_ in props:                            # trees are street pieces too, so that their crowns are kept out of the balconies (blender/collisions.py)
     if p_['k'] in (0, 11):
@@ -608,16 +691,18 @@ for p_ in props:
     _kc[p_['k']] = _kc.get(p_['k'], 0) + 1
 
 out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
-       'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
+       'terrain': {'x0': X0, 'y0': Y0, 'step': STEP / FINE, 'nx': fx, 'ny': fy, 'h': h_walk, 'road': h_road},      # the paving, the road (both: the terrain where nothing is worn)
+       'wear': used.rows, 'kerbs': used.kerbs,
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
-       'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
+       'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'stops': stops,
        'axes': axes, 'points': pts, 'walls': walls, 'works': W.rows, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {}),
        'lanes': [{'pts': [[round(x, 3), round(y, 3)] for x, y in r['line'].coords], 'w': round(r['lanes'] * r['lw'], 3)} for r in roads]}      # stay empty (tests)
 json.dump(out, open(OUT, 'w'))
-print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
+print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {fx}x{fy}  relief {fine.min():.2f}..{fine.max():.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),
       'curb lines', len(curb_lines), 'walls', len(walls), 'stops', len(stops), 'points', len(pts), 'context', len(context))
 print('props', len(props), 'by kind', dict(sorted(_kc.items())))
 print('street pieces', len(street), dict(__import__('collections').Counter(r['k'].partition('|')[0] for r in street)))
+print('wear', len(used.rows), dict(__import__('collections').Counter(r['m'].partition('_')[0] for r in used.rows)), 'kerb stones', len(used.kerbs))
 print('bases', bases)
 print({k: (len(v['polys']), round(AREAS[k][0].intersection(BOX).area)) for k, v in areas_out.items()})

@@ -104,6 +104,62 @@ def test_the_same_input_gives_the_same_plan(tmp_path):
     assert plan('andalusian', a) == plan('andalusian', b)
 
 
+# everyday clutter: its outline in its own axes (from x, to x, from y, to y); a function where the size is in its arguments
+OUTLINE = {
+    'bicycle': (-.88, .88, -.30, .30), 'moped': (-.95, .92, -.36, .36), 'kick_scooter': (-.60, .58, -.24, .24), 'parcels': (-.62, .62, .02, .85), 'bottle_crates': (-.62, .62, .02, .5),
+    'kegs': (-.62, .62, .02, .5), 'gas_bottles': (-.33, .33, .02, .6), 'cone': (-.16, .16, -.16, .16), 'works_sign': (-.32, .32, -.3, .3), 'skip': (-1.72, 1.72, -.9, .9), 'toilet': (-.58, .58, -.58, .58),
+    'poster_column': (-.7, .7, -.7, .7), 'utility_pole': (-.17, .17, -.17, .17), 'stones': (-.45, .45, -.35, .35), 'sand_heap': lambda a: (-a['r'], a['r'], -a['r'], a['r']),
+    'trench': lambda a: (-a['L'] / 2, a['L'] / 2, -a['w'] / 2, a['w'] / 2), 'works_fence': lambda a: (-a['L'] / 2, a['L'] / 2, -.03, .03), 'scaffold': lambda a: (-a['n'] * a['bay'] / 2, a['n'] * a['bay'] / 2, .05, .75)}
+OVERHEAD = ('cable_span', 'pole_wires')
+
+
+def outline(r):
+    kit, _, args = r['k'].partition('|')
+    b = OUTLINE.get(kit)
+    if b is None:
+        return None
+    x0, x1, y0, y1 = b(json.loads(args)) if callable(b) else b
+    (x, y), c, s = r['p'][:2], math.cos(r['yaw']), math.sin(r['yaw'])
+    return Polygon([(x + c * u - s * v, y + s * u + c * v) for u, v in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))])
+
+
+def test_clutter_stands_apart_and_off_the_lanes(planned):
+    _, town, site = planned
+    lanes = [LineString(r['pts']).buffer(r['w'] / 2 - .02) for r in site['lanes']]
+    houses = [Polygon(p['poly']).buffer(-.02) for p in town['parts'] if p.get('z0', 0) < 2]
+    things = [(r, outline(r)) for r in site['street']]
+    things = [(r, a) for r, a in things if a is not None]
+    for i, (r, a) in enumerate(things):
+        assert not any(a.intersects(q) for q in lanes), r
+        assert not any(a.intersects(q) for q in houses), r
+        for q, b in things[:i]:
+            assert not a.intersects(b), (r, q)
+    others = [(r, Point(r['p'][:2])) for r in site['street'] if r['k'].partition('|')[0] in ('car', 'person', 'tree', 'planter', 'park_bench', 'parasol', 'traffic_light', 'street_light', 'food_truck')]
+    assert not [(r, q) for r, a in things for q, b in others if a.intersects(b)]
+
+
+def test_wires_hang_high_above_the_traffic(planned):
+    _, _, site = planned
+    lanes = [LineString(r['pts']).buffer(r['w'] / 2) for r in site['lanes']]
+    t = site['terrain']
+    ground = lambda x, y: t['h'][round((y - t['y0']) / t['step'])][round((x - t['x0']) / t['step'])] if t else 0.0
+    for r in site['street']:
+        kit, _, args = r['k'].partition('|')
+        if kit in OVERHEAD:
+            a = json.loads(args); L = a['L'] * r['s'][0] / 2; c, s = math.cos(r['yaw']) * L, math.sin(r['yaw']) * L; (x, y, z) = r['p']
+            wire = LineString([(x - c, y - s), (x + c, y + s)])
+            if any(wire.intersects(q) for q in lanes):
+                assert z + min(a.get('dz', 0), 0) - 2 * L * .06 > ground(x, y) + 5.5, r          # (lorries are up to 4.5 m high)
+
+
+def test_every_pit_has_its_hole_in_the_pavement(planned):
+    _, _, site = planned
+    paved = [Polygon(g[0], g[1:]) for a in site['areas'].values() for g in a['polys'] if len(g[0]) > 3]
+    for r in site['street']:
+        if r['k'].startswith('trench'):
+            assert not any(q.intersection(outline(r)).area > .02 for q in paved), r
+
+
 def test_driving_lanes_are_empty(planned):
     """the traffic belongs to whoever uses the town: vehicles stand beside the lanes, and so does everything on the ground"""
     from street_life import CAR
@@ -111,7 +167,7 @@ def test_driving_lanes_are_empty(planned):
     lanes = [LineString(r['pts']).buffer(r['w'] / 2 - .02) for r in site['lanes']]
     for r in site['street']:
         kit, _, args = r['k'].partition('|')
-        if kit in ('spot', 'bulbs', 'grate', 'cover'):              # flat on the ground, or high above it
+        if kit in ('bulbs', 'grate', 'cover', *OVERHEAD):              # flat on the ground, or high above it
             continue
         x, y = r['p'][:2]
         shape = Point(x, y)
@@ -222,6 +278,38 @@ def test_a_corner_with_two_points_stays_a_corner():
     assert len(roofs.clean([(6.05, 0), (6, 6), (0, 6), (0, 0), (6, 0)])) == 4
 
 
+def test_curated_streets_are_drawn_as_given(tmp_path):
+    """the roadway, its kerbs and its paint come from "roads" of the request (district.py): the lanes of the traffic simulation"""
+    import district, layout
+    at = lambda *pts: [[hill.CX + x, hill.CY + y] for x, y in pts]
+    ring = lambda r, n=32: at(*[(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n)) for k in range(n)])
+    with open(hill.write(tmp_path), encoding='utf-8') as f:
+        q = json.load(f)
+    q['buildings'] = [b for b in q['buildings'] if b['ref'] in ('terrace0', 'large')]
+    street = {'highway': 'tertiary', 'oneway': False, 'lanes': 2, 'lane_width': 3.0, 'width': 6.4, 'park': [0, 0], 'bridge': False, 'tunnel': False}
+    q['roads'] = {'streets': [{'id': 'w1', 'pts': at((-60, 0), (-14, 0)), **street}, {'id': 'w2', 'pts': at((14, 0), (60, 0)), **street},
+                              {'id': 'w3', 'pts': at((0, 40), (0, 80)), **street, 'bridge': True}],
+                  'junctions': [{'id': 'j1', 'kind': 'roundabout', 'highway': 'tertiary', 'xy': at((0, 0))[0], 'rings': [ring(14.2), ring(8)], 'bridge': False}],
+                  'marks': [{'kind': 'centre', 'pts': at((-50, 0), (-18, 0)), 'width': .1, 'dash': 2}, {'kind': 'zebra', 'pts': at((25, -3), (25, 3)), 'width': 6, 'dash': 0},
+                            {'kind': 'yield', 'pts': at((-15, -3), (-15, 0)), 'width': 3, 'dash': 0}],
+                  'islands': [{'id': 'rb1', 'rings': [ring(8)]}]}
+    district.convert(q, tmp_path, layout.load_style(q['style']))
+    b, s, i, site = (tmp_path / f for f in ('buildings.json', 'streets.json', 'p.json', 'site.json'))
+    run('scripts/prep.py', b, q['radius'], i, '--osm', s, '--dem', tmp_path / q['dem'], '--ring', q['ring'], '--style', q['style'])
+    run('scripts/prep_site.py', i, b, s, tmp_path / q['dem'], site)
+    site = load(site)
+    paved = {k: [Polygon(p[0], p[1:]) for p in v['polys']] for k, v in site['areas'].items()}
+    on = lambda k, x, y: any(g.contains(Point(x, y)) for g in paved.get(k, []))
+    assert on('asphalt', 11, 0) and on('asphalt', 0, -11) and on('asphalt', -20, 2.5) and not on('asphalt', -20, 4)
+    assert on('grass', 0, 0) and not on('sidewalk', 0, 0)
+    assert not on('asphalt', 1, 25)                                             # neither the street of the map nor the bridge
+    assert len(site['crossings']) == 1 and abs(site['crossings'][0]['a'][0] - 25) < .01
+    paint = [Polygon([c[:2] for c in r['q']]).centroid for r in site['wear'] if r['m'].startswith('paint')]
+    assert any(-50 < p.x < -18 and abs(p.y) < .1 for p in paint) and any(abs(p.x + 15) < .3 and -3 < p.y < 0 for p in paint)      # the centre line, the give-way line
+    assert not any(-17 < p.x < -16 and abs(p.y) < .1 for p in paint)
+    assert len(site['lanes']) == 2
+
+
 def test_public_buildings_fly_the_flags_of_their_place():
     import facade, layout
     civic = lambda preset: facade.choose_style('town hall', 1900, '', 3, [], preset, {'family': 'civic'}, None)['flags']
@@ -274,3 +362,45 @@ def test_names_are_clear_of_windows_and_pilasters(named):
                 continue
             assert abs(u) > w / 2 + half or high < p[2] - h / 2 or low > p[2] + h / 2, (r, k, b, q)
     assert shown > 20
+
+
+def test_wear_lies_on_the_ground_and_has_a_picture(planned):
+    _, _, site = planned
+    with open(os.path.join(ROOT, 'blender/materials.py'), encoding='utf-8') as f:
+        source = f.read()
+    assert site['wear'] and all(r['on'] in 'rwa' and 0 < r['z'] < 40 and len(r['q']) == 4 for r in site['wear'])
+    assert all(r['m'].partition('_')[0] in source for r in site['wear'])
+    for r in site['wear']:
+        assert Polygon([q[:2] for q in r['q']]).is_valid, r
+
+
+def test_worn_lanes_can_still_be_driven(planned):
+    """the ground is uneven, but a lane stays within wear.LANE of the smooth terrain, without steps, and no kerb stands in it"""
+    import wear
+    name, _, site = planned
+    g = site['terrain']; k = g['step']
+    if name != 'hill':                                                  # (the terrain of the invented towns is level)
+        for r in site['lanes']:
+            l = LineString(r['pts']); was = None
+            for i in range(int(l.length / .5)):
+                x, y = l.interpolate(i * .5).coords[0][:2]
+                u, v = int(round((x - g['x0']) / k)), int(round((y - g['y0']) / k))
+                if 0 <= u < g['nx'] and 0 <= v < g['ny']:
+                    z = g['road'][v][u]
+                    assert was is None or abs(z - was) < .04, (r, x, y)
+                    was = z
+    lanes = [LineString(r['pts']).buffer(r['w'] / 2 - .05) for r in site['lanes']]
+    assert not any(a.contains(Point(s['p'][:2])) for s in site['kerbs'] for a in lanes)
+
+
+def test_no_wear_leaves_the_ground_as_new(tmp_path):
+    import numpy as np
+    import wear
+    from shapely.geometry import box
+    road = box(0, 0, 60, 8)
+    args = (box(0, -10, 60, 20), road, box(0, 14, 60, 20), [LineString([(0, 4), (60, 4)])], [], [])
+    x, y = np.meshgrid(np.arange(3, 57, .5), np.arange(.5, 7.6, .5))
+    new, old = wear.Relief(*args, k=0.0), wear.Relief(*args, k=1.0)
+    assert abs(new.road(x, y)).max() == 0 and abs(new.walk(x, y)).max() == 0
+    z = old.road(x, y)
+    assert .02 < z.max() - z.min() and abs(z).max() <= wear.LANE

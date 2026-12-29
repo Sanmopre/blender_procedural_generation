@@ -33,7 +33,7 @@ def _grab(m):
     nv, nl, npo = len(m.vertices), len(m.loops), len(m.polygons)
     d = {'co': np.empty(nv * 3, np.float32), 'lv': np.empty(nl, np.int32), 'ls': np.empty(npo, np.int32),
          'lt': np.empty(npo, np.int32), 'mi': np.empty(npo, np.int32), 'sm': np.empty(npo, bool),
-         'mats': [mt for mt in m.materials]}
+         'mats': [mt and mt.original for mt in m.materials]}
     m.vertices.foreach_get('co', d['co'])
     m.loops.foreach_get('vertex_index', d['lv'])
     m.polygons.foreach_get('loop_start', d['ls'])

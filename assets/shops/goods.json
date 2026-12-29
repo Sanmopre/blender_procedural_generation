@@ -1,0 +1,1154 @@
+{
+"barber_chair": [
+"BarberShopChair_01",
+[
+0.757,
+1.328,
+1.489
+],
+1999
+],
+"coffee_cart": [
+"CoffeeCart_01",
+[
+2.168,
+1.073,
+1.718
+],
+2598
+],
+"armchair": [
+"modern_arm_chair_01",
+[
+0.82,
+0.987,
+1.023
+],
+1200
+],
+"armchair_old": [
+"ArmChair_01",
+[
+0.848,
+0.766,
+1.065
+],
+1199
+],
+"lounge_chair": [
+"mid_century_lounge_chair",
+[
+0.908,
+1.071,
+1.052
+],
+1200
+],
+"sofa": [
+"sofa_02",
+[
+1.807,
+0.818,
+0.709
+],
+699
+],
+"grandfather_clock": [
+"vintage_grandfather_clock_01",
+[
+0.594,
+0.405,
+2.081
+],
+1095
+],
+"commode": [
+"chinese_commode",
+[
+1.437,
+0.374,
+0.646
+],
+699
+],
+"bananas": [
+"bananas",
+[
+0.134,
+0.223,
+0.179
+],
+418
+],
+"croissant": [
+"croissant",
+[
+0.2,
+0.076,
+0.062
+],
+220
+],
+"carrot_cake": [
+"carrot_cake",
+[
+0.225,
+0.225,
+0.098
+],
+500
+],
+"berry_cake": [
+"strawberry_chocolate_cake",
+[
+0.244,
+0.24,
+0.079
+],
+698
+],
+"basket_flat": [
+"wicker_basket_01",
+[
+0.383,
+0.295,
+0.117
+],
+2580
+],
+"basket_lid": [
+"wicker_basket_02",
+[
+0.451,
+0.331,
+0.261
+],
+700
+],
+"crate_wood": [
+"wooden_crate_02",
+[
+0.291,
+0.641,
+0.245
+],
+416
+],
+"crate_plastic": [
+"plastic_crate_02",
+[
+0.506,
+0.406,
+0.254
+],
+420
+],
+"bowl_wood": [
+"wooden_bowl_01",
+[
+0.313,
+0.309,
+0.094
+],
+258
+],
+"jug": [
+"jug_01",
+[
+0.275,
+0.168,
+0.211
+],
+320
+],
+"brass_pot": [
+"brass_pot_01",
+[
+0.302,
+0.302,
+0.291
+],
+320
+],
+"enamel_pot": [
+"pot_enamel_01",
+[
+0.263,
+0.18,
+0.178
+],
+400
+],
+"vase_1": [
+"ceramic_vase_01",
+[
+0.204,
+0.204,
+0.4
+],
+220
+],
+"vase_2": [
+"ceramic_vase_02",
+[
+0.218,
+0.218,
+0.309
+],
+220
+],
+"vase_3": [
+"ceramic_vase_03",
+[
+0.112,
+0.112,
+0.414
+],
+190
+],
+"vase_4": [
+"ceramic_vase_04",
+[
+0.181,
+0.181,
+0.342
+],
+200
+],
+"vase_old": [
+"antique_ceramic_vase_01",
+[
+0.255,
+0.255,
+0.44
+],
+300
+],
+"vase_brass": [
+"brass_vase_01",
+[
+0.227,
+0.227,
+0.692
+],
+336
+],
+"barrel": [
+"wine_barrel_01",
+[
+0.742,
+0.756,
+0.871
+],
+519
+],
+"cash_register": [
+"CashRegister_01",
+[
+0.48,
+0.499,
+0.497
+],
+900
+],
+"bar_stool": [
+"bar_chair_round_01",
+[
+0.483,
+0.486,
+0.751
+],
+694
+],
+"metal_stool": [
+"metal_stool_01",
+[
+0.317,
+0.319,
+0.794
+],
+500
+],
+"wood_stool": [
+"wooden_stool_01",
+[
+0.425,
+0.442,
+0.437
+],
+498
+],
+"round_table": [
+"round_wooden_table_01",
+[
+1.008,
+1.008,
+0.724
+],
+699
+],
+"chair_wicker": [
+"gallinera_chair",
+[
+0.534,
+0.556,
+0.951
+],
+1080
+],
+"chair_dining": [
+"dining_chair_02",
+[
+0.399,
+0.53,
+0.896
+],
+862
+],
+"chair_wood": [
+"painted_wooden_chair_01",
+[
+0.397,
+0.497,
+0.88
+],
+500
+],
+"chair_plastic": [
+"plastic_monobloc_chair_01",
+[
+0.591,
+0.577,
+0.809
+],
+700
+],
+"book_a": [
+"book_encyclopedia_set_01",
+[
+0.039,
+0.163,
+0.237
+],
+99
+],
+"book_b": [
+"book_encyclopedia_set_01",
+[
+0.024,
+0.163,
+0.237
+],
+75
+],
+"ottoman": [
+"Ottoman_01",
+[
+0.885,
+0.621,
+0.624
+],
+600
+],
+"side_table": [
+"side_table_tall_01",
+[
+0.384,
+0.384,
+0.761
+],
+394
+],
+"pillow_1": [
+"throw_pillows_01",
+[
+0.572,
+0.427,
+0.45
+],
+260
+],
+"pillow_2": [
+"throw_pillows_01",
+[
+0.502,
+0.33,
+0.443
+],
+260
+],
+"mirror": [
+"ornate_mirror_01",
+[
+0.486,
+0.026,
+0.744
+],
+602
+],
+"tv_old": [
+"Television_01",
+[
+0.6,
+0.471,
+0.457
+],
+500
+],
+"boombox": [
+"boombox",
+[
+0.579,
+0.149,
+0.376
+],
+667
+],
+"suitcase": [
+"vintage_suitcase",
+[
+0.624,
+0.215,
+0.511
+],
+599
+],
+"ukulele": [
+"Ukulele_01",
+[
+0.178,
+0.051,
+0.527
+],
+853
+],
+"horse": [
+"horse_statue_01",
+[
+0.228,
+0.151,
+0.308
+],
+470
+],
+"bust": [
+"marble_bust_01",
+[
+0.272,
+0.3,
+0.515
+],
+898
+],
+"mantel_clock": [
+"mantel_clock_01",
+[
+0.342,
+0.126,
+0.16
+],
+1563
+],
+"console": [
+"ClassicConsole_01",
+[
+1.234,
+0.471,
+0.759
+],
+899
+],
+"picture_frame": [
+"fancy_picture_frame_01",
+[
+0.603,
+0.02,
+0.464
+],
+200
+],
+"laptop": [
+"classic_laptop",
+[
+0.391,
+0.292,
+0.326
+],
+561
+],
+"drill": [
+"Drill_01",
+[
+0.183,
+0.052,
+0.185
+],
+320
+],
+"toolbox": [
+"metal_toolbox",
+[
+0.4,
+0.271,
+0.305
+],
+532
+],
+"ladder": [
+"wooden_ladder_02",
+[
+0.99,
+0.618,
+1.722
+],
+500
+],
+"broom": [
+"plastic_broom",
+[
+0.416,
+0.567,
+1.198
+],
+1243
+],
+"bucket_wood": [
+"wooden_bucket_02",
+[
+0.431,
+0.431,
+0.245
+],
+398
+],
+"hose": [
+"garden_hose_wall_mounted_01",
+[
+0.467,
+0.25,
+0.557
+],
+900
+],
+"watering_can": [
+"watering_can_metal_01",
+[
+0.191,
+0.452,
+0.197
+],
+554
+],
+"gnome": [
+"garden_gnome",
+[
+0.206,
+0.168,
+0.479
+],
+898
+],
+"football": [
+"football",
+[
+0.22,
+0.221,
+0.222
+],
+200
+],
+"boots": [
+"rubber_boots",
+[
+0.291,
+0.266,
+0.373
+],
+696
+],
+"lantern_chandelier": [
+"lantern_chandelier_01",
+[
+0.463,
+0.46,
+0.702
+],
+900
+],
+"chandelier": [
+"Chandelier_03",
+[
+0.624,
+0.628,
+0.833
+],
+2196
+],
+"microwave": [
+"vintage_microwave",
+[
+0.537,
+0.373,
+0.263
+],
+413
+],
+"box": [
+"cardboard_box_01",
+[
+0.387,
+0.516,
+0.342
+],
+260
+],
+"coffee_table": [
+"modern_coffee_table_01",
+[
+0.48,
+0.961,
+0.312
+],
+300
+],
+"apple": [
+"food_apple_01",
+[
+0.098,
+0.096,
+0.085
+],
+86
+],
+"avocado": [
+"food_avocado_01",
+[
+0.095,
+0.095,
+0.143
+],
+89
+],
+"ginger": [
+"food_ginger_01",
+[
+0.108,
+0.066,
+0.259
+],
+199
+],
+"kiwi": [
+"food_kiwi_01",
+[
+0.07,
+0.069,
+0.09
+],
+69
+],
+"lime": [
+"food_lime_01",
+[
+0.06,
+0.061,
+0.075
+],
+69
+],
+"lychee": [
+"food_lychee_01",
+[
+0.041,
+0.042,
+0.051
+],
+58
+],
+"pear": [
+"food_pears_asian_01",
+[
+0.057,
+0.104,
+0.057
+],
+74
+],
+"pomegranate": [
+"food_pomegranate_01",
+[
+0.114,
+0.115,
+0.115
+],
+106
+],
+"lemon": [
+"lemon",
+[
+0.069,
+0.068,
+0.095
+],
+78
+],
+"sweet_potato": [
+"sweet_potato",
+[
+0.087,
+0.091,
+0.151
+],
+80
+],
+"onion": [
+"yellow_onion",
+[
+0.072,
+0.069,
+0.086
+],
+186
+],
+"bun": [
+"hamburger_buns",
+[
+0.104,
+0.114,
+0.063
+],
+128
+],
+"cheese_box": [
+"CheeseBox_01",
+[
+0.24,
+0.107,
+0.066
+],
+48
+],
+"can_beans": [
+"long_life_food",
+[
+0.088,
+0.088,
+0.148
+],
+80
+],
+"carton_milk": [
+"long_life_food",
+[
+0.1,
+0.072,
+0.238
+],
+58
+],
+"can_sardines": [
+"long_life_food",
+[
+0.131,
+0.08,
+0.028
+],
+58
+],
+"can_tomatoes": [
+"long_life_food",
+[
+0.114,
+0.114,
+0.119
+],
+80
+],
+"bowl_small": [
+"wooden_bowl_02",
+[
+0.131,
+0.125,
+0.073
+],
+160
+],
+"brass_pan": [
+"brass_pan_01",
+[
+0.191,
+0.45,
+0.053
+],
+219
+],
+"vase_slim": [
+"brass_vase_03",
+[
+0.083,
+0.083,
+0.2
+],
+154
+],
+"goblet": [
+"brass_goblets",
+[
+0.15,
+0.15,
+0.272
+],
+220
+],
+"cup": [
+"tea_set_01",
+[
+0.107,
+0.133,
+0.067
+],
+130
+],
+"plate": [
+"tea_set_01",
+[
+0.225,
+0.225,
+0.021
+],
+70
+],
+"teapot": [
+"tea_set_01",
+[
+0.165,
+0.268,
+0.164
+],
+416
+],
+"wine_1": [
+"wine_bottles_01",
+[
+0.072,
+0.072,
+0.331
+],
+352
+],
+"wine_2": [
+"wine_bottles_01",
+[
+0.075,
+0.075,
+0.298
+],
+543
+],
+"wine_3": [
+"wine_bottles_01",
+[
+0.08,
+0.08,
+0.306
+],
+534
+],
+"wine_4": [
+"wine_bottles_01",
+[
+0.081,
+0.081,
+0.316
+],
+654
+],
+"desk_lamp": [
+"desk_lamp_arm_01",
+[
+0.202,
+0.614,
+0.893
+],
+784
+],
+"elephant": [
+"carved_wooden_elephant",
+[
+0.175,
+0.092,
+0.154
+],
+320
+],
+"camera": [
+"Camera_01",
+[
+0.214,
+0.263,
+0.078
+],
+3052
+],
+"chess": [
+"chess_set",
+[
+0.553,
+0.553,
+0.112
+],
+1525
+],
+"alarm_clock": [
+"alarm_clock_01",
+[
+0.132,
+0.067,
+0.174
+],
+543
+],
+"cassette": [
+"cassette_player",
+[
+0.129,
+0.049,
+0.237
+],
+360
+],
+"hammer": [
+"wooden_hammer_01",
+[
+0.112,
+0.023,
+0.279
+],
+149
+],
+"pein_hammer": [
+"cross_pein_hammer",
+[
+0.099,
+0.024,
+0.3
+],
+158
+],
+"handsaw": [
+"handsaw_wood",
+[
+0.041,
+0.633,
+0.167
+],
+199
+],
+"spray_can": [
+"spray_paint_bottles",
+[
+0.066,
+0.066,
+0.229
+],
+78
+],
+"clay_pot": [
+"planter_pot_clay",
+[
+0.266,
+0.263,
+0.222
+],
+180
+],
+"gloves": [
+"garden_gloves_01",
+[
+0.227,
+0.299,
+0.076
+],
+260
+],
+"bulb": [
+"lightbulb_01",
+[
+0.06,
+0.06,
+0.1
+],
+110
+],
+"wrench": [
+"combination_wrench",
+[
+0.057,
+0.337,
+0.022
+],
+72
+],
+"trowel": [
+"trowel_01",
+[
+0.099,
+0.347,
+0.103
+],
+163
+],
+"tape": [
+"measuring_tape_01",
+[
+0.041,
+0.169,
+0.073
+],
+173
+],
+"screwdriver": [
+"screwdrivers_02",
+[
+0.027,
+0.27,
+0.027
+],
+78
+],
+"pliers": [
+"pliers",
+[
+0.055,
+0.018,
+0.18
+],
+971
+],
+"hatchet": [
+"hatchet",
+[
+0.026,
+0.104,
+0.289
+],
+129
+],
+"cleaner_1": [
+"all_purpose_cleaner",
+[
+0.157,
+0.117,
+0.32
+],
+160
+],
+"cleaner_2": [
+"bleach_bottle",
+[
+0.088,
+0.061,
+0.294
+],
+120
+],
+"cleaner_3": [
+"multi_cleaner_bottle",
+[
+0.088,
+0.09,
+0.229
+],
+173
+],
+"rugby_ball": [
+"american_football",
+[
+0.317,
+0.179,
+0.179
+],
+244
+],
+"duck": [
+"rubber_duck_toy",
+[
+0.149,
+0.21,
+0.2
+],
+400
+],
+"bat": [
+"baseball_bat",
+[
+0.064,
+0.064,
+0.913
+],
+99
+],
+"gamepad": [
+"gamepad",
+[
+0.182,
+0.196,
+0.009
+],
+290
+],
+"hat": [
+"fishermans_hat",
+[
+0.324,
+0.35,
+0.124
+],
+257
+],
+"lamp_modern": [
+"modern_ceiling_lamp_01",
+[
+0.432,
+0.432,
+0.952
+],
+418
+],
+"lamp_industrial": [
+"hanging_industrial_lamp",
+[
+0.412,
+0.412,
+1.017
+],
+490
+],
+"kettle": [
+"vintage_electric_kettle",
+[
+0.321,
+0.249,
+0.305
+],
+929
+],
+"shell": [
+"lambis_shell",
+[
+0.181,
+0.097,
+0.06
+],
+256
+],
+"plate_carved": [
+"carved_wooden_plate",
+[
+0.272,
+0.269,
+0.038
+],
+160
+]
+}

@@ -193,9 +193,9 @@ def decal(name, path, rough=0.9, tint=None):
 DETAIL = [('lacquer', 1.6, ('Car_',)), ('rubber', .8, ('Rubber',)), ('cloth', .8, ('Cloth_', 'Sail_', 'Trailer_', 'Wear_')), ('hair', 1.0, ('Hair_',)), ('road', 1.6, ('Road_Paint',)), ('clay', .7, ('Clay_Pot',)),
           ('steel', .9, ('Galvanised', 'Zinc_', 'Water_Tank', 'Mullion_Silver', 'Sign_Back')),
           ('iron', .8, ('Iron_', 'Cast_Iron', 'Bronze', 'Fountain_Green', 'Metal_Trim', 'AC_Grille', 'Container_B', 'Machine_')),
-          ('paint', .9, ('Frame_White', 'Frame_Green', 'Frame_Blue', 'Door_', 'Trim_White')),
+          ('paint', .9, ('Shopfront_', 'Frame_White', 'Frame_Green', 'Frame_Blue', 'Door_', 'Trim_White')),
           ('plastic', .9, ('Frame_', 'Mullion_', 'Alu_', 'Blind_', 'AC_', 'Igloo_', 'Lid_', 'Label_', 'Junction_', 'Bin_', 'Plastic_', 'Parking_', 'Sign_', 'Gas_Pipe')),
-          ('render', 1.6, ('Eave_Soffit', 'Bark_Birch'))]
+          ('render', 1.6, ('Eave_Soffit', 'Bark_Birch', 'Render_Cardboard'))]
 LIT_SHARE = (.04, .14, .28, .46)              # see M['pane_lit']; how often each one is used: scripts/facade.py, LIT
 DETAIL_MEAN = .90                            # linear mean of every detail picture
 
@@ -288,7 +288,26 @@ def build():
     M['pane_lit'] = [picture(f'Window_Interior_Lit_{i}', os.path.join(GEN, f'pane_{i}.jpg'), emit=.05, light=os.path.join(GEN, f'pane_{i}_lit.jpg')) for i in range(8)]
     for i, m in enumerate(M['pane_lit']):
         m['lit_share'] = LIT_SHARE[i // 2]
-    M['display'] = [picture(f'Shop_Display_{i}', os.path.join(GEN, f'display_{i}.jpg'), emit=0.35) for i in range(6)]
+    M['display'] = [picture(f'Shop_Display_{i}', os.path.join(GEN, f'display_{i}.jpg'), emit=0.35) for i in range(6)]      # kiosks, adverts
+    # shops: goods, furniture and walls share one picture, in four strengths of light (blender/shop_goods.py); the last one is for the street
+    goods = os.path.join(GEN, 'shop_goods.jpg')
+    M['shop'] = [picture(f'Store_Goods_{i}', goods, rough=.55, emit=e, spec=.3) for i, e in enumerate((.60, .42, .27, .15))] + [picture('Store_Goods_Outside', goods, rough=.6, spec=.3)]
+    M['shop_cut'] = [cutout(f'Store_Flowers_{i}', os.path.join(GEN, 'shop_cut.png')) for i in range(2)]
+    nt = M['shop_cut'][0].node_tree; _e = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    nt.links.new(next(n for n in nt.nodes if n.type == 'TEX_IMAGE').outputs['Color'], _e.inputs['Emission Color']); _e.inputs['Emission Strength'].default_value = .40
+    M['shop_view'] = picture('Shop_Display', os.path.join(ROOT, 'assets', 'shops', 'views.jpg'), emit=.42)
+    M['shop_lamp'] = flat('Store_Glow', (1.0, .95, .85), .3); _e = M['shop_lamp'].node_tree.nodes['Principled BSDF']
+    _e.inputs['Emission Color'].default_value = (1.0, .90, .74, 1.0); _e.inputs['Emission Strength'].default_value = 2.0
+    M['shop_bulb'] = flat('Shop_Lamp_Bulb', (1.0, .95, .85), .3); _e = M['shop_bulb'].node_tree.nodes['Principled BSDF']
+    _e.inputs['Emission Color'].default_value = (1.0, .90, .74, 1.0); _e.inputs['Emission Strength'].default_value = 2.0      # Iris hangs a light on this one: one for each room
+    M['shop_pane'] = flat('Glass_Shopfront', (.05, .06, .06), rough=.03); M['shop_pane'].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .16
+    M['shop_pane'].surface_render_method = 'BLENDED'
+    M['front'] = {n: flat('Shopfront_' + n.title(), c, .42) for n, c in dict(black=(.018, .018, .02), white=(.78, .77, .72), cream=(.68, .58, .40), bottle=(.018, .075, .045), green=(.05, .20, .09), sage=(.27, .34, .25), navy=(.015, .03, .085), blue=(.03, .13, .34),
+                  sky=(.25, .45, .58), wine=(.13, .014, .025), red=(.42, .03, .025), orange=(.60, .20, .03), mustard=(.52, .31, .05), pink=(.60, .28, .32), violet=(.13, .06, .20), grey=(.16, .17, .18), brown=(.10, .045, .02), teal=(.02, .16, .17)).items()}
+    M['gilt'] = flat('Gilt_Letters', (.62, .42, .13), .48, .5)
+    M['neon'] = {}
+    for n, c in dict(red=(1, .10, .06), blue=(.12, .45, 1), green=(.10, 1, .30), pink=(1, .16, .62), warm=(1, .62, .22), white=(1, .95, .86)).items():
+        m = M['neon'][n] = flat('Neon_' + n.title(), c, .3); _e = m.node_tree.nodes['Principled BSDF']; _e.inputs['Emission Color'].default_value = (*c, 1.0); _e.inputs['Emission Strength'].default_value = 2.2
     M['grime_sill'] = decal('Grime_Sill', os.path.join(GEN, 'grime_sill.png'))
     M['grime_base'] = decal('Grime_Base', os.path.join(GEN, 'grime_base.png'))
     M['geranium'] = cutout('Geranium', os.path.join(GEN, 'geranium.png'))
@@ -333,10 +352,10 @@ def build():
                  flat('Sign_Green', (0.05, 0.3, 0.15), 0.4),
                  flat('Sign_Blue', (0.05, 0.12, 0.35), 0.4)]
     # ---- streets / terrain (site tree)
-    M['road_asphalt'] = pbr('Road_Asphalt', 'asphalt_02', tint=(0.36, 0.36, 0.37), uv=5.0)
+    M['road_asphalt'] = pbr('Road_Asphalt', 'pave_asphalt', tint=(0.94, 0.94, 0.95), uv=8.0)
     M['road_patch'] = pbr('Road_Patch', 'worn_asphalt', tint=(0.5, 0.52, 0.56), uv=3.0)
-    M['road_gutter'] = pbr('Road_Gutter', 'asphalt_04', tint=(0.72, 0.71, 0.69), uv=1.5)
-    M['road_curb'] = pbr('Road_Curb', 'granite_tile', tint=(1.0, 1.0, 1.0), uv=0.9)
+    M['road_gutter'] = pbr('Road_Gutter', 'asphalt_04', tint=(0.78, 0.77, 0.75), uv=1.5)
+    M['road_curb'] = pbr('Road_Curb', 'granite_tile', tint=(2.3, 2.25, 2.15), uv=0.9)
     M['sidewalk'] = pbr('Pave_Tiles', 'pave_tiles', uv=8.0)
     # composed 8 m pavements, no visible repetition (scripts/paving_textures.py)
     M['setts'] = pbr('Pave_Fan_Setts', 'pave_fan', uv=8.0)
@@ -350,6 +369,17 @@ def build():
     M['water'] = flat('Fountain_Water', (0.05, 0.12, 0.13), 0.03, 0.2)
     M['grass'] = pbr('Grass', 'leafy_grass', uv=3.0)
     M['dirt'] = pbr('Ground_Dirt', 'park_dirt', tint=(0.85, 0.8, 0.75), uv=4.0)
+    # dirt and wear on the ground (scripts/wear.py says where, blender/ground_wear.py lays it)
+    W = lambda name, pic, rough=.9: decal(name, os.path.join(GEN, f'wear_{pic}.png'), rough=rough)
+    M['ground_wear'] = {'track': W('Asphalt_Wheel_Track', 'track', .62), 'drip': W('Asphalt_Oil_Drops', 'drip', .5), 'skid': W('Asphalt_Skid_Mark', 'skid', .7),
+                        'seal': W('Bitumen_Joint', 'seal', .42), 'split': W('Asphalt_Crack', 'split'), 'gutter': W('Ground_Dirt_Gutter', 'gutter', .95), 'foot': W('Ground_Dirt_Wall_Foot', 'foot', .95),
+                        'moss': W('Grass_Joint_Moss', 'moss', .95), 'gum': W('Concrete_Gum', 'gum', .8), 'drift': cutout('Fallen_Leaves_Drift', os.path.join(GEN, 'wear_drift.png'), rough=.85),
+                        'leaves': M['leaves'], 'paint': cutout('Road_Paint_Worn', os.path.join(GEN, 'wear_paint.png'), rough=.62), 'paint_old': cutout('Road_Paint_Old', os.path.join(GEN, 'wear_paint_old.png'), rough=.7),
+                        **{f'net_{i}': W(f'Asphalt_Crazing_{i}', f'net_{i}') for i in range(3)}, **{f'oil_{i}': W(f'Asphalt_Oil_{i}', f'oil_{i}', .38) for i in range(3)},
+                        **{f'chip_{i}': W(f'Concrete_Cracks_{i}', f'chip_{i}') for i in range(3)}, **{f'stain_{i}': M['stain'][i] for i in range(3)},
+                        **{f'patch_{i}': pbr(f'Road_Patch_{i}', t, tint=c, uv=1.0) for i, (t, c) in enumerate((('asphalt_04', (.30, .30, .31)), ('asphalt_04', (.46, .46, .46)), ('pave_asphalt', (.66, .66, .67))))},
+                        'patch_3': pbr('Concrete_Patch', 'concrete_floor_02', tint=(.74, .73, .70), uv=1.0)}
+    M['weed'] = [flat('Weed_Foliage_Green', (.075, .135, .028), .8), flat('Weed_Foliage_Dry', (.26, .21, .085), .85), flat('Weed_Foliage_Dark', (.040, .085, .022), .75), flat('Weed_Petal', (.78, .56, .03), .7)]
     M['paint'] = flat('Road_Paint', (0.78, 0.78, 0.76), 0.65)
     M['iron_grate'] = flat('Iron_Grate', (0.05, 0.05, 0.05), 0.55, 0.7)
     M['bollard'] = flat('Cast_Iron', (0.03, 0.028, 0.026), 0.5, 0.7)
@@ -377,6 +407,22 @@ def build():
     # woven acrylic canvas (diff / rough / normal) generated by scripts/make_textures.py
     M['awning'] = [pbr(f'Awning_{c.capitalize()}', f'awning2_{c}', uv=1.2)
                    for c in ('green', 'orange', 'brown', 'blue', 'red', 'terracotta')]
+    # ---- everyday clutter (blender/clutter_kits.py; pictures drawn by scripts/clutter_textures.py)
+    CLUTTER = os.path.join(ROOT, 'assets', 'clutter')
+    M['graffiti'] = decal('Grime_Graffiti', os.path.join(CLUTTER, 'graffiti.png'), rough=.6)
+    M['posters'] = cutout('Poster_Paper', os.path.join(CLUTTER, 'posters.png'), rough=.8, double=False)
+    M['signs'] = cutout('Sign_Works', os.path.join(CLUTTER, 'signs.png'), rough=.4, double=False)
+    M['signs_back'] = cutout('Sign_Works_Back', os.path.join(CLUTTER, 'signs.png'), rough=.5, double=False, tint=(.10, .10, .10))
+    M['net'] = decal('Plastic_Net', os.path.join(CLUTTER, 'net.png'), rough=.8)
+    M['bike'] = [flat(f'Car_Bike_{n}', c, .28, .2) for n, c in (('Mint', (.22, .50, .42)), ('Red', (.45, .03, .025)), ('Black', (.018, .018, .02)), ('Cream', (.70, .62, .44)), ('Blue', (.04, .14, .36)), ('Orange', (.70, .22, .02)))]
+    M['cardboard'] = flat('Render_Cardboard', (.40, .265, .15), .85)
+    M['tape'] = flat('Plastic_Tape', (.50, .36, .20), .3)
+    M['bottle'] = flat('Bottle_Glass', (.10, .045, .012), .12)
+    M['keg'] = flat('Galvanised_Keg', (.40, .40, .39), .52, .55)
+    M['butane'] = flat('Machine_Butane', (.80, .24, .02), .4)
+    M['works_red'] = flat('Plastic_Works_Red', (.68, .09, .03), .5)
+    M['deck_steel'] = flat('Galvanised_Deck', (.46, .47, .48), .5, .8)
+    M['pole_wood'] = pbr('Timber_Pole', 'medieval_wood', tint=(.55, .47, .40), uv=1.4)
     import world_materials
     CLASSIC.update(UV_SCALE)
     return world_materials.extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE)

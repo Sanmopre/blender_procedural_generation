@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.append(os.path.join(ROOT, 'scripts'))
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'landmark_kits', 'people_kits', 'tree_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util', 'surfaces'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'landmark_kits', 'people_kits', 'tree_kits', 'clutter_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'ground_wear', 'site_build', 'render', 'export_util', 'surfaces'):
     sys.modules.pop(m, None)
 import materials, kits, main_tree, site_build, lod, kit_library, collisions, facade_kits, tree_kits
 
@@ -290,6 +290,7 @@ def bvh_of(me):
 def missing_wall(bvh, bid, where=None):
     """square metres of the planned facade runs with nothing there (one ray per square metre)"""
     n = 0
+    deep = [(r['p'], json.loads(r['c'])) for r in data['openings'] if r['bid'] == bid and '"rec": 0' not in r['c']]      # the rooms of the shops
     for sg in data['segments']:
         L = math.dist(sg['start'], sg['end'])
         if sg['bid'] != bid or L < .4:
@@ -299,7 +300,8 @@ def missing_wall(bvh, bid, where=None):
         for i in range(1, int(L) + 1):
             for k in range(int(max(0, sg['z1'] - sg['z0'] - .9)) + 1):
                 p = Vector((*sg['start'], sg['z0'] + .6 + k)) + u * min(L - .15, i - .4)
-                hole = bvh.ray_cast(p + out * .12, -out, .8)[0] is None
+                far = max([c['rec'] for q, c in deep if math.hypot(q[0] - p.x, q[1] - p.y) < c['w'] / 2 + .05 and -.05 < p.z - q[2] < c['h'] + .05], default=0)
+                hole = bvh.ray_cast(p + out * .12, -out, .8 + far)[0] is None
                 n += hole
                 if hole and where is not None:
                     where.add(sg['part'])          # (belfry openings and church doors are half a metre deep)
@@ -472,7 +474,10 @@ bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 log('saved blend')
 
 if EXPORT:
-    import export_util
+    import export_util, surfaces
+    for m in bpy.data.materials:          # before the instances are taken apart: evaluated copies miss what is set later
+        m['surface_material'] = surfaces.of(m.name)
+        m.update_tag()
     kit_objs = [o for o in objs + site_objs if '_kits_' in o.name or o.name.startswith('Props_')]
     holders, kit_copies = export_util.instances_to_objects(kit_objs, c_out, log)
     holders.update(export_util.bake([o for o in objs + site_objs if o not in kit_objs], c_out))
@@ -485,9 +490,6 @@ if EXPORT:
     bpy.ops.object.select_all(action='DESELECT')
     for ob in list(parents.values()) + list(holders.values()) + kit_copies:
         ob.select_set(True)
-    import surfaces
-    for m in bpy.data.materials:
-        m['surface_material'] = surfaces.of(m.name)
     # export_gn_mesh stays off: with it the exporter walks through all instances once per object (hours for a city)
     kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=False, export_extras=True,
               export_yup=True, export_gn_mesh=False, export_copyright=CREDIT)

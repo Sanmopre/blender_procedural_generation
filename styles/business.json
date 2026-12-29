@@ -10,10 +10,13 @@
    {"families": {"tower": 1}, "height": [9, 20], "any": {"skin": ["glass", "fins", "bands", "grid"], "tint": [0, 1, 2, 3], "sign": ["NORTHBANK", "MERIDIAN", "ORBIS", "ATLAS", "VERTEX", "", "", ""]}}
   ],
   "lang": "en",
+  "trades": {"cafe": 12, "restaurant": 9, "haberdashery": 0.5, "hardware": 0.5, "antiques": 0.5, "spices": 1, "souvenirs": 0.5, "optician": 4, "estate": 3},
   "streets": ["EXCHANGE AVENUE", "HARBOUR STREET"]
  },
  "street": {
   "trees": ["lime", "plane", "hackberry"],
+  "clutter": {"scooters": 1.6, "mopeds": 0.6, "graffiti": 0.1, "bills": 0.2},
+  "wear": 0.45,
   "yard": {"cls": "plaza"},
   "cars": 0.5,
   "lights": true,

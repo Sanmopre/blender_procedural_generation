@@ -2238,6 +2238,51 @@
    "retrieved": "2026-12-29"
   },
   {
+   "id": "hand_truck",
+   "name": "Hand Truck",
+   "authors": {
+    "Mutanzom3D": "All"
+   },
+   "date_published": "2026-04-14",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/hand_truck",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "deliveries",
+   "files": [
+    "models/hand_truck/hand_truck.bin",
+    "models/hand_truck/hand_truck.gltf",
+    "models/hand_truck/textures/hand_truck_arm_1k.jpg",
+    "models/hand_truck/textures/hand_truck_diff_1k.jpg",
+    "models/hand_truck/textures/hand_truck_nor_gl_1k.jpg"
+   ],
+   "retrieved": "2026-12-29"
+  },
+  {
+   "id": "portable_generator",
+   "name": "Portable Generator",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2026-07-03",
+   "type": "model",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/portable_generator",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "roadworks",
+   "files": [
+    "models/portable_generator/portable_generator.bin",
+    "models/portable_generator/portable_generator.gltf",
+    "models/portable_generator/textures/portable_generator_arm_1k.jpg",
+    "models/portable_generator/textures/portable_generator_diff_1k.jpg",
+    "models/portable_generator/textures/portable_generator_nor_gl_1k.jpg",
+    "models/portable_generator/textures/portable_generator_spec_1k.jpg"
+   ],
+   "retrieved": "2026-12-29"
+  },
+  {
    "id": "jacaranda_tree",
    "name": "Jacaranda Tree",
    "authors": {
