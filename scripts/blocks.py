@@ -117,7 +117,9 @@ def split(plan, site):
         for s in plan['segments']:
             if s['bid'] in mine:
                 segs.append({**s, 'part': number[s['part']]})
-        more = {k: [q for q in v if q['bid'] in mine] for k, v in plan.items() if k not in PLANNED and isinstance(v, list) and v and isinstance(v[0], dict) and 'bid' in v[0]}
+        more = {k: [dict(q) for q in v if q['bid'] in mine] for k, v in plan.items() if k not in PLANNED and isinstance(v, list) and v and isinstance(v[0], dict) and 'bid' in v[0]}
+        for q in more.get('roofs', []):
+            q['parts'] = [number[i] for i in q['parts']]
         P = {**{k: v for k, v in plan.items() if k not in ('site_cells', 'shops')}, **more, 'site_box': c['box'], 'closest': c['closest'], 'parts': parts, 'segments': segs,
              'buildings': [b for b in plan['buildings'] if b['bid'] in mine], 'shops': [],
              'openings': rows(plan['openings'], by_bid, lambda q: q['p']), 'trims': rows(plan['trims'], by_bid, lambda q: q['c']), 'decor': rows(plan['decor'], by_bid, lambda q: q['p'])}

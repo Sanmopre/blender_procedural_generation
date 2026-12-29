@@ -3,8 +3,8 @@
 ```text
 styles/<name>.json
    │  scripts/layout.py      two streets, plots, buildings, gardens, things
-   │  scripts/prep.py        every façade: openings, mouldings, pieces
-   │  scripts/prep_site.py   pavements, kerbs, street furniture, cars, trees
+   │  scripts/prep.py        every façade: openings, mouldings, pieces; roofs (roofs.py), landmarks (landmarks.py)
+   │  scripts/prep_site.py   pavements, kerbs, street furniture, cars, trees; stairs and bridges (works.py)
    ▼
 blender/build.py             Geometry Nodes, collision check, levels of detail
    ├─ out/<name>.blend, out/<name>.glb     for Blender and Godot
@@ -29,6 +29,13 @@ screen. `blender/build.py` does it by default (`--one-file` keeps a model in a s
 
 Layouts can also come from maps. With Spanish cadastre and OpenStreetMap extracts the same rules rebuild an existing town, on its
 real terrain. The Huelva data in `data/` is an example, and `run.ps1` shows the steps.
+
+What the map knows is used: heights, roof shapes and colours, courtyards, and what a building is. Churches get naves, towers and
+domes, markets a high hall with a lantern, town halls and palaces a centre with columns or a balcony, always on the real outline.
+They are buildings of the right kind, not copies of the real ones.
+
+On steep ground the doors stand on the pavement and the plinth steps down with the street. Public stairs, bridges and retaining
+walls are built where the map and the heights ask for them.
 
 `scripts/district.py` does it for other programs, such as a tileset pipeline, and for places of any size. The whole place is planned
 once: what every building looks like, the pavements, where each tree and bench stands. Then the plan is cut in blocks of about 100 m

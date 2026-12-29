@@ -182,6 +182,18 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     me = bpy.data.meshes.new('SB_Context'); me.from_pydata(v, [], f)
     _add_attr(me, 'height', 'FACE', h); _add_attr(me, 'base', 'FACE', b)
     context = _obj('SB_Context', me, c_in)
+    # stairs, bridges, retaining walls (scripts/works.py)
+    v, f, mi_ = [], [], []
+    R = site.get('works', [])
+    mats = sorted({r['m'] for r in R})
+    for r in R:
+        k = len(v); v += r['v']; f += [[k + i for i in q] for q in r['f']]; mi_ += [mats.index(r['m'])] * len(r['f'])
+    me = bpy.data.meshes.new('SB_Works'); me.from_pydata(v, [], f)
+    for k in mats:
+        a, _, i = k.partition(':')
+        me.materials.append(M[a][int(i)] if i else M[a])
+    me.polygons.foreach_set('material_index', mi_)
+    works = _obj('SB_Works', me, c_in)
     # planned street props (scripts/furniture.py)
     P = site.get('props', [])
     if space is not None:
@@ -204,7 +216,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
         ids = {s.name: s.identifier for s in tree.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
         mi = mod.properties.inputs
         for k, o in (('Terrain', terrain), ('Areas', areas), ('Lines', lines), ('Crossings', crossings),
-                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls), ('Margin', margin)):
+                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls), ('Margin', margin), ('Works', works)):
             getattr(mi, ids[k]).value = o
         getattr(mi, ids['Layer']).value = layer
         objs.append(ob)

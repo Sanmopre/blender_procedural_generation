@@ -39,7 +39,7 @@ def test_split_gives_every_thing_to_one_block():
     middle = lambda i: [core[i].centroid.x, core[i].centroid.y, 3.0]
     rows = lambda k: [{'bid': i, k: middle(i), 'no': i} for i in range(len(core))]
     plan = {'site_cells': cs, 'parts': parts, 'segments': [{'bid': i, 'part': i, 'start': p['poly'][0], 'end': p['poly'][1]} for i, p in enumerate(parts)],
-            'buildings': [{'bid': i} for i in range(len(core))], 'openings': rows('p'), 'trims': rows('c'), 'decor': rows('p'), 'shops': [], 'roofs': rows('p')}
+            'buildings': [{'bid': i} for i in range(len(core))], 'openings': rows('p'), 'trims': rows('c'), 'decor': rows('p'), 'shops': [], 'roofs': [{**r, 'parts': [r['bid']]} for r in rows('p')]}
     grid = {'x0': x0, 'y0': y0, 'step': 1.0, 'nx': int(x1 - x0) + 1, 'ny': int(y1 - y0) + 1}
     grid['h'] = [[0.0] * grid['nx'] for _ in range(grid['ny'])]
     ground = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
@@ -55,6 +55,7 @@ def test_split_gives_every_thing_to_one_block():
     for c, p, s in out:
         assert {q['bid'] for q in p['parts']} == {b['bid'] for b in p['buildings']}
         assert all(p['parts'][g['part']]['bid'] == g['bid'] for g in p['segments'])
+        assert all(p['parts'][i]['bid'] == r['bid'] for r in p['roofs'] for i in r['parts'])
         assert Polygon(s['areas']['asphalt']['polys'][0][0]).equals(box(*c['box']))
     assert sum(len(s['lines']) for _, _, s in out) * 5 >= x1 - x0
 
