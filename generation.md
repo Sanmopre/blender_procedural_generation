@@ -625,7 +625,7 @@ Real places only had simple roofs, one floor level per building and no public bu
     the same terrain grid, so there is no seam. Road markings come in 5 m pieces that keep their phase (`u0`) and may reach over
     the border (`SB_Margin` is the ground they lie on there);
   * what stands within 5 m of a block comes along as `halo`: it takes part in the collision test and is dropped before anything is built;
-  * every block is a Blender run of its own, a few minutes and 2 to 4 GB, several at a time. A finished block keeps a stamp (its plan
+  * every block is a Blender run of its own, a few minutes and 3 to 6.5 GB, several at a time. A finished block keeps a stamp (its plan
     and the code), so the same request again builds only what is missing or has changed.
 * The loops over all pairs in `prep.py` use grids now (`scripts/near.py`), so the time grows with the size of the place and not with its square.
   The plan of a place without blocks is the same as before, number by number.

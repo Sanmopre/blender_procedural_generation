@@ -41,7 +41,7 @@ The package folder gets
 import concurrent.futures, glob, hashlib, importlib.util, json, os, random, re, shutil, subprocess, sys, time
 
 CONTRACT = 2
-MEMORY = 4.5              # GB that one Blender with a block of 100 m needs at most
+MEMORY = 6.5              # GB that one Blender with a block of 100 m needs at most
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 sys.path.insert(0, os.path.join(ROOT, 'blender'))
