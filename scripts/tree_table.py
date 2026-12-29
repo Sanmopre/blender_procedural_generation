@@ -7,6 +7,8 @@ SPECIES[name]: leaf    picture leaf_<leaf>.png      spray  metres that one spray
                        crown lifted clear of the traffic
 A form: (kind of crown, height, radius, height of the lowest boughs, radius of the trunk)
 """
+import math
+
 SPECIES = {
     'plane':     dict(leaf='plane', spray=.95, bark='plane', sprays=2500, forms=[('dome', 12.5, 4.3, 3.0, .24), ('dome', 11.2, 3.9, 2.8, .21), ('column', 11.5, 2.5, 4.0, .19), ('column', 10.4, 2.3, 3.8, .17)]),
     'lime':      dict(leaf='lime', spray=.80, bark='lime', sprays=2700, forms=[('egg', 11.0, 3.4, 2.5, .20), ('egg', 10.0, 3.1, 2.4, .18), ('column', 9.6, 2.1, 3.6, .15), ('column', 9.0, 2.0, 3.6, .14)]),
@@ -61,3 +63,17 @@ def fit(sp, room, lane, rnd, lo=.78, hi=1.06):
     wide = [o for o in out if o[0] < 2]
     v, low, top = rnd.choice(wide or out)
     return v, round(rnd.uniform(max(low, top - .18), top), 3)
+
+
+def closest(species, height, crown):
+    """the model whose proportions come closest to a measured tree -> (species, v, scale across, scale upwards)"""
+    best = None
+    for n, sp in enumerate(species):
+        for v, (_, h, r, _, _) in enumerate(SPECIES[sp]['forms']):
+            across, up = crown / 2 / r, height / h
+            # as little stretching as possible, then as little change of size (leaves grow with it), then the order of the species
+            off = abs(math.log(up / across)) + .5 * max(0, abs(math.log(up)) - .25) + .04 * n
+            if best is None or off < best[0]:
+                best = off, sp, v, across, up
+    _, sp, v, across, up = best
+    return sp, v, round(min(max(across, up / 1.45), up * 1.45), 3), round(up, 3)       # (a crown is never squeezed more than that)

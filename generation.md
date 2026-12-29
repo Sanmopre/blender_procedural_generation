@@ -732,6 +732,11 @@ vehicles of a simulation drive on the lanes of the model. Then `prep_site.py`
 
 Without `roads` (invented towns, older workspaces) nothing changes. Not yet: the arrows on the lanes; bridges still come from the lines of the map.
 
+## Revision 19: measured trees
+A tree of the request may carry `height` and `diameter_crown` (the tileset pipeline's build step `lidar` measures them). It gets the variant
+of its species with the closest proportions (`closest` in tree_table.py), scaled to that crown and, on its own, to that height. A request with
+`"trees": "surveyed"` knows every tree of its place: none is made up in streets, squares, parks and yards.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)

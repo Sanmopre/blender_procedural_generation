@@ -250,14 +250,14 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
                 continue
             me = bpy.data.meshes.new(f'SB_{name}'); me.from_pydata([r['p'] for r in mine], [], [])
             _add_attr(me, 'kit', 'POINT', [idx[r['k']] for r in mine], 'INT')
-            _add_attr(me, 'yaw', 'POINT', [r['yaw'] for r in mine]); _add_attr(me, 's', 'POINT', [r['s'][0] for r in mine]); _add_attr(me, 'sq', 'POINT', [r['s'][1] for r in mine])
+            _add_attr(me, 'yaw', 'POINT', [r['yaw'] for r in mine]); _add_attr(me, 's', 'POINT', [r['s'][0] for r in mine]); _add_attr(me, 'sq', 'POINT', [r['s'][1] for r in mine]); _add_attr(me, 'sz', 'POINT', [r['s'][2] for r in mine])
             pts = _obj(f'SB_{name}', me, c_in)
             for lv in range(closest, 3):
                 c = colls[lv]
                 t = Tree(f'SB_{name}_L{lv}', ins=[('Geometry', 'GEO')], outs=[('Geometry', 'GEO')])
                 oi = t.n('GeometryNodeObjectInfo', None, transform_space='ORIGINAL'); oi.node.inputs['Object'].default_value = pts
                 ci = t.n('GeometryNodeCollectionInfo', {'Separate Children': True, 'Reset Children': True}); ci.node.inputs['Collection'].default_value = c
-                t.out(Geometry=t.instance(oi['Geometry'], ci[0], pick=True, idx=t.attr('kit', 'INT'), rot=t.euler(0, 0, t.attr('yaw')), scale=t.vec(t.attr('s'), t.attr('sq'), t.attr('sq'))))
+                t.out(Geometry=t.instance(oi['Geometry'], ci[0], pick=True, idx=t.attr('kit', 'INT'), rot=t.euler(0, 0, t.attr('yaw')), scale=t.vec(t.attr('s'), t.attr('sq'), t.attr('sz'))))
                 ob = _obj(f'{name}_LOD{lv}', bpy.data.meshes.new(f'{name}_LOD{lv}'), c_out)
                 ob.modifiers.new('Street', 'NODES').node_group = t.tree
                 lod.tag(ob, group, lv)
