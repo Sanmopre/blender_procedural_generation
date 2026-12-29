@@ -701,6 +701,25 @@ slogan and tag is invented), apart from a hand truck and a generator from Poly H
 * **Kerbs** are single stones with their own small tilt, rounded edges, and chips.
 * Style key `street.wear`: 0 is new, 1 an ordinary town (default), 1.5 neglected.
 
+## Revision 16: every shop its own
+
+Until now 18 trades took turns, with one front in two materials, white capitals of one typeface, and six flat pictures behind the glass.
+
+* `scripts/shops.py` decides the shop of a bay: trade (37, weighed by the style: `buildings.trades`), front, colours, name, lettering, sign,
+  hanging sign, awning, room. It draws 14 shops and takes the one that repeats least of what stands nearby. The commoner a trade, the closer the next one of its kind may be (`apart`). The random numbers of a shop are their own, so a
+  change there does not change the rest of a facade. One shop in six goes on in the next bay under one wide sign.
+* `scripts/shop_names.py`: invented names, small print and words for hanging signs in Spanish, English and German.
+* `blender/shop_kits.py`: eight fronts (timber, pub, tiled, stone, steel, aluminium, panel, open to the street), entrances at the side, in the
+  middle or set back, doors that stand open; nine kinds of sign, seven kinds of hanging sign, three awnings; what stands on the pavement; café furniture.
+* `blender/shop_rooms.py` + `shop_goods.py`: the rooms are real. The opening is cut 1.0 to 2.4 m deep into the solid house and filled with floor, shelves, counter,
+  goods, lamps and sometimes a shopkeeper. The planner only does this where the house is deep enough and no other room is in the way (corners);
+  elsewhere, for closed shutters and from 70 m on, there is a picture of the same room (`assets/shops/views.jpg`, taken with `tests/take_shop_views.py`: run it after changing rooms).
+* Everything in the rooms shares **one** picture (`shop_goods.jpg`) in four materials of different glow. Faces that look up or to the street get the bright one,
+  so a shop has light from its lamps although nothing computes it, and a street of shops adds few draw calls.
+* The scanned things (fruit, bread, chairs, lamps...) are Poly Haven models reduced once by `scripts/make_goods.py` and kept in the repository.
+* Glass has to stay a separate, very smooth pane (`Glass_Shopfront`) and the pictures have to keep the name `Shop_Display`: Iris finds reflecting glass by them.
+* `street_life.py` puts things out in front of a shop with their whole footprint checked: on the pavement, off the walking lane, never in front of the door.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)

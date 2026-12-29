@@ -4,10 +4,10 @@ Collection Info node with 'Pick Instance' finds kit i at index i in every collec
 """
 import json, math
 import bpy, mathutils
-import materials, meshkit, facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, tree_kits, clutter_kits
+import materials, meshkit, facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, tree_kits, clutter_kits, shop_kits, shop_rooms
 from site_build import _import_model, _decimated
 
-KITS = {k: f for m in (facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, clutter_kits) for k, f in m.KITS.items()}
+KITS = {k: f for m in (facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, clutter_kits, shop_kits, shop_rooms) for k, f in m.KITS.items()}
 _models = {}
 
 

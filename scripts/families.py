@@ -311,9 +311,7 @@ def cottage(F, g, st):
                     F.put('door_hood', u, 2.32, w=1.6, tile=st['roof_mat'] if st['roof_mat'] != 5 else 3)
                 continue
             if st['shops'] and front == 1 and f == 0 and bw > 2.4:
-                w = 1.6
-                F.window(u, z, w, 1.3, .75, fr=st['fr'], leaves=3, bars=1, handle=False, rec=.18); F.put('lintel', u, 2.05, w=w, st='wood')
-                F.put('blade_sign', u + bw / 2 - .1, 2.55, name=['TEA', 'BAKER', 'INN', 'POST'][st['seed'] % 4], sign=st['seed'] % 3)
+                F.shop(u, bw - .1, gh, 'cottage')
                 continue
             if front != 1 and rnd.random() < (.45 if front == 0 else .2):
                 continue
@@ -359,7 +357,7 @@ def timber(F, g, st):
                 continue
             if stone_ground and vis:
                 if st['shops'] and bw > 2.2:
-                    F.shop(u, bw - .3, gh, 'andaluz')
+                    F.shop(u, bw - .3, gh, 'timber')
                 elif bw > 1.6:
                     F.window(u, 0, 1.05, 1.4, .95, arch='segment', fr=st['fr'], sur='flat', leaves=2, bars=2, handle=False)
                 continue

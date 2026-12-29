@@ -264,24 +264,3 @@ def advert(mk, M, k=0):
         y = s * .114
         p = [(.57, y, .45), (-.57, y, .45), (-.57, y, 2.38), (.57, y, 2.38)]
         mk.card(*(p if s > 0 else [(-a, b, c) for a, b, c in p]), M['display'][(k + (s > 0)) % 6])
-
-
-@kit
-def crates(mk, M, seed=0):
-    """fruit crates in front of a greengrocer"""
-    rnd = random.Random(seed); w = M['rafter']
-    for i in range(3):
-        for j in range(2):
-            x, y, z = -.62 + i * .62, .28 + j * .42, .34 + (1 - j) * .22
-            if mk.lod == 0:
-                for a, b, c, d in ((-.28, .28, -.19, -.175), (-.28, .28, .175, .19), (-.28, -.265, -.19, .19), (.265, .28, -.19, .19)):
-                    for q in (0, .09):
-                        mk.box(x + a, x + b, y + c, y + d, z + q, z + q + .07, w)
-            mk.box(x - .27, x + .27, y - .18, y + .18, z, z + .06, w)
-            m = [M['cloth'][2], M['cloth'][3], M['sail'][2], M['cont_lid'][0], M['igloo'][0]][rnd.randrange(5)]
-            if mk.lod < 2:
-                for a in range(6):
-                    for b in range(4):
-                        r = .046
-                        mk.lathe([(r * .4, -r * .9), (r * .95, -r * .3), (r * .95, r * .3), (r * .4, r * .9)], x - .23 + a * .092 + rnd.uniform(-.01, .01), y - .14 + b * .092, m, 7, z=z + .11 + rnd.uniform(0, .02))
-    mk.box(-.95, .95, .10, .48, 0, .54, w); mk.box(-.95, .95, .48, .90, 0, .33, w)

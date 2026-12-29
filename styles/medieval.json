@@ -8,6 +8,7 @@
    {"families": {"timber": 1}, "height": [3, 4], "any": {"roof_mat": [0, 1, 1]}}
   ],
   "lang": "de",
+  "trades": {"electronics": 0, "laundry": 0, "minimarket": 0.5, "estate": 0.5, "pub": 9, "antiques": 5, "spices": 4, "wine": 5},
   "streets": ["MARKTGASSE", "BADERGASSE"]
  },
  "street": {

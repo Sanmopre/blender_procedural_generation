@@ -21,7 +21,7 @@ def amount(street, kind):
 CLEAR = 1.2                 # metres of pavement left free beside a thing
 OVER_ROAD, OVER_PATH = 6.2, 4.6      # lowest point of a wire above lanes and above pavements
 DOORS = ('door', 'house_door', 'plank_door', 'church_door', 'church_portal', 'garage', 'steel_door', 'barn_door', 'dock', 'lobby', 'porch')
-DEEP = {'balcony': .8, 'mirador': .75, 'awning': 1.4, 'fire_escape': 1.4, 'terrace': 1.9, 'canopy': 1.5, 'porch': 1.7, 'lantern': .6, 'blade_sign': .9, 'flag': 1.2, 'reja': .4, 'laundry': .6, 'aircon': .45,
+DEEP = {'balcony': .8, 'mirador': .75, 'awning': 1.4, 'shop_awning': 1.6, 'shop_front': .3, 'shop_sign': .3, 'shop_blade': .9, 'hanging_basket': .6, 'fire_escape': 1.4, 'terrace': 1.9, 'canopy': 1.5, 'porch': 1.7, 'lantern': .6, 'blade_sign': .9, 'flag': 1.2, 'reja': .4, 'laundry': .6, 'aircon': .45,
         'hood': .3, 'dish': .6, 'door_hood': .9, 'timber_bay': .3, 'box_flowers': .35, 'wallpot': .3}      # how far pieces stick out of a wall
 
 
@@ -85,7 +85,7 @@ class Clutter:
                 k = json.loads(r['c']); z = r['p'][2] + k.get('z', 0); q[0].holes.append((q[1] - k['w'] / 2, q[1] + k['w'] / 2, z, z + k['h']))
         for r in self.c.get('decor', []):
             kit, _, js = r['k'].partition('|')
-            if kit in ('weather', 'grime', 'pane', 'graffito', 'bills'):
+            if kit in ('weather', 'grime', 'pane', 'shop_room', 'graffito', 'bills'):
                 continue
             q = owner(r)
             if q:
@@ -320,7 +320,7 @@ class Clutter:
         for s in self.life.shops:
             if not s['open'] or r.random() > .38 * self.how('deliveries', s['x'], s['y']): continue
             c, q = math.cos(s['yaw']), math.sin(s['yaw']); at = lambda u, o: (s['x'] + c * u - q * o, s['y'] + q * u + c * o)
-            bar = s['trade'] in ('BAR', 'BODEGA', 'CAFETERÍA', 'HELADERÍA', 'ULTRAMARINOS'); kit = r.choice(['bottle_crates', 'bottle_crates', 'kegs']) if bar else 'parcels'
+            bar = s['trade'] in ('bar', 'pub', 'wine', 'cafe', 'gelato', 'restaurant', 'deli', 'grocery', 'minimarket'); kit = r.choice(['bottle_crates', 'bottle_crates', 'kegs']) if bar else 'parcels'
             for sg, o in [(-1, .10), (1, .10), (-.35, 1.5), (.35, 1.5), (-.7, 1.6), (.7, 1.6)]:       # beside the shop front, or just dropped before it
                 u = sg * (s['w'] / 2 + .95); deep = .95 if kit == 'parcels' else .55; shape = box_at(*at(u, o), s['yaw'], 1.36, deep, .48 if kit == 'parcels' else .28)
                 if not self.ok(shape) or o > 1 and not self.life.walk_p.contains(box_at(*at(u, o + deep), s['yaw'], 1.3, CLEAR, CLEAR / 2)): continue

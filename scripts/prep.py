@@ -626,7 +626,7 @@ for si, g in enumerate(segs_out):
     run = {'sx': ax, 'sy': ay, 'dx': (bx - ax) / L, 'dy': (by_ - ay) / L, 'yaw': math.atan2(by_ - ay, bx - ax), 'L': L, 'z0': g['z0'], 'z1': g['z1'],
            'floors': g['floors'], 'ff': g['first_floor'], 'win': g['windows'], 'street': g['street'], 'bid': g['bid'], 'roof': pt['roof'],
            'eave': pt['eave'][g['edge']], 'gable': 1 - pt['eave'][g['edge']] if pt['roof'] else 0, 'seg': si, 'on_roof': on_roof(g),
-           'pitch': pt['pitch'], 'cap': pt['cap'], 'over': pt['over'], 'part_role': pt['role'],
+           'pitch': pt['pitch'], 'cap': pt['cap'], 'over': pt['over'], 'part_role': pt['role'], 'poly': pt['poly'],
            'gz': [round(z + pavement_of[g['bid']] - base_of[g['bid']], 3) for z in along(g['start'], g['end'])] if GROUND and g['z0'] <= .01 and g['bid'] in base_of else None,
            'in_s': inner_corner(g, g['start']), 'in_e': inner_corner(g, g['end'])}
     st = by_bid[g['bid']]

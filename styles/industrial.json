@@ -10,6 +10,7 @@
    {"families": {"factory": 1}, "height": [2, 3]}
   ],
   "lang": "en",
+  "trades": {"hardware": 7, "bar": 10, "cafe": 8, "music": 4, "furniture": 5, "jeweller": 0, "souvenirs": 0, "toys": 1},
   "streets": ["FOUNDRY WAY", "DOCK ROAD"]
  },
  "street": {

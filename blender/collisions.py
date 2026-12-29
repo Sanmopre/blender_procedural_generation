@@ -21,7 +21,7 @@ OUT = [(0, y, z) for y in (0, .05, .1, .16) for z in (0, -.06, .06, -.14)]      
 OUTDOWN = [(x, y, z) for y in (.06, .12) for z in (0, -.25, .25) for x in (0, .2, -.2, .45, -.45)]
 POT = [(x, y, 0) for y in (0, -.05, .05) for x in (0, -.08, .08, -.16, .16, -.26, .26, .4, -.4)]
 LOOSE = collections.OrderedDict([
-    ('awning', (OUT, (1, .92))), ('downpipe', (SIDE, (1,))), ('blade_sign', (UPDOWN + OUTDOWN, (1,))), ('urn', (SHIFT, (1,))), ('flag', (UPDOWN, (1, .8))), ('lantern', (UPDOWN + OUTDOWN, (1, .8))),
+    ('awning', (OUT, (1, .92))), ('shop_awning', (OUT, (1, .92))), ('downpipe', (SIDE, (1,))), ('blade_sign', (UPDOWN + OUTDOWN, (1,))), ('shop_blade', (UPDOWN + OUTDOWN, (1,))), ('hanging_basket', (UPDOWN + OUTDOWN, (1, .85))), ('urn', (SHIFT, (1,))), ('flag', (UPDOWN, (1, .8))), ('lantern', (UPDOWN + OUTDOWN, (1, .8))),
     ('plate', (UPDOWN, (1, .8))), ('giant_order', (SHIFT, (1,))), ('lettering', (UPDOWN, (1, .8))), ('pilaster', (SHIFT, (1,))), ('medallion', (SIDE, (1, .8))), ('meterbox', (SIDE, (1,))), ('box_flowers', (SHIFT, (1,))),
     ('aircon', (UPDOWN, (1, .8))), ('laundry', (UPDOWN, (1,))), ('dish', (UPDOWN, (1, .75))), ('wallpot', (UPDOWN, (1, .8))),
     ('ivy', (SIDE, (1, .8, .6))), ('model:security_camera_01', (UPDOWN + OUTDOWN, (1,))), ('model:lion_head', (SIDE, (1, .8))), ('vent', (UPDOWN, (1,))), ('pot_plant', (POT, (1, .8, .62, .48))), ('model', (POT, (1, .8, .62, .48))),
@@ -32,7 +32,7 @@ WIRE = [(0, y, z) for z in (0, .3, -.2, .6) for y in (0, .3, -.3)]
 STREET = collections.OrderedDict([
     ('street_tree', (SHIFT, (1, .94, .88, .80))), ('tree', (ROUND, (1, .88, .76, .64))), ('car', (SIDE, (1,))), ('shrub', (ROUND, (1, .8, .6))), ('park_bench', (ROUND, (1,))), ('food_truck', (SIDE, (1,))),
     ('model', ([(0, 0, 0)] + [(r * math.cos(a), r * math.sin(a), 0) for r in (.3, .6, 1.0) for a in (0, 1.57, 3.14, 4.71)], (1,))),
-    ('crates', (SIDE, (1,))), ('advert', (SIDE, (1,))), ('planter', (SIDE, (1, .85))),
+    ('cafe_set', ([(0, 0, 0)] + [(r * math.cos(a), r * math.sin(a), 0) for r in (.3, .6) for a in (0, 1.57, 3.14, 4.71)], (1,))), ('shop_stand', ([(0, y, 0) for y in (0, .05, .12)] + [(x, .02, 0) for x in (-.15, .15)], (1, .9))), ('advert', (SIDE, (1,))), ('planter', (SIDE, (1, .85))),
     ('parasol', ([(0, 0, 0)] + [(x, y, 0) for x in (-.2, .2) for y in (-.2, .2)], (1, .9, .8))),
     *((k, (SHIFT, (1,))) for k in ('trench', 'pit_edge', 'works_fence', 'sand_heap', 'stones', 'works_sign', 'cone', 'scaffold', 'skip', 'toilet', 'poster_column', 'utility_pole', 'pole_wires')),
     *((k, (NUDGE, (1,))) for k in ('bicycle', 'moped', 'kick_scooter', 'parcels', 'bottle_crates', 'kegs', 'gas_bottles')), ('cable_span', (WIRE, (1,))),
@@ -43,14 +43,14 @@ STREET = collections.OrderedDict([
 # fixed pieces that give way when two of them meet (inner corners, crossing roofs), first to go first. When two
 # windows or balconies meet, the whole second opening goes, with its hole in the wall and what stands on it
 YIELD = ('velux', 'roof_aerial', 'roof_stack', 'dormer', 'wall_lamp', 'slat_panel', 'joist_end', 'glass_rail', 'tile_coping', 'gutter', 'door_hood', 'wall_fan', 'light_band', 'roof_garden', 'sunbeds', 'hvac', 'terrace_set', 'gable_window', 'canopy', 'wall_sign', 'clothesline', 'solar', 'antenna', 'skylight', 'blind', 'shutters', 'sill', 'surround', 'hood', 'dentils', 'modillion', 'urn', 'quoins', 'balustrade', 'eave')
-FLAT = {'grime', 'weather', 'weed', 'grate', 'cover', 'tree_pit', 'pane', 'sea', 'surf'}            # lie on a surface, nothing to hit
+FLAT = {'grime', 'weather', 'weed', 'grate', 'cover', 'tree_pit', 'pane', 'sea', 'surf', 'shop_room'}            # lie on a surface, nothing to hit
 FITS = {frozenset(p) for p in (('box_flowers', 'sill'), ('box_flowers', 'surround'), ('blind', 'frame'), ('dentils', 'dentils'), ('modillion', 'modillion'),
                                   ('quoins', 'quoins'), ('eave', 'eave'), ('balustrade', 'balustrade'), ('balustrade', 'urn'),
                                   ('pilaster', 'trim'), ('downpipe', 'trim'))}
-FITS |= {frozenset(p) for p in (('sitter', 'model:outdoor_table_chair_set_01'), ('sitter', 'prop:1'), ('sitter', 'sitter'))}      # on their seats
+FITS |= {frozenset(p) for p in (('sitter', 'model:outdoor_table_chair_set_01'), ('sitter', 'cafe_set'), ('sitter', 'prop:1'), ('sitter', 'sitter'))}      # on their seats
 # families of pieces that join, lap or grow into each other
 for _g in (('curtain', 'lobby', 'corner_post', 'crown', 'canopy', 'wall_sign'), ('rake', 'gutter', 'quoins', 'gable_window', 'gable_frame', 'buttress', 'timber_bay', 'downpipe', 'clock', 'louvre', 'stained'),
-           ('timber_bay', 'joist_end', 'gable_frame', 'frame', 'sill', 'box_flowers', 'surround', 'door', 'quoins', 'shop', 'gable_window'), ('lintel', 'frame', 'door_hood', 'plank_door', 'quoins', 'surround', 'sill', 'shutters'),
+           ('timber_bay', 'joist_end', 'gable_frame', 'frame', 'sill', 'box_flowers', 'surround', 'door', 'quoins', 'shop_front', 'shop_sign', 'gable_window'), ('lintel', 'frame', 'door_hood', 'plank_door', 'quoins', 'surround', 'sill', 'shutters'),
            ('fire_escape', 'frame', 'sill', 'surround'), ('stained', 'surround'), ('bell', 'surround'), ('bell', 'louvre'), ('church_portal', 'church_door', 'surround', 'oculus', 'entablature'), ('hall_window', 'surround'), ('fronton', 'balustrade', 'lettering', 'urn'), ('dome', 'chapitel', 'monitor', 'espadana', 'eave'), ('louvre', 'surround'), ('church_door', 'surround'), ('barn_door', 'surround'), ('terrace', 'frame'), ('house_door', 'porch'),
            ('sawtooth', 'sawtooth'), ('light_band', 'light_band'), ('glass_rail', 'glass_rail'), ('dock', 'wall_lamp'), ('tile_coping', 'tile_coping'),
            ('trench', 'pit_edge'), ('works_fence', 'works_fence'), ('utility_pole', 'pole_wires', 'cable_span'), ('bicycle', 'prop:8'),

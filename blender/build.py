@@ -290,6 +290,7 @@ def bvh_of(me):
 def missing_wall(bvh, bid, where=None):
     """square metres of the planned facade runs with nothing there (one ray per square metre)"""
     n = 0
+    deep = [(r['p'], json.loads(r['c'])) for r in data['openings'] if r['bid'] == bid and '"rec": 0' not in r['c']]      # the rooms of the shops
     for sg in data['segments']:
         L = math.dist(sg['start'], sg['end'])
         if sg['bid'] != bid or L < .4:
@@ -299,7 +300,8 @@ def missing_wall(bvh, bid, where=None):
         for i in range(1, int(L) + 1):
             for k in range(int(max(0, sg['z1'] - sg['z0'] - .9)) + 1):
                 p = Vector((*sg['start'], sg['z0'] + .6 + k)) + u * min(L - .15, i - .4)
-                hole = bvh.ray_cast(p + out * .12, -out, .8)[0] is None
+                far = max([c['rec'] for q, c in deep if math.hypot(q[0] - p.x, q[1] - p.y) < c['w'] / 2 + .05 and -.05 < p.z - q[2] < c['h'] + .05], default=0)
+                hole = bvh.ray_cast(p + out * .12, -out, .8 + far)[0] is None
                 n += hole
                 if hole and where is not None:
                     where.add(sg['part'])          # (belfry openings and church doors are half a metre deep)

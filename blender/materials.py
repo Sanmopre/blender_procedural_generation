@@ -193,7 +193,7 @@ def decal(name, path, rough=0.9, tint=None):
 DETAIL = [('lacquer', 1.6, ('Car_',)), ('rubber', .8, ('Rubber',)), ('cloth', .8, ('Cloth_', 'Sail_', 'Trailer_', 'Wear_')), ('hair', 1.0, ('Hair_',)), ('road', 1.6, ('Road_Paint',)), ('clay', .7, ('Clay_Pot',)),
           ('steel', .9, ('Galvanised', 'Zinc_', 'Water_Tank', 'Mullion_Silver', 'Sign_Back')),
           ('iron', .8, ('Iron_', 'Cast_Iron', 'Bronze', 'Fountain_Green', 'Metal_Trim', 'AC_Grille', 'Container_B', 'Machine_')),
-          ('paint', .9, ('Frame_White', 'Frame_Green', 'Frame_Blue', 'Door_', 'Trim_White')),
+          ('paint', .9, ('Shopfront_', 'Frame_White', 'Frame_Green', 'Frame_Blue', 'Door_', 'Trim_White')),
           ('plastic', .9, ('Frame_', 'Mullion_', 'Alu_', 'Blind_', 'AC_', 'Igloo_', 'Lid_', 'Label_', 'Junction_', 'Bin_', 'Plastic_', 'Parking_', 'Sign_', 'Gas_Pipe')),
           ('render', 1.6, ('Eave_Soffit', 'Bark_Birch', 'Render_Cardboard'))]
 LIT_SHARE = (.04, .14, .28, .46)              # see M['pane_lit']; how often each one is used: scripts/facade.py, LIT
@@ -288,7 +288,26 @@ def build():
     M['pane_lit'] = [picture(f'Window_Interior_Lit_{i}', os.path.join(GEN, f'pane_{i}.jpg'), emit=.05, light=os.path.join(GEN, f'pane_{i}_lit.jpg')) for i in range(8)]
     for i, m in enumerate(M['pane_lit']):
         m['lit_share'] = LIT_SHARE[i // 2]
-    M['display'] = [picture(f'Shop_Display_{i}', os.path.join(GEN, f'display_{i}.jpg'), emit=0.35) for i in range(6)]
+    M['display'] = [picture(f'Shop_Display_{i}', os.path.join(GEN, f'display_{i}.jpg'), emit=0.35) for i in range(6)]      # kiosks, adverts
+    # shops: goods, furniture and walls share one picture, in four strengths of light (blender/shop_goods.py); the last one is for the street
+    goods = os.path.join(GEN, 'shop_goods.jpg')
+    M['shop'] = [picture(f'Store_Goods_{i}', goods, rough=.55, emit=e, spec=.3) for i, e in enumerate((.60, .42, .27, .15))] + [picture('Store_Goods_Outside', goods, rough=.6, spec=.3)]
+    M['shop_cut'] = [cutout(f'Store_Flowers_{i}', os.path.join(GEN, 'shop_cut.png')) for i in range(2)]
+    nt = M['shop_cut'][0].node_tree; _e = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    nt.links.new(next(n for n in nt.nodes if n.type == 'TEX_IMAGE').outputs['Color'], _e.inputs['Emission Color']); _e.inputs['Emission Strength'].default_value = .40
+    M['shop_view'] = picture('Shop_Display', os.path.join(ROOT, 'assets', 'shops', 'views.jpg'), emit=.42)
+    M['shop_lamp'] = flat('Store_Glow', (1.0, .95, .85), .3); _e = M['shop_lamp'].node_tree.nodes['Principled BSDF']
+    _e.inputs['Emission Color'].default_value = (1.0, .90, .74, 1.0); _e.inputs['Emission Strength'].default_value = 2.0
+    M['shop_bulb'] = flat('Shop_Lamp_Bulb', (1.0, .95, .85), .3); _e = M['shop_bulb'].node_tree.nodes['Principled BSDF']
+    _e.inputs['Emission Color'].default_value = (1.0, .90, .74, 1.0); _e.inputs['Emission Strength'].default_value = 2.0      # Iris hangs a light on this one: one for each room
+    M['shop_pane'] = flat('Glass_Shopfront', (.05, .06, .06), rough=.03); M['shop_pane'].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .16
+    M['shop_pane'].surface_render_method = 'BLENDED'
+    M['front'] = {n: flat('Shopfront_' + n.title(), c, .42) for n, c in dict(black=(.018, .018, .02), white=(.78, .77, .72), cream=(.68, .58, .40), bottle=(.018, .075, .045), green=(.05, .20, .09), sage=(.27, .34, .25), navy=(.015, .03, .085), blue=(.03, .13, .34),
+                  sky=(.25, .45, .58), wine=(.13, .014, .025), red=(.42, .03, .025), orange=(.60, .20, .03), mustard=(.52, .31, .05), pink=(.60, .28, .32), violet=(.13, .06, .20), grey=(.16, .17, .18), brown=(.10, .045, .02), teal=(.02, .16, .17)).items()}
+    M['gilt'] = flat('Gilt_Letters', (.62, .42, .13), .48, .5)
+    M['neon'] = {}
+    for n, c in dict(red=(1, .10, .06), blue=(.12, .45, 1), green=(.10, 1, .30), pink=(1, .16, .62), warm=(1, .62, .22), white=(1, .95, .86)).items():
+        m = M['neon'][n] = flat('Neon_' + n.title(), c, .3); _e = m.node_tree.nodes['Principled BSDF']; _e.inputs['Emission Color'].default_value = (*c, 1.0); _e.inputs['Emission Strength'].default_value = 2.2
     M['grime_sill'] = decal('Grime_Sill', os.path.join(GEN, 'grime_sill.png'))
     M['grime_base'] = decal('Grime_Base', os.path.join(GEN, 'grime_base.png'))
     M['geranium'] = cutout('Geranium', os.path.join(GEN, 'geranium.png'))
