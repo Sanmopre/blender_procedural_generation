@@ -155,9 +155,9 @@ def stone(soup, mat, r, near):
             u, w = u0 + L * i / k / .9, u0 + L * (i + 1) / k / .9; a, b = v0 + run[j] / .9, v0 + run[j + 1] / .9
             A, B, C, D = rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]
             if near and chip[i] + chip[i + 1] and 0 < j < 4:            # (chipped faces are not flat)
-                face([A, B, C], [(u, a), (w, a), (w, b)]); face([A, C, D], [(u, a), (w, b), (u, b)])
+                face([A, C, B], [(u, a), (w, b), (w, a)]); face([A, D, C], [(u, a), (u, b), (w, b)])
             else:
-                face([A, B, C, D], [(u, a), (w, a), (w, b), (u, b)])
+                face([A, D, C, B], [(u, a), (u, b), (w, b), (w, a)])
     if near:
         uv = [(u0 + o / .9, v0 + h / .9) for o, h in PROFILE]
         for s in ([*rows[0]][::-1], [*rows[-1]]):
