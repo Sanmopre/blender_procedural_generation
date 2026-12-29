@@ -720,6 +720,18 @@ Until now 18 trades took turns, with one front in two materials, white capitals 
 * Glass has to stay a separate, very smooth pane (`Glass_Shopfront`) and the pictures have to keep the name `Shop_Display`: Iris finds reflecting glass by them.
 * `street_life.py` puts things out in front of a shop with their whole footprint checked: on the pavement, off the walking lane, never in front of the door.
 
+## Revision 14: curated streets
+A request may bring `roads` (scripts/district.py): the streets as one network, with the paved area of every junction, the lanes, the paint and
+the islands of the roundabouts. The tileset pipeline makes it (its build step `roadnet`) and exports the same network as XML and for SUMO, so the
+vehicles of a simulation drive on the lanes of the model. Then `prep_site.py`
+* takes the roadway from the network instead of widening the lines of the map: round roundabouts, dual carriageways apart, islands between the
+  lanes; the driving lanes are the ones of the simulation. A row of parked cars gets its room outside them, and the pavement comes forward
+  7 m before a junction;
+* draws lane, centre and edge lines, stop and give-way lines and zebras where the network has them;
+* plants the islands of the roundabouts.
+
+Without `roads` (invented towns, older workspaces) nothing changes. Not yet: the arrows on the lanes; bridges still come from the lines of the map.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)
