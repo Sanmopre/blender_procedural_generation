@@ -219,7 +219,7 @@ class Plan:
         roofs = unary_union([h['p'] for h in H if h['kind'] == 'canopy' and 'carport' not in h]).buffer(9).buffer(-6)       # car parks that are only mapped by their roofs
         self.lots = [p for p in polys(unary_union(self.lots + polys(roofs))) if p.area > 200]
         fast = unary_union([LineString(self.loc(w['pts'])).buffer((w.get('width') or 10) / 2 + 5) for w in self.q['ways'] if w['tags'].get('highway') in FAST and len(w['pts']) > 1] or [Polygon()])
-        over = unary_union([LineString(self.loc(w['pts'])).buffer(9) for w in self.q['ways'] if (w['tags'].get('bridge') or w['tags'].get('tunnel')) and 'highway' in w['tags'] and len(w['pts']) > 1] or [Polygon()])
+        over = unary_union([LineString(self.loc(w['pts'])).buffer(9) for w in self.q['ways'] if w['tags'].get('bridge') and not w['tags'].get('tunnel') and 'highway' in w['tags'] and len(w['pts']) > 1] or [Polygon()])
         taxi = unary_union([l['line'].buffer((l.get('width') or 23) / 2 + 4) for l in self.lines if l['kind'] in ('taxiway', 'taxilane')] or [Polygon()]).difference(self.apron)
         other = unary_union([h.buffer(2) for h in (self.poly(s) for b in self.q['buildings'] for s in b['polys']) if not any(h.intersects(k['p']) for k in H)] or [Polygon()])
         extra = [h['p'].buffer(9, join_style=2) for h in H] + [T.buffer(38)] + [p.buffer(4) for p in self.lots]
@@ -249,9 +249,10 @@ class Plan:
             p = h['p'].simplify(.35) if h['p'].simplify(.35).is_valid and h['p'].area > 200 else h['p']; h['p'] = p = orient(p); r = [tuple(c) for c in p.exterior.coords][:-1]; s = []
             others = unary_union([q for q in tree if q is not h['p'] and q.distance(p) < 12 and not q.equals(p) and q.intersection(p).area < 1] or [Polygon()])
             for a, b in zip(r, r[1:] + r[:1]):
-                L = math.dist(a, b) or 1; n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L); at = lambda d: Point((a[0] + b[0]) / 2 + n[0] * d, (a[1] + b[1]) / 2 + n[1] * d)
+                L = math.dist(a, b) or 1; n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L); at = lambda d, t=.5: Point(a[0] + (b[0] - a[0]) * t + n[0] * d, a[1] + (b[1] - a[1]) * t + n[1] * d)
+                ts = [.5] if L < 60 else [(i + .5) / int(L / 20) for i in range(int(L / 20))]; apron = sum(self.apron.contains(at(6, t)) or self.apron.contains(at(12, t)) for t in ts) > (.3 if L >= 60 and h['kind'] == 'terminal' else .5) * len(ts)
                 strip = Polygon([a, b, (b[0] + n[0] * 5, b[1] + n[1] * 5), (a[0] + n[0] * 5, a[1] + n[1] * 5)]).buffer(-.05); wall = L > .5 and strip.intersection(others).area > .4 * strip.area
-                s.append('plain' if wall else 'air' if self.apron.contains(at(6)) or self.apron.contains(at(12)) else 'land' if any(lots.distance(at(d)) < 6 for d in (6, 16, 28)) else 'plain')
+                s.append('plain' if wall else 'air' if apron else 'land' if any(lots.distance(at(d)) < 6 for d in (6, 16, 28)) else 'plain')
             h['ring'], h['sides'] = r, s
             if h['kind'] == 'hangar':                                    # its door: the wall that aircraft can reach
                 lanes = unary_union([l['line'] for l in self.lines if l['kind'] in ('taxiway', 'taxilane')] or [Point(1e6, 1e6)])
@@ -285,6 +286,7 @@ class Plan:
         if not self.apron.buffer(.5).contains(e) or e.distance(self.solid) < 3.0: return None
         room = [t for t in lines_of(self.net)] if lane is None else [t for t in lines_of(self.net.difference(lane.buffer(2)))]
         if any(t.distance(e) < (20 if k == 'airliner' or how == 'row' else 12 if k == 'turboprop' else 8) for t in room): return None
+        if how == 'row' and any(e.intersects(s['f'].geom(rect(-NEED[s['k']][0] / 2, NEED[s['k']][0] / 2, NEED[s['k']][2] - NEED[s['k']][1] - NEED[s['k']][0] - 6, 0))) for s in self.stands if s['how'] == 'contact'): return None      # their way out
         if any(e.distance(s['e']) < .2 for s in self.stands) or not self.free(e, .3): return None
         s = {'f': f, 'k': k, 'how': how, 'ref': ref, 'e': e, 'lane': lane, 'n': len(self.stands)}; self.stands.append(s); return s
 

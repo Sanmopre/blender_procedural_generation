@@ -51,14 +51,14 @@ def extend(M, code='airport'):
     m = light('Ceiling_Light', (1.0, .95, .86), 1.2, 'plastic'); m['lit_share'] = .02; M['ceiling_light'] = m
     M['panel'] = {k: flat(f'Panel_{k.title()}', c, .38, .25) for k, c in dict(white=(.80, .81, .81), silver=(.56, .58, .60), grey=(.30, .315, .33), dark=(.065, .07, .078), sand=(.62, .50, .34), blue=(.035, .13, .34), red=(.44, .035, .03), yellow=(.80, .48, .02), green=(.04, .24, .15), wood=(.40, .22, .10), terracotta=(.50, .19, .09)).items()}
     M['ribbed'] = {k: pbr(f'Cladding_Ribbed_{k.title()}', 'corrugated_iron_03', tint=t, uv=2.4, metal=.2) for k, t in dict(white=(1.55, 1.56, 1.55), silver=(1.05, 1.08, 1.12), blue=(.22, .42, .85), sand=(1.45, 1.22, .86), green=(.42, .72, .55)).items()}
-    M['roof_white'] = pbr('Roof_Membrane', 'bitumen', tint=(2.9, 2.9, 2.85), uv=4.0); M['roof_ribbed'] = pbr('Roof_Seam_Metal', 'corrugated_iron_02', tint=(1.30, 1.33, 1.36), uv=2.6, metal=.35)
+    M['roof_white'] = pbr('Roof_Membrane_Plastic', 'bitumen', tint=(2.9, 2.9, 2.85), uv=4.0); M['roof_ribbed'] = pbr('Roof_Seam_Metal', 'corrugated_iron_02', tint=(1.30, 1.33, 1.36), uv=2.6, metal=.35)
     M['soffit_slat'] = pbr('Soffit_Slats', 'fine_grained_wood', tint=(3.4, 2.5, 1.7), uv=1.6)
     M['cast'] = pbr('Concrete_Cast', 'brushed_concrete' if os.path.exists(os.path.join(materials.TEX, 'brushed_concrete_diff.jpg')) else 'air_concrete', tint=(1.9, 1.88, 1.82), uv=6.0)
-    M['fids'] = [picture(f'Screen_Flights_{i}', g(f'air_fids_{i}.jpg'), rough=.25, emit=.6) for i in range(2)]
+    M['fids'] = [picture(f'Screen_Plastic_{i}', g(f'air_fids_{i}.jpg'), rough=.25, emit=.6) for i in range(2)]
     M['way'] = [picture(f'Sign_Way_{i}', g(f'air_way_{i}.jpg'), rough=.4, emit=.35) for i in range(8)]
     # ---- aircraft and what serves them
-    M['skin_jet'] = [shiny(f'Aircraft_Skin_{i}', g(f'air_skin_jet_{i}.jpg')) for i in range(4)]; M['skin_prop'] = [shiny(f'Aircraft_Skin_Prop_{i}', g(f'air_skin_prop_{i}.jpg')) for i in range(2)]; M['skin_biz'] = shiny('Aircraft_Skin_Business', g('air_skin_biz.jpg'), .2)
-    M['fin'] = [shiny(f'Aircraft_Fin_{i}', g(f'air_fin_{i}.jpg')) for i in range(4)]
+    M['skin_jet'] = [shiny(f'Car_Aircraft_Skin_{i}', g(f'air_skin_jet_{i}.jpg')) for i in range(4)]; M['skin_prop'] = [shiny(f'Car_Aircraft_Skin_Prop_{i}', g(f'air_skin_prop_{i}.jpg')) for i in range(2)]; M['skin_biz'] = shiny('Car_Aircraft_Skin_Business', g('air_skin_biz.jpg'), .2)
+    M['fin'] = [shiny(f'Car_Aircraft_Fin_{i}', g(f'air_fin_{i}.jpg')) for i in range(4)]
     for k, c in dict(white=(.80, .81, .82), grey=(.46, .48, .50), navy=(.010, .034, .070), wine=(.19, .010, .034), orange=(.67, .07, .035), teal=(.02, .26, .28)).items(): M[f'aero_{k}'] = flat(f'Car_Aircraft_{k.title()}', c, .26)
     M['alu_light'] = flat('Alu_Polished', (.62, .64, .66), .24, .9, plain=True); M['engine_metal'] = flat('Steel_Engine', (.26, .25, .24), .34, .9, plain=True)
     M['nav_red'] = light('Nav_Red', (.9, .02, .01), 1.5, 'plastic'); M['nav_green'] = light('Nav_Green', (.02, .7, .12), 1.5, 'plastic'); M['beacon'] = light('Beacon_Amber', (1, .42, .02), 1.0, 'plastic')

@@ -70,13 +70,13 @@ def asphalt():
     big, mid = noise(S, 5, 5, 21, 5), noise(S, 30, 30, 22, 4); q = S // 8; x = np.arange(S)
     seam = np.abs((x + q / 2) % q - q / 2)[None] + (noise(S, 90, 90, 25, 2) - .5) * 3; line = 1 - step(seam, .4, 1.8)
     lane = np.repeat(rng.normal(0, 1, 8), q)[None]
-    seal = cracks(rng, 16, 620, 5, .7); hair = cracks(rng, 16, 420, 2, .9)
-    v = .078 * (1 + .30 * (big - .5) + .20 * (mid - .5) + .75 * (grit - .5) + .05 * lane) * (1 - .35 * line) * (1 - .42 * seal) * (1 - .45 * hair)
+    seal = cracks(rng, 7, 620, 4, .7); hair = cracks(rng, 10, 420, 2, .9)
+    v = .078 * (1 + .30 * (big - .5) + .20 * (mid - .5) + .75 * (grit - .5) + .05 * lane) * (1 - .35 * line) * (1 - .24 * seal) * (1 - .28 * hair)
     im = Image.new('L', (S, S), 0); d = ImageDraw.Draw(im)                # cut-out and filled places
     for _ in range(5):
         a, b = rng.uniform(.12, .8, 2) * S; d.rectangle([a, b, a + rng.uniform(80, 260), b + rng.uniform(60, 200)], fill=int(rng.uniform(120, 255)))
     patch = np.asarray(im, np.float32) / 255; edge = np.asarray(im.filter(ImageFilter.FIND_EDGES).filter(ImageFilter.GaussianBlur(1)), np.float32) / 255
-    v = v * (1 - .22 * patch) * (1 - .5 * np.clip(edge * 2, 0, 1))
+    v = v * (1 - .14 * patch) * (1 - .28 * np.clip(edge * 2, 0, 1))
     c = np.stack([v * 1.02, v, v * .985], -1)
     pavement('air_asphalt', .9 * grit - .9 * line + .5 * seal - .7 * hair - .5 * edge, c, .90 + .08 * (mid - .5) - .32 * seal, 1.1)
 
@@ -117,7 +117,7 @@ def tileset(out):
     for a, b in [(f'air_tyre_{k}', f'tyres_{k}') for k in range(3)] + [('air_oil_0', 'oil')]:
         shutil.copy(os.path.join(GEN, f'{a}.png'), os.path.join(out, f'{b}.png')); index[b] = {'file': f'airport/{b}.png'}
     for k in range(2):                                                   # sealed cracks: poured bitumen, a little ragged
-        a = np.maximum(cracks(rng, 7 + 5 * k, 1300, 11, .45, .04), cracks(rng, 5, 620, 7, .8, .06)) * (.62 + .38 * noise(S, 60, 60, 70 + k, 3)); px = np.zeros((S, S, 4), np.uint8); px[..., :3] = (24, 24, 26); px[..., 3] = np.clip(a, 0, .92) * 255
+        a = np.maximum(cracks(rng, 3 + 2 * k, 1300, 8, .45, .04), cracks(rng, 3, 620, 5, .8, .06)) * (.62 + .38 * noise(S, 60, 60, 70 + k, 3)); px = np.zeros((S, S, 4), np.uint8); px[..., :3] = (24, 24, 26); px[..., 3] = np.clip(a, 0, .62) * 255
         Image.fromarray(px).resize((1024, 1024), Image.LANCZOS).save(os.path.join(out, f'seal_{k}.png')); index[f'seal_{k}'] = {'file': f'airport/seal_{k}.png'}
     with open(os.path.join(out, 'airport.json'), 'w', encoding='utf-8') as f: json.dump(index, f, indent=1)
 

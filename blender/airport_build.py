@@ -11,6 +11,7 @@ sys.path[:0] = [os.path.join(ROOT, 'blender'), os.path.join(ROOT, 'scripts')]
 import bpy
 import numpy as np
 import shapely
+import mathutils
 from mathutils import Matrix
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
@@ -34,6 +35,14 @@ class Heights:
 
 
 SURFACE = {'tarmac': 'tarmac', 'apron': 'apron', 'road': 'road_asphalt', 'paving': 'slabs', 'grass': 'meadow'}
+
+
+def triangles(f):
+    """a face of the net as triangles; GEOS gives up on some that touch themselves, Blender's own way takes those"""
+    try: return [list(t.exterior.coords)[:3] for t in shapely.constrained_delaunay_triangles(f).geoms]
+    except shapely.errors.GEOSException:
+        rings = [[(*p, 0.0) for p in r.coords[:-1]] for r in (f.exterior, *f.interiors)]; flat = [p[:2] for r in rings for p in r]
+        return [[flat[i] for i in t] for t in mathutils.geometry.tessellate_polygon(rings)]
 
 
 def ground(q, M, H):
@@ -68,8 +77,7 @@ def ground(q, M, H):
         if m is None: continue
         V, F, U = soups[m.name]; big = n in ('apron', 'tarmac', 'road'); gx = f.representative_point()
         tile = (math.floor((gx.x * c + gx.y * s) / size), math.floor((-gx.x * s + gx.y * c) / size)); turn = (tile[0] * 73856093 ^ tile[1] * 19349663) % 4; flip = (tile[0] * 83492791 ^ tile[1] * 297121507) % 2       # each square of the slabs turned another way
-        for t in shapely.constrained_delaunay_triangles(f).geoms:
-            t = list(t.exterior.coords)[:3]
+        for t in triangles(f):
             if (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]) < 0: t.reverse()
             o = len(V); V += [(x, y, d) for x, y in t]; F.append((o, o + 1, o + 2))
             for x, y in t:
