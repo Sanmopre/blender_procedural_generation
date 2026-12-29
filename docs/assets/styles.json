@@ -2,9 +2,9 @@
  {
   "facts": {
    "buildings": 7,
-   "openings": 280,
-   "pieces": 1788,
-   "kinds": 294
+   "openings": 279,
+   "pieces": 2006,
+   "kinds": 347
   },
   "name": "andalusian",
   "title": "Andalusian city centre",
@@ -51,15 +51,15 @@
    ]
   },
   "sun": -86,
-  "bytes": 19972648,
-  "triangles": 1183757
+  "bytes": 28962884,
+  "triangles": 1058310
  },
  {
   "facts": {
    "buildings": 4,
-   "openings": 415,
-   "pieces": 1905,
-   "kinds": 184
+   "openings": 416,
+   "pieces": 1976,
+   "kinds": 235
   },
   "name": "urban",
   "title": "Urban area",
@@ -106,8 +106,8 @@
    ]
   },
   "sun": -85,
-  "bytes": 21198624,
-  "triangles": 1227246
+  "bytes": 27020004,
+  "triangles": 940706
  },
  {
   "facts": {
@@ -160,16 +160,16 @@
     17
    ]
   },
-  "bytes": 10694212,
-  "triangles": 562358,
+  "bytes": 18006312,
+  "triangles": 757509,
   "sun": -77
  },
  {
   "facts": {
    "buildings": 4,
    "openings": 74,
-   "pieces": 551,
-   "kinds": 74
+   "pieces": 556,
+   "kinds": 89
   },
   "name": "suburb",
   "title": "Suburban zone",
@@ -215,16 +215,16 @@
     22
    ]
   },
-  "bytes": 11353936,
-  "triangles": 197892,
+  "bytes": 12831752,
+  "triangles": 200646,
   "sun": -75
  },
  {
   "facts": {
    "buildings": 6,
    "openings": 78,
-   "pieces": 523,
-   "kinds": 126
+   "pieces": 532,
+   "kinds": 141
   },
   "name": "village",
   "title": "Village",
@@ -271,15 +271,15 @@
    ]
   },
   "sun": -29,
-  "bytes": 14559816,
-  "triangles": 291657
+  "bytes": 17844612,
+  "triangles": 342702
  },
  {
   "facts": {
    "buildings": 10,
    "openings": 244,
-   "pieces": 1968,
-   "kinds": 229
+   "pieces": 1995,
+   "kinds": 248
   },
   "name": "medieval",
   "title": "Medieval old town",
@@ -326,15 +326,15 @@
    ]
   },
   "sun": -82,
-  "bytes": 17399688,
-  "triangles": 888112
+  "bytes": 25801188,
+  "triangles": 905297
  },
  {
   "facts": {
    "buildings": 3,
    "openings": 83,
-   "pieces": 535,
-   "kinds": 60
+   "pieces": 536,
+   "kinds": 74
   },
   "name": "industrial",
   "title": "Industrial estate",
@@ -381,15 +381,15 @@
    ]
   },
   "sun": -44,
-  "bytes": 9978376,
-  "triangles": 353890
+  "bytes": 13811816,
+  "triangles": 356175
  },
  {
   "facts": {
    "buildings": 5,
-   "openings": 164,
-   "pieces": 895,
-   "kinds": 155
+   "openings": 165,
+   "pieces": 946,
+   "kinds": 191
   },
   "name": "seaside",
   "title": "Seaside promenade",
@@ -436,7 +436,7 @@
    ]
   },
   "sun": -83,
-  "bytes": 18390064,
-  "triangles": 802924
+  "bytes": 24802240,
+  "triangles": 680325
  }
 ]
