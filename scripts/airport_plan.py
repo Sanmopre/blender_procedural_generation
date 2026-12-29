@@ -257,7 +257,12 @@ class Plan:
             if h['kind'] == 'hangar':                                    # its door: the wall that aircraft can reach
                 lanes = unary_union([l['line'] for l in self.lines if l['kind'] in ('taxiway', 'taxilane')] or [Point(1e6, 1e6)])
                 rank = lambda i: (lambda a, b: math.dist(a, b) * (3 if s[i] == 'air' else 1.6 if s[i] == 'land' else 1) / (1 + LineString([a, b]).distance(lanes) / 60) * (.1 if math.dist(a, b) < 9 else 1))(r[i], r[(i + 1) % len(r)])
-                i = max(range(len(r)), key=rank); s[i] = 'door'; h['door'] = i
+                around = unary_union([t for t in tree if t is not h['p'] and t.distance(p) < 30] or [Polygon()])
+
+                def shut(i):                                             # share of the ground before a wall that other buildings take
+                    a, b = r[i], r[(i + 1) % len(r)]; L = math.dist(a, b) or 1; n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L); f = Polygon([a, b, (b[0] + n[0] * 28, b[1] + n[1] * 28), (a[0] + n[0] * 28, a[1] + n[1] * 28)]).buffer(0)
+                    return f.intersection(around).area / max(f.area, 1)
+                i = max(range(len(r)), key=lambda i: rank(i) * (1 - min(shut(i) * 1.6, .98))); s[i] = 'door'; h['door'] = i
 
     # ------------------------------------------------------------ stands
     def taxi(self):
@@ -351,7 +356,7 @@ class Plan:
 
     def serve(self):
         """paint of the stands, bridges, aircraft, and what works around them"""
-        rnd = self.rnd; self.taken += [s['e'].buffer(-.4) for s in self.stands]; share = float(self.q.get('aircraft', .5)); letter = 'A'; count = collections.Counter(); order = sorted(self.stands, key=lambda s: ('contact', 'remote', 'row').index(s['how']))
+        rnd = self.rnd; self.envelopes = [s['e'].buffer(-.4) for s in self.stands]; self.taken += self.envelopes; share = float(self.q.get('aircraft', .5)); letter = 'A'; count = collections.Counter(); order = sorted(self.stands, key=lambda s: ('contact', 'remote', 'row').index(s['how']))
         for s in order: s['used'] = False
         for how in ('contact', 'remote', 'row'):                           # the same share everywhere, not by luck
             g = [s for s in order if s['how'] == how]; n = round(len(g) * min(max(share, 0), 1)); [s.update(used=True) for s in rnd.sample(g, n)]
@@ -584,7 +589,8 @@ class Plan:
             for i, s in enumerate(h['stands']):
                 if i % 2: continue
                 x = s['f'].x * h['u'][0] + s['f'].y * h['u'][1] + NEED[h['k']][0] / 2 + GAP[h['k']] / 2; p = h['at'](x, h['road'][1] + 1.6); g = Point(p).buffer(.9)
-                if self.apron.contains(g) and self.free(g, .3): self.taken.append(g); self.mast(p, math.atan2(h['n'][1], h['n'][0]))
+                own = {id(e) for e in self.envelopes}               # between the noses of two aircraft, where the ground of their stands meets
+                if self.apron.contains(g) and not any(g.distance(t) < .3 for t in self.taken.near(g, .3) if id(t) not in own): self.taken.append(g); self.mast(p, math.atan2(h['n'][1], h['n'][0]))
         for q in polys(self.apron.buffer(-2.2, join_style=2)):
             r = q.exterior; n = int(r.length / 82)
             for i in range(n):

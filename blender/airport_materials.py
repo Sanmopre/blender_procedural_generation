@@ -52,7 +52,7 @@ def extend(M, code='airport'):
     M['panel'] = {k: flat(f'Panel_{k.title()}', c, .38, .25) for k, c in dict(white=(.80, .81, .81), silver=(.56, .58, .60), grey=(.30, .315, .33), dark=(.065, .07, .078), sand=(.62, .50, .34), blue=(.035, .13, .34), red=(.44, .035, .03), yellow=(.80, .48, .02), green=(.04, .24, .15), wood=(.40, .22, .10), terracotta=(.50, .19, .09)).items()}
     M['ribbed'] = {k: pbr(f'Cladding_Ribbed_{k.title()}', 'corrugated_iron_03', tint=t, uv=2.4, metal=.2) for k, t in dict(white=(1.55, 1.56, 1.55), silver=(1.05, 1.08, 1.12), blue=(.22, .42, .85), sand=(1.45, 1.22, .86), green=(.42, .72, .55)).items()}
     M['roof_white'] = pbr('Roof_Membrane_Plastic', 'bitumen', tint=(2.9, 2.9, 2.85), uv=4.0); M['roof_ribbed'] = pbr('Roof_Seam_Metal', 'corrugated_iron_02', tint=(1.30, 1.33, 1.36), uv=2.6, metal=.35)
-    M['soffit_slat'] = pbr('Soffit_Slats', 'fine_grained_wood', tint=(3.4, 2.5, 1.7), uv=1.6)
+    M['soffit_slat'] = pbr('Soffit_Slats', 'fine_grained_wood', tint=(5.2, 4.0, 2.8), uv=1.6)
     M['cast'] = pbr('Concrete_Cast', 'brushed_concrete' if os.path.exists(os.path.join(materials.TEX, 'brushed_concrete_diff.jpg')) else 'air_concrete', tint=(1.9, 1.88, 1.82), uv=6.0)
     M['fids'] = [picture(f'Screen_Plastic_{i}', g(f'air_fids_{i}.jpg'), rough=.25, emit=.6) for i in range(2)]
     M['way'] = [picture(f'Sign_Way_{i}', g(f'air_way_{i}.jpg'), rough=.4, emit=.35) for i in range(8)]

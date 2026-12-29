@@ -679,7 +679,9 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 * Lamps carry the labels of the tileset (`light_group` "airport/<code>/apron", "obstruction/airport", `light_hours`, `light_beam`).
 * Lessons: mitred buffers of large unions can hang for minutes, close gaps locally; names of materials starting with "Machine_" get chipped
   paint; two-sided faces in one plane render black.
-* Seville: 59 buildings, 68 stands, 99 blocks, 4 minutes on 4 cores.
+* A floodlight's lens must look down and outwards (counter-clockwise seen from below): Iris lights the ground the way the lenses face.
+* Tunnels under an apron do not cut it. What a long wall looks at is asked every 20 m, not once. Rows keep off the way out behind the gates.
+* Seville: 59 buildings, 68 stands, 99 blocks, 4 minutes on 4 cores. Barajas Terminal 4: 84 stands, 45 bridges, 66 blocks.
 
 ## Godot notes
 * glTF is Y-up, metres. Local origin = region centre; each object carries

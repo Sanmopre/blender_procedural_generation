@@ -371,8 +371,8 @@ def high_mast(mk, M, h=25.0, heads=6, two=0):
         for i in range(r):
             x = (i - (r - 1) / 2) * (2 * w / r)
             for s in ((1, -1) if two else (1,)):
-                mk.prism([(s * .10, z - .16), (s * .55, z - .32), (s * .62, z - .10), (s * .16, z + .10)], x - .27, x + .27, M['alu_dark'], 'yz')
-                p = [(x + .25, s * .13, z - .175), (x - .25, s * .13, z - .175), (x - .25, s * .545, z - .335), (x + .25, s * .545, z - .335)]; mk.card(*(p if s < 0 else p[::-1]), M['flood_lens'])
+                mk.prism([(s * .10, z - .42), (s * .46, z - .08), (s * .34, z + .06), (s * .02, z - .28)], x - .27, x + .27, M['alu_dark'], 'yz')      # the lens looks down and outwards
+                p = [(x + .25, s * .125, z - .41), (x - .25, s * .125, z - .41), (x - .25, s * .45, z - .103), (x + .25, s * .45, z - .103)]; mk.card(*(p if s > 0 else p[::-1]), M['flood_lens'])
     mk.lathe([(.10, h + 1.0), (.10, h + 1.22)], .3, 0, M['obstruction'], 8); mk.tube([(.3, 0, h + .6), (.3, 0, h + 1.0)], .03, S, 5)
     if mk.lod < 2: rails(mk, S, [[(-w, -.55, h - .3), (w, -.55, h - .3)]], .9, .02, False); mk.box(-w, w, -.58, -.08, h - .36, h - .32, M['iron_grate']); mk.tube([(0, 0, h + .7), (0, 0, h + 1.9)], .015, S, 4); mk.box(.24, .52, -.18, .18, .5, 1.5, M['ac'], .01)
 

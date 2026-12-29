@@ -3,7 +3,8 @@
 ![Terminal, passenger bridges and stands of Seville airport](photos/airport_apron.jpg)
 
 `scripts/airport.py` builds the airport of a real place from the map, for the tileset pipeline or any other program. No airport is drawn
-by hand: what each building is, where the stands are and what stands on them follow from the map. The pictures show Seville airport.
+by hand: what each building is, where the stands are and what stands on them follow from the map. The pictures show Seville airport in
+[Iris](https://github.com/Sanmopre/Iris).
 
 | | |
 |---|---|
@@ -16,7 +17,9 @@ by hand: what each building is, where the stands are and what stands on them fol
 
 ![A hangar with aircraft in maintenance](photos/airport_hangar.jpg)
 
-![The terminal from the road](photos/airport_front.jpg)
+![The hall behind the gates](photos/airport_hall.jpg)
+
+![The apron at night](photos/airport_night.jpg)
 
 ## How the plan is made
 

@@ -71,3 +71,22 @@ def test_no_aircraft_when_asked():
     p = airport_plan.Plan(request(aircraft=0), lambda x, y: 0 * np.asarray(x))
     assert p.stands and not any(s['used'] for s in p.stands)
     assert not any(b.get('kit') in airport_plan.NEED for b in p.bridges)
+
+
+def test_masts_between_the_noses(plan):
+    assert [b for b in plan.bridges if b.get('kit') == 'high_mast' and Point(b['x'], b['y']).distance(plan.terminals) < 20]
+
+
+def test_a_tunnel_does_not_cut_the_apron():
+    """the strip between a terminal and its mapped apron, over an underground road, gets stands as well"""
+    way = {'id': 'r1', 'tags': {'highway': 'service', 'tunnel': 'yes', 'layer': '-1'}, 'width': 6, 'pts': [[X - 300, Y + 142], [X + 300, Y + 142]]}
+    q = request(ways=[way], aprons=[{'id': 'a', 'ref': '', 'surface': '', **poly(-260, 0, 260, 136)}])
+    p = airport_plan.Plan(q, lambda x, y: 0 * np.asarray(x))
+    assert len([s for s in p.stands if s['how'] == 'contact']) >= 3
+
+
+def test_a_hangar_opens_to_the_free_side():
+    q = request(); q['buildings'] += [house('h2', 'hangar', poly(170, 217, 250, 270))]          # behind the other one
+    p = airport_plan.Plan(q, lambda x, y: 0 * np.asarray(x)); h = next(h for h in p.houses if h['ref'] == 'h2')
+    a, b = h['ring'][h['door']], h['ring'][(h['door'] + 1) % len(h['ring'])]
+    assert (a[1] + b[1]) / 2 > h['p'].bounds[1] + 1                       # not towards its neighbour

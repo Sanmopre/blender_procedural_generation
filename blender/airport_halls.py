@@ -4,7 +4,7 @@ long one, in the coordinates of its spec (scripts/airport_plan.py writes them); 
 
 A wall is drawn in its own frame: X along it from its end back to its start, +Y outwards, Z up (as in blender/facade_kits.py)."""
 import math, random
-import shapely
+import mathutils, shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from meshkit import Mesh
@@ -23,9 +23,11 @@ def polys(g):
 
 
 def triangles(p):
-    """triangles that cover a polygon with holes, counter-clockwise"""
-    for t in shapely.constrained_delaunay_triangles(p).geoms:
-        c = list(t.exterior.coords)[:3]
+    """triangles that cover a polygon with holes, counter-clockwise. GEOS gives up on some that touch themselves: Blender's own way takes those"""
+    try: found = [list(t.exterior.coords)[:3] for t in shapely.constrained_delaunay_triangles(p).geoms]
+    except shapely.errors.GEOSException:
+        rings = [[(*c[:2], 0.0) for c in r.coords[:-1]] for r in (p.exterior, *p.interiors)]; flat = [c[:2] for r in rings for c in r]; found = [[flat[i] for i in t] for t in mathutils.geometry.tessellate_polygon(rings)]
+    for c in found:
         if (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) < 0: c.reverse()
         yield c
 
@@ -481,7 +483,7 @@ def _hangar(mk, M, spec, p, rnd):
     roof.cover(mk, p.buffer(.35, join_style=2), .25, M['roof_ribbed'] if style != 'flat' else M['roof_white'], M['panel'][look.get('trim', 'blue')], M['ribbed']['white'], n)
     if style == 'flat': on_roof(mk, M, p, eave, rnd, spec['axis'], True, .3)
     if mk.lod > 1: return
-    sheet(mk, p.buffer(-.1), .03, M['shed_floor'])
+    sheet(mk, p.buffer(-.02), .03, M['shed_floor'])
     if any(gaps):                                                        # trusses, lamps, benches
         R = shapely.affinity.rotate(p, -math.degrees(spec['axis']), origin=(0, 0)); x0, y0, x1, y1 = R.bounds; ux, uy = math.cos(spec['axis']), math.sin(spec['axis']); at = lambda a, b: (a * ux - b * uy, a * uy + b * ux); S = M['panel']['white']
         for i in range(1, max(2, round((x1 - x0) / 6))):
@@ -492,7 +494,7 @@ def _hangar(mk, M, spec, p, rnd):
                 u, v = b0 + (b1 - b0) * j / m, b0 + (b1 - b0) * (j + 1) / m; P, Q = at(a, u), at(a, v); zu, zv = eave - .3, eave - .3
                 mk.tube([(*P, lo), (*Q, lo)], .06, S, 5); mk.tube([(*P, zu), (*Q, zv)], .06, S, 5); mk.tube([(*P, lo), (*Q, zv)] if j % 2 else [(*P, zu), (*Q, lo)], .04, S, 4)
             for b in (b0 + (b1 - b0) * .25, b0 + (b1 - b0) * .75): X, Y = at(a, b); mk.lathe([(.30, lo - .35), (.10, lo - .05), (.05, lo)], X, Y, M['alu_dark'], 12); mk.lathe([(.27, lo - .36), (.27, lo - .345)], X, Y, M['ceiling_light'], 12)
-        sheet(mk, p.buffer(-.25), eave - .12, M['ribbed']['white'], False)
+        sheet(mk, p.buffer(-.02), eave - .12, M['ribbed']['white'], False)
         _in_hangar(mk, M, spec, p, gaps, eave - .1 - min(1.6, eave * .18), rnd)
 
 
