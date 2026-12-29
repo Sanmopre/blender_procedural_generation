@@ -16,9 +16,12 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
   style       name of a file in styles/, or path of one (relative to the request); optional
   zones       GeoJSON with styles by area (prep.py --zones); optional
   years       [[from, to, weight], ...] for the buildings without a year; optional
-  buildings   [{ref, use, year (or null), dwellings, units, parts: [{floors_above, polys: [{exterior, holes}]}],
-                style (what is already decided about it, such as {"family": "civic"}; optional)}]
-  ways        [{id, pts, nodes (one id per point: ways that share one meet there), tags (OpenStreetMap)}]
+  buildings   [{ref, use, year (or null), dwellings, units, parts: [{floors_above, polys: [{exterior, holes}], and what the map
+                knows: height, roof_height (metres), roof_shape, roof_colour, roof_material, colour, material}],
+                kind (church, market, townhall, palace, theatre...: scripts/landmarks.py), name,
+                style (what is already decided about it, such as {"family": "civic"}); all but ref and parts are optional}]
+  ways        [{id, pts, nodes (one id per point: ways that share one meet there), tags (OpenStreetMap; stairs are
+                highway=steps, bridges bridge=yes)}]
   nodes       [{id, xy, tags}]
   credits     lines about where the data comes from; optional
 
@@ -38,11 +41,14 @@ The package folder gets
 import concurrent.futures, glob, hashlib, importlib.util, json, os, random, re, shutil, subprocess, sys, time
 
 CONTRACT = 2
-MEMORY = 4.5              # GB that one Blender with a block of 100 m needs at most
+MEMORY = 6.5              # GB that one Blender with a block of 100 m needs at most
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 sys.path.insert(0, os.path.join(ROOT, 'blender'))
 YEARS = [[1880, 1935, .6], [1945, 1961, .12], [1962, 1990, .2], [1993, 2015, .08]]
+
+
+MAPPED = ('height', 'roof_height', 'roof_shape', 'roof_colour', 'roof_material', 'colour', 'material')
 
 
 def run(*a):
@@ -89,10 +95,10 @@ def convert(q, folder, style):
             rnd = random.Random('year' + b['ref'])
             a, z, _ = rnd.choices(q.get('years') or YEARS, [y[2] for y in q.get('years') or YEARS])[0]
             year = rnd.randint(a, z)
-        parts = [{'id': f"{b['ref']}_{i}", 'floors_above': int(p['floors_above']), 'floors_below': 0, 'polys': p['polys']} for i, p in enumerate(b['parts'])]
+        parts = [{'id': f"{b['ref']}_{i}", 'floors_above': int(p['floors_above']), 'floors_below': 0, 'polys': p['polys'], 'map': {k: p[k] for k in MAPPED if p.get(k)}} for i, p in enumerate(b['parts'])]
         cat.append({'ref': b['ref'], 'use': b.get('use') or '', 'condition': '', 'year': year, 'dwellings': b.get('dwellings'), 'units': b.get('units'),
                     'floors_above': max(p['floors_above'] for p in parts), 'footprint': [r for p in parts for r in p['polys']], 'parts': parts,
-                    **({'style': b['style']} if b.get('style') else {})})
+                    **{k: b[k] for k in ('style', 'kind', 'name') if b.get(k)}})
     local = lambda pts: [[round(x - cx, 3), round(y - cy, 3)] for x, y in pts]
     osm = {'center_utm': [cx, cy], 'half': q['radius'] + 200, 'ways': [{**w, 'pts': local(w['pts'])} for w in q['ways']],
            'nodes': [{**n, 'xy': local([n['xy']])[0]} for n in q['nodes']],
@@ -226,7 +232,7 @@ def main():
     convert(q, work, layout.load_style(style) if style else {})
     style = ['--style', style] if style else []
     zones = ['--zones', beside(q['zones'])] if q.get('zones') else []
-    run(py, 'scripts/prep.py', b, q['radius'], i, '--osm', s, '--ring', q.get('ring', 25), '--block', q.get('block', 100), '--middle', q.get('middle', 0), *style, *zones)
+    run(py, 'scripts/prep.py', b, q['radius'], i, '--osm', s, '--dem', beside(q['dem']), '--ring', q.get('ring', 25), '--block', q.get('block', 100), '--middle', q.get('middle', 0), *style, *zones)
     run(py, 'scripts/prep_site.py', i, b, s, beside(q['dem']), os.path.join(work, f'site_{name}.json'), *zones)
     if not blender and importlib.util.find_spec('bpy') is None:
         blender = shutil.which('blender') or sys.exit('Blender is missing: --blender <executable>, or Python with the bpy package')

@@ -83,7 +83,7 @@ def make_all(root, sprites=None):
     # ------------------------------------------------------------ old asphalt, 8 m: grey stones that show where the bitumen is gone
     def aged(c, S):
         l = c.mean(-1); l = l / l.mean()
-        l = 1 + (l - 1) * (.38 + .45 * noise(S, S, 9, 9, 200))
+        l = 1 + (l - 1) * (.24 + .30 * noise(S, S, 9, 9, 200)); l = np.where(l > 1.12, 1.12 + (l - 1.12) * .45, l)
         return np.array([.392, .390, .382]) * (l * (.90 + .20 * noise(S, S, 4, 4, 201)))[..., None]
     quilt(root, 'pave_asphalt', 'worn_asphalt', seed=8, grade=aged, macro=.10)
 
@@ -94,7 +94,7 @@ def make_all(root, sprites=None):
     grain = noise(H, W, 128, 1024, 3)
     side = np.exp(-(((v - .5) / .23) ** 2) * 1.1) * stretch(np.minimum(v, 1 - v), 0, .12)
     a = side * (.30 + .30 * noise(H, W, 2, 9, 4)) * (.65 + .7 * (streaks - .5)) * (.72 + .56 * grain)
-    save('track', (.045, .045, .048), np.clip(a, 0, .55))
+    save('track', (.045, .045, .048), np.clip(a * .72, 0, .42))
     drops = blobs(H, W, 520, lambda r: r.choice([1.5, 2, 2, 3, 4, 6]), 5, lambda x, y: math.exp(-((y - .5) / .16) ** 2))
     a = np.exp(-(((v - .5) / .2) ** 2)) * (.10 + .22 * stretch(noise(H, W, 3, 13, 6), .3, .9)) * (.7 + .6 * grain) + drops * .38
     save('drip', (.035, .033, .032), np.clip(a * stretch(np.minimum(v, 1 - v), 0, .1), 0, .75))

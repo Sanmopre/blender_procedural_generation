@@ -336,7 +336,7 @@ def build():
                         'leaves': M['leaves'], 'paint': cutout('Road_Paint_Worn', os.path.join(GEN, 'wear_paint.png'), rough=.62), 'paint_old': cutout('Road_Paint_Old', os.path.join(GEN, 'wear_paint_old.png'), rough=.7),
                         **{f'net_{i}': W(f'Asphalt_Crazing_{i}', f'net_{i}') for i in range(3)}, **{f'oil_{i}': W(f'Asphalt_Oil_{i}', f'oil_{i}', .38) for i in range(3)},
                         **{f'chip_{i}': W(f'Concrete_Cracks_{i}', f'chip_{i}') for i in range(3)}, **{f'stain_{i}': M['stain'][i] for i in range(3)},
-                        **{f'patch_{i}': pbr(f'Road_Patch_{i}', t, tint=c, uv=1.0) for i, (t, c) in enumerate((('worn_asphalt', (.34, .35, .38)), ('asphalt_04', (.42, .42, .43)), ('worn_asphalt', (.62, .63, .66))))},
+                        **{f'patch_{i}': pbr(f'Road_Patch_{i}', t, tint=c, uv=1.0) for i, (t, c) in enumerate((('asphalt_04', (.30, .30, .31)), ('asphalt_04', (.46, .46, .46)), ('pave_asphalt', (.66, .66, .67))))},
                         'patch_3': pbr('Concrete_Patch', 'concrete_floor_02', tint=(.74, .73, .70), uv=1.0)}
     M['weed'] = [flat('Weed_Foliage_Green', (.075, .135, .028), .8), flat('Weed_Foliage_Dry', (.26, .21, .085), .85), flat('Weed_Foliage_Dark', (.040, .085, .022), .75), flat('Weed_Petal', (.78, .56, .03), .7)]
     M['paint'] = flat('Road_Paint', (0.78, 0.78, 0.76), 0.65)

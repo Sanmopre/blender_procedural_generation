@@ -47,15 +47,15 @@ def parts(g, kind):
 class Relief:
     CELL = .25
 
-    def __init__(self, box, carr, solid, lanes, crossings, drains, k=1.0, seed=0):
-        """solid: what the ground has to meet as it is (buildings, stairs); lanes: [middle line of a lane]"""
+    def __init__(self, box, carr, solid, lanes, crossings, drains, k=1.0, seed=0, works=None):
+        """solid, works: what the ground has to meet as it is (buildings; stairs and bridges, on the road too); lanes: [middle line of a lane]"""
         self.k, self.seed, self.box = k, seed, box
         x0, y0, x1, y1 = box.bounds
         self.x0, self.y0 = x0 - 2, y0 - 2
         self.n = int((x1 - x0 + 4) / self.CELL) + 1, int((y1 - y0 + 4) / self.CELL) + 1
         self.inside = self.distance(carr)                               # metres to the kerb, on the road
         self.wall = self.distance(solid, True)
-        self.edge = self.distance(box)
+        self.edge = self.distance(box if works is None else box.difference(works))
         self.drain = self.distance(unary_union([d.buffer(.13) for d in drains]), True) if drains else None
         ruts = unary_union([l.offset_curve(s * .78).buffer(.13) for l in lanes for s in (-1, 1)]) if lanes else Polygon()
         self.rut = self.distance(ruts, True)
@@ -193,11 +193,11 @@ class Wear:
                     self.put('track', 'r', 'track', strip(l.offset_curve(s), .78, 8.0, rnd.random()))
                 self.put('drip', 'r', 'track', strip(l, .85, 8.0, rnd.random()))
                 for _ in range(max(1, round(l.length / 45))):           # somebody braked
-                    p = l.interpolate(rnd.uniform(0, l.length)); self.brake(l, l.project(p), .35)
+                    p = l.interpolate(rnd.uniform(0, l.length)); self.brake(l, l.project(p), .2)
             for c in self.c['crossings']:                               # and everybody does before a zebra
                 q = L.intersection(LineString([c['a'], c['b']]))
                 if q.geom_type == 'Point':
-                    self.brake(L, L.project(q) - c['w'] / 2 - rnd.uniform(.3, 2), .8)
+                    self.brake(L, L.project(q) - c['w'] / 2 - rnd.uniform(.3, 2), .45)
         for x, y in self.junctions:                                     # turning wheels
             P = Point(x, y); ends = []
             for L, w in self.lanes:
@@ -207,7 +207,7 @@ class Wear:
             for i, a in enumerate(ends):
                 for b in ends[:i]:
                     bend = abs(math.sin(math.atan2(a[1] - y, a[0] - x) - math.atan2(b[1] - y, b[0] - x)))
-                    if bend > .5 and self.yes(.35, x, y):
+                    if bend > .5 and self.yes(.22, x, y):
                         for o in (-.75, .75):
                             curve = LineString([[a[k] * (1 - t) ** 2 + (x, y)[k] * 2 * t * (1 - t) + b[k] * t * t for k in (0, 1)] for t in np.linspace(.12, .88, 9)])
                             self.put('track', 'r', 'track', strip(curve.offset_curve(o), .6, 8.0, rnd.random()))
