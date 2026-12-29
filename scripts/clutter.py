@@ -120,6 +120,11 @@ class Clutter:
         self.life.put(kit, x, y, yaw=yaw, z=z, up=up, **kw)
         if sx != 1.0: self.life.rows[-1]['s'] = [round(sx, 4), 1, 1]
 
+    def at_kerb(self, x, y, along):
+        """whether a place in the parking lane has a straight kerb beside it (at a junction the lane opens up)"""
+        c, s = math.cos(along), math.sin(along); ends = [Point(x + c * u, y + s * u) for u in (-2.2, 0, 2.2)]; d = [self.c['curb'].distance(p) for p in ends]
+        return max(d) < 1.9 and max(d) - min(d) < .5 and all(math.dist((x, y), j) > 11 for j in self.c['junctions'])
+
     def curb_points(self, step=1.0, inside=2.5):
         """samples along the kerbs, in random order: straight, away from corners and junctions"""
         q = [s for l in self.lines for s in l['S'][::max(1, int(step))] if not s['corner'] and all(math.dist((s['x'], s['y']), j) > 9 for j in self.c['junctions'])]
@@ -168,7 +173,7 @@ class Clutter:
         """builders' skips and site toilets take a parking space, close to the scaffolding when there is some"""
         pk = self.c['park_zone']
         if pk.is_empty or not self.most('works'): return
-        area = prep(pk.buffer(.12)); slots = []
+        area = prep(pk.buffer(.35)); slots = []
         for r in self.c['roads']:
             L, half = r['line'], r['lanes'] * r['lw'] / 2
             for sg, w in ((1, r['pl']), (-1, r['pr'])):
@@ -180,7 +185,7 @@ class Clutter:
         n, want = 0, max(1, round(sum(self.how('works', *q[:2]) for q in slots) * 1.5 / 500))
         for x, y, t in slots:
             if n >= want: break
-            if not self.how('works', x, y): continue
+            if not self.how('works', x, y) or not self.at_kerb(x, y, t): continue
             a = box_at(x, y, t, 3.55, 1.86); m = (x + math.cos(t) * 3.0, y + math.sin(t) * 3.0)
             if self.ok(a, area):
                 self.put('skip', x, y, yaw=t, c=self.rnd.randrange(4), seed=self.rnd.randrange(5)); self.claim(a); n += 1; b = box_at(*m, t, 1.3, 1.3)
@@ -239,8 +244,8 @@ class Clutter:
                     a, b = L.interpolate(s - .5), L.interpolate(s + .5); t = math.atan2(b.y - a.y, b.x - a.x); o = sg * (half + 1.17); x, y = (a.x + b.x) / 2, (a.y + b.y) / 2; n = 0
                     if r.random() < .8 * self.how('mopeds', x, y):
                         for i in range(r.randint(2, 5)):
-                            u = i * .98; px, py = x + math.cos(t) * u - math.sin(t) * o, y + math.sin(t) * u + math.cos(t) * o; q = t + sg * math.pi / 2 + (math.pi if r.random() < .3 else 0); shape = box_at(px, py, q, 1.98, .74, 0); kerb = Point(px - math.sin(t) * sg * 1.45, py + math.cos(t) * sg * 1.45)
-                            if self.c['curb'].distance(kerb) < .6 and all(math.dist((px, py), j) > 11 for j in self.c['junctions']) and self.ok(shape, area, .1): self.moped(px, py, q + r.uniform(-.05, .05)); self.claim(shape); n += 1
+                            u = i * .98; px, py = x + math.cos(t) * u - math.sin(t) * o, y + math.sin(t) * u + math.cos(t) * o; q = t + sg * math.pi / 2 + (math.pi if r.random() < .3 else 0); shape = box_at(px, py, q, 1.98, .74, 0)
+                            if self.at_kerb(px, py, t) and self.ok(shape, area, .1): self.moped(px, py, q + r.uniform(-.05, .05)); self.claim(shape); n += 1
                     s += r.uniform(24, 46) if n else 8
 
     def moped(self, x, y, yaw):
@@ -263,7 +268,7 @@ class Clutter:
             elif p['k'] in (5, 9, 13) and r.random() < .30 * d:         # locked to a post
                 c, s = math.cos(p['yaw']), math.sin(p['yaw'])
                 for v in (-1, 1):
-                    o = {5: .46, 13: .56}.get(p['k'], .36); q = (p['x'] - s * v * o + c * .2, p['y'] + c * v * o + s * .2); a = p['yaw'] + (0 if v > 0 else math.pi); shape = box_at(*q, a, 1.8, .60)
+                    o = {5: .58, 13: .58}.get(p['k'], .36); q = (p['x'] - s * v * o + c * .2, p['y'] + c * v * o + s * .2); a = p['yaw'] + (0 if v > 0 else math.pi); shape = box_at(*q, a, 1.8, .60)
                     if self.free_beside(shape, p): self.bike(*q, a, .05); self.claim(shape); break
         for w in self.fronts():                                         # leaning on a wall
             if w.L < 2.6 or r.random() > min(.8, .034 * w.L) * self.how('bikes', *w.at(w.L / 2)): continue
