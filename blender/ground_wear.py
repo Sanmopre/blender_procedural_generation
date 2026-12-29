@@ -138,7 +138,7 @@ def stone(soup, mat, r, near):
         for j, (o, h) in enumerate(PROFILE):
             if near and j in (1, 2, 3):                                 # the edge that wheels hit
                 h -= c * (1.5, 1.0, .35)[j - 1]; o += c * (0.0, .75, 1.0)[j - 1] + (e if j == 2 else 0)
-            o += out + turn * (2 * t - 1)
+            o += min(out + turn * (2 * t - 1), .005) - .007                 # always in front of the paving's own edge
             sec.append((x + nx * o, y + ny * o, z + h + dz + roll * (o / KERB - .5) * 2))
         rows.append(sec)
     u0, v0 = (rnd.random(), rnd.random()) if old else (0, 0); run = [0.0]
