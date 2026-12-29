@@ -580,7 +580,7 @@ for r in roads:
 park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
 plan = {'side': side.difference(clear_of), 'curb': curb, 'ped': ped.difference(clear_of), 'green': green.difference(clear_of), 'tree_plazas': [g.difference(clear_of) for g in tree_plazas], 'yard': yard.intersection(BOX).difference(clear_of), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
-                 'ped_lines': ped_lines, 'walls': walls, 'angle': ANG, 'ground': terrain, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
+                 'ped_lines': ped_lines, 'walls': walls, 'angle': ANG, 'ground': terrain, 'drains': drain_lines, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
                  'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else osm.get('street_seed', int(abs(CX * 7 + CY * 3)) % 100000)}
 if ZN:

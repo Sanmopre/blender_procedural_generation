@@ -294,6 +294,20 @@ class Wear:
                 if self.yes(.35, m.x, m.y):
                     a = rnd.uniform(0, l.length * .6); self.put('moss', 'r', 'dirt', strip(substring(l, a, min(a + rnd.uniform(1.5, 5), l.length)).offset_curve(.03), .10, 4.0, rnd.random()))
 
+    def channel(self):
+        """dirt, moss and leaves along the drain of a pedestrian street"""
+        rnd = self.rnd
+        for L in self.c.get('drains', []):
+            for l in self.along(L, 5):
+                m = l.interpolate(.5, normalized=True)
+                for side in (1, -1):
+                    if self.yes(.6, m.x, m.y):
+                        self.put('gutter', 'w', 'dirt', strip(l.offset_curve(side * .40), .52, 4.0, rnd.random(), flip=side > 0))
+                    if self.yes(.4, m.x, m.y):
+                        a = rnd.uniform(0, l.length * .6); self.put('moss', 'w', 'crack', strip(substring(l, a, a + rnd.uniform(.8, 2.5)).offset_curve(side * .16), .11, 4.0, rnd.random()))
+                    if self.yes(.12, m.x, m.y):
+                        a = rnd.uniform(0, l.length * .5); self.put('drift', 'w', 'leaf', strip(substring(l, a, a + rnd.uniform(1.5, 4)).offset_curve(side * .36), .5, 4.0, rnd.random(), flip=side > 0))
+
     def stones(self):
         rnd = self.rnd
         for pts in self.c['curb_lines']:
@@ -386,7 +400,7 @@ class Wear:
         """life: the StreetLife of this place, after its run; the weeds go to its pieces"""
         trees = [(p['x'], p['y']) for p in life.props if p['k'] in (0, 11)] + [r['p'][:2] for r in life.c.get('given', []) if r['k'].startswith('tree|')]
         busy = [(s['x'], s['y']) for s in life.shops if 'x' in s] + [(p['x'], p['y']) for p in life.props if p['k'] == 1] + [e for c in self.c['crossings'] for e in (c['a'], c['b'])]
-        self.paint(); self.wheels(); self.mended(); self.parked(); self.gutter(trees); self.stones()
+        self.paint(); self.wheels(); self.mended(); self.parked(); self.gutter(trees); self.channel(); self.stones()
         self.paving(life.spots, busy)
         life.doing = None
         self.weeds(life.put)
