@@ -102,14 +102,14 @@ def make_all(root, sprites=None):
     H, W = 128, 2048                                                    # 4 m by .25 m
     y = np.arange(H)[:, None] - H / 2
     mid = wander(W, 7) * 13
-    half = 13 + 5 * wander(W, 8, ((3, .5), (9, .5), (31, .4), (77, .3)))
-    a = np.clip((half - np.abs(y - mid)) / 2.5, 0, 1)
-    save('seal', (np.array([.028, .028, .030]) * (.8 + .5 * noise(H, W, 12, 90, 9))[..., None]), a * .94)
+    half = 9.5 + 4 * wander(W, 8, ((3, .5), (9, .5), (31, .4), (77, .3)))
+    a = np.clip((half - np.abs(y - mid)) / 5, 0, 1) * (.72 + .5 * noise(H, W, 40, 640, 109))
+    save('seal', (np.array([.042, .042, .044]) * (.8 + .5 * noise(H, W, 12, 90, 9))[..., None]), np.clip(a, 0, .86))
     mid = wander(W, 10, ((1, .5), (3, .35), (7, .25), (17, .16), (41, .09), (97, .06), (223, .03))) * 26
     half = 2.1 + 1.9 * stretch(noise(1, W, 1, 40, 11)[0], .2, .9) - 2.2 * (noise(1, W, 1, 23, 12)[0] > .74)
     d = np.abs(y - mid)
-    a = np.clip(half - d + .5, 0, 1) * .92 + np.clip(1 - d / 16, 0, 1) * .20 * (half > .6)
-    save('split', (.025, .023, .02), np.clip(a, 0, 1))
+    a = np.clip(half - d + .5, 0, 1) * .74 + np.clip(1 - d / 16, 0, 1) * .20 * (half > .6)
+    save('split', (.048, .045, .041), np.clip(a, 0, 1))
 
     H, W = 320, 2048                                                    # 4 m by .625 m, the kerb at the top
     v = (np.arange(H)[:, None] + .5) / H
@@ -158,9 +158,9 @@ def make_all(root, sprites=None):
     for i in range(3):
         d = np.minimum(cells_edge(S, S, 95 + 45 * i, 30 + i, 60), cells_edge(S, S, 14, 40 + i, 90) * .55)
         f = stretch(.47 - r + (noise(S, S, 6, 6, 50 + i) - .5) * .34, 0, .16)
-        wide = 1.2 + 2.2 * noise(S, S, 30, 30, 53 + i)
-        a = np.clip(wide * f - d + .4, 0, 1) * .74 * (f > .05) + f * .14 * (.5 + noise(S, S, 60, 60, 56 + i))
-        save(f'net_{i}', (.028, .026, .024), np.clip(a, 0, .95))
+        wide = .7 + 1.7 * noise(S, S, 30, 30, 53 + i)
+        a = np.clip(wide * f - d + .4, 0, 1) * .62 * (f > .05) + f * .14 * (.5 + noise(S, S, 60, 60, 56 + i))
+        save(f'net_{i}', (.048, .045, .042), np.clip(a, 0, .95))
         d = cells_edge(S, S, 5 + 2 * i, 60 + i, 130)                    # slabs: a few long cracks, broken corners
         f = stretch(.48 - r + (noise(S, S, 5, 5, 63 + i) - .5) * .3, 0, .1)
         a = np.clip(1.5 + 2.2 * noise(S, S, 40, 40, 66 + i) - d, 0, 1) * f * .85 + np.clip(1 - d / 22, 0, 1) * f * .16

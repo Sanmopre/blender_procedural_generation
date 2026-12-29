@@ -384,6 +384,22 @@ class Wear:
                     for q, w in zip(g, g[1:] + g[:1]):
                         self.put('split', 'w', 'crack', strip([q[:2], w[:2]], .10, 4.0, rnd.random()))
 
+    def yards(self):
+        """concrete yards: what drips from trucks, cracks, places mended"""
+        rnd = self.rnd
+        for g in parts(self.c.get('concrete', Polygon()).intersection(self.box).buffer(-.9), 'Polygon'):
+            inside = prep(g)
+            for _ in range(int(g.envelope.area / 14)):
+                x, y = rnd.uniform(g.bounds[0], g.bounds[2]), rnd.uniform(g.bounds[1], g.bounds[3])
+                if inside.contains(Point(x, y)) and self.yes(.6, x, y):
+                    k = rnd.random(); a = rnd.uniform(0, 6.28)
+                    if k < .5 and not self.c['carr'].is_empty:
+                        r = rnd.uniform(.3, .85); self.put(f'oil_{rnd.randrange(3)}', 'a', 'spot', [sheet(x, y, r, r, a)])
+                    elif k < .75:
+                        r = rnd.uniform(.5, .85); self.put(f'chip_{rnd.randrange(3)}', 'a', 'crack', [sheet(x, y, r, r, a)])
+                    elif k < .85:
+                        self.put('patch_3', 'a', 'patch', [sheet(x, y, rnd.uniform(.4, .9), rnd.uniform(.3, .7), self.c['angle'], 3.0)])
+
     def weeds(self, put):
         """tufts in the joints: at the foot of walls and behind the kerb. put: StreetLife.put"""
         rnd = self.rnd
@@ -402,5 +418,6 @@ class Wear:
         busy = [(s['x'], s['y']) for s in life.shops if 'x' in s] + [(p['x'], p['y']) for p in life.props if p['k'] == 1] + [e for c in self.c['crossings'] for e in (c['a'], c['b'])]
         self.paint(); self.wheels(); self.mended(); self.parked(); self.gutter(trees); self.channel(); self.stones()
         self.paving(life.spots, busy)
+        self.yards()
         life.doing = None
         self.weeds(life.put)
