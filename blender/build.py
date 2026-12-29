@@ -470,7 +470,10 @@ bpy.ops.wm.save_as_mainfile(filepath=OUT + '.blend')
 log('saved blend')
 
 if EXPORT:
-    import export_util
+    import export_util, surfaces
+    for m in bpy.data.materials:          # before the instances are taken apart: evaluated copies miss what is set later
+        m['surface_material'] = surfaces.of(m.name)
+        m.update_tag()
     kit_objs = [o for o in objs + site_objs if '_kits_' in o.name or o.name.startswith('Props_')]
     holders, kit_copies = export_util.instances_to_objects(kit_objs, c_out, log)
     holders.update(export_util.bake([o for o in objs + site_objs if o not in kit_objs], c_out))
@@ -483,9 +486,6 @@ if EXPORT:
     bpy.ops.object.select_all(action='DESELECT')
     for ob in list(parents.values()) + list(holders.values()) + kit_copies:
         ob.select_set(True)
-    import surfaces
-    for m in bpy.data.materials:
-        m['surface_material'] = surfaces.of(m.name)
     # export_gn_mesh stays off: with it the exporter walks through all instances once per object (hours for a city)
     kw = dict(filepath=OUT + '.glb', export_format='GLB', use_selection=True, export_apply=False, export_extras=True,
               export_yup=True, export_gn_mesh=False, export_copyright=CREDIT)

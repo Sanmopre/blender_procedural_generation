@@ -95,7 +95,7 @@ def read_log(log):
 
 def check_package(folder):
     """district.json and its GLB, as the tileset pipeline reads them"""
-    import hill, share_textures
+    import hill, share_textures, surfaces
     bad = []
     with open(os.path.join(folder, 'district.json'), encoding='utf-8') as f:
         d = json.load(f)
@@ -115,6 +115,9 @@ def check_package(folder):
             bad.append(f'{block["uri"]}: points far away or not a number')
         if any(a.get('count', 0) == 0 for a in g['accessors']):
             bad.append(f'{block["uri"]}: empty meshes')
+        lost = [m['name'] for m in g['materials'] if m.get('extras', {}).get('surface_material') != surfaces.of(m['name'])]
+        if lost:
+            bad.append(f'{block["uri"]}: materials that lost what they are made of (extras.surface_material): {", ".join(lost[:6])}')
         lost = [m['name'] for m in g['materials'] if '"texCoord": -1' in json.dumps(m)]
         if lost:
             bad.append(f'{block["uri"]}: pictures on meshes without texture coordinates: {", ".join(lost[:6])}')

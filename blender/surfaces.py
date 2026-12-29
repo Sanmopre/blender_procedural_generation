@@ -1,5 +1,6 @@
 """What every material is made of, for sensor simulation (infrared, lidar, radar) and physics. The names are those of the tileset's
 materials.json; build.py writes them into the glTF materials as extras.surface_material. The first rule that fits wins."""
+import re
 RULES = [
     ('glass', ('window_interior', 'glass', 'shop_display', 'mirror', 'windscreen')),
     ('light', ('bulb', 'pharmacy_cross', 'lamp_white', 'lamp_red', 'signal_')),
@@ -31,6 +32,33 @@ RULES = [
 ]
 
 
-def of(name):
+# These come before RULES (^: at the beginning of the name). What a surface is painted with decides how it shines in the infrared: painted iron emits like paint, bare
+# zinc reflects the cold sky. The glass of a lamp stays "light": Iris finds the lamps to switch on by it.
+FIRST = [
+    ('glass', ('^car_glass',)),
+    ('light', ('lamp_glass', 'lamp_01_glass', 'lamp_02_glass')),
+    ('light', ('lamp_01_bulb', 'lamp_02_bulb')),
+    ('skin', ('^skin_',)),
+    ('clothing', ('^wear_', '^hair_')),
+    ('plastic', ('signal_', 'pharmacy_cross')),
+    ('metal_sheet', ('galvanised', 'sign_back')),
+    ('painted_metal', ('^car_', '^iron_', 'cast_iron', 'metal_trim', 'metal_shutter', 'garage', '^sign_', 'street_lamp', 'junction_box', 'utility_box',
+                       'parking_meter', 'machine', 'container_', 'cladding', 'frame_anthracite', 'frame_white', 'alu_', 'mullion_dark',
+                       'mullion_white', 'mullion_bronze', 'aircon', '^ac_', 'gas_pipe', 'fountain_green')),
+    ('roof_tile', ('clay',)),
+    ('concrete', ('gutter', 'context_roof')),
+    ('stone_paving', ('paving',)),
+    ('wood', ('planks',)),
+    ('vegetation', ('fruit',)),
+    ('plastic', ('^trailer_',)),
+]
+
+
+def known(name):
+    """the material of a name, None if no rule has it"""
     n = name.lower()
-    return next((s for s, words in RULES if any(w in n for w in words)), 'generic')
+    return next((s for s, words in FIRST + RULES if any(re.search(w, n) for w in words)), None)
+
+
+def of(name):
+    return known(name) or 'generic'
