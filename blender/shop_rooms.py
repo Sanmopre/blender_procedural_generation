@@ -90,7 +90,7 @@ def window(R, kind, kinds, x0, x1, d, h, spec, y=-.10):
             R.figure(v, x, y - .40, .14, r.uniform(-.45, .45), (s, s, c(), c(), 'c_' + r.choice(['black', 'brown', 'white']))); R.keep(x - .30, x + .30, y - .62, y - .12, .14, 1.9)
         for i in range(n + 1):
             x = x0 + w * i / n; a, b = max(x0 + .02, x - .13), min(x1 - .02, x + .13)
-            if b - a > .25: R.fill(a, b, y - .05, .14, .4, .26, kinds)
+            if b - a > .25 and w / n > .86: R.fill(a, b, y - .05, .14, .4, .26, kinds)      # (clear of the figures)
         return .85
     if kind in ('hanging', 'hams'):
         z = h - .32; R.rod([(x0, y - .22, z), (x1, y - .22, z)], .014, 'steel'); n = int(w / (.20 if kind == 'hams' else .13))
@@ -146,7 +146,7 @@ def window(R, kind, kinds, x0, x1, d, h, spec, y=-.10):
         for g, k in (('grandfather_clock', .85), ('chair_wicker', 1), ('console', .85), ('suitcase', 1)):
             a = size(g)[0] * k
             if x + a < x1 - .02:
-                R.good(g, x + a / 2, y - .45, .10, math.pi, k); R.keep(x, x + a, y - .75, y - .1, .1, 1)
+                R.good(g, x + a / 2, y - .45, .10, math.pi, k); R.keep(x, x + a, y - .75, y - .1, .1, min(1, .10 + size(g)[2] * k))
                 if g == 'console': R.fill(x + .05, x + a - .05, y - .32, .10 + size(g)[2] * k, .55, .30, kinds)
                 x += a + .08
         return .88

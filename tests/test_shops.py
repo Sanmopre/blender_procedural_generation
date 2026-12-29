@@ -1,5 +1,5 @@
 """The shops: every kind complete, neighbours unlike each other, rooms inside their houses, nothing on the pavement in the way."""
-import json, math, random, re, os
+import json, math, os, random, re, sys
 
 import pytest
 from shapely.geometry import Point, Polygon
@@ -77,3 +77,18 @@ def test_things_in_front_of_shops_keep_apart_and_off_the_door(planned):
         if h['door']:
             u = sum(h['door']) / 2; way = Point(h['x'] + math.cos(h['yaw']) * u - math.sin(h['yaw']) * .5, h['y'] + math.sin(h['yaw']) * u + math.cos(h['yaw']) * .5).buffer(.3)
             assert not any(q.intersects(way) for q in feet), h['name']
+
+
+def test_goods_in_the_rooms_keep_apart():
+    pytest.importorskip('bpy')                                              # (the pieces are made with Blender's Python; no picture is taken)
+    sys.path.insert(0, os.path.join(ROOT, 'blender'))
+    import meshkit, shop_rooms
+
+    class Names(dict):
+        def __missing__(self, k): return k
+    for t in shop_views.TRADES:
+        for v in range(shop_views.VARIANTS // 2):
+            mk = meshkit.Mesh(0); shop_rooms.shop_room(mk, Names(), t, 3.2 + .7 * v, 2.8, 2.4 + .5 * v, v, (.5, 1.5) if v % 2 else (-.55, .55))
+            for i, a in enumerate(mk.boxes):
+                for b in mk.boxes[:i]:
+                    assert min(min(a[k + 1], b[k + 1]) - max(a[k], b[k]) for k in (0, 2, 4)) < .02, (t, v, a, b)
