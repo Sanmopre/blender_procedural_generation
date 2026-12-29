@@ -640,7 +640,7 @@ Real places only had simple roofs, one floor level per building and no public bu
 Until now 18 trades took turns, with one front in two materials, white capitals of one typeface, and six flat pictures behind the glass.
 
 * `scripts/shops.py` decides the shop of a bay: trade (37, weighed by the style: `buildings.trades`), front, colours, name, lettering, sign,
-  hanging sign, awning, room. It draws 14 shops and takes the one that repeats least of what stands nearby. The random numbers of a shop are their own, so a
+  hanging sign, awning, room. It draws 14 shops and takes the one that repeats least of what stands nearby. The commoner a trade, the closer the next one of its kind may be (`apart`). The random numbers of a shop are their own, so a
   change there does not change the rest of a facade. One shop in six goes on in the next bay under one wide sign.
 * `scripts/shop_names.py`: invented names, small print and words for hanging signs in Spanish, English and German.
 * `blender/shop_kits.py`: eight fronts (timber, pub, tiled, stone, steel, aluminium, panel, open to the street), entrances at the side, in the

@@ -170,7 +170,8 @@ class Mesh:
         if font:
             cu.font = bpy.data.fonts.load(os.path.join(FONTS, font + '.ttf'), check_existing=True); cu.space_character = space
         cu.body = s; cu.size = size; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
-        cu.extrude = depth / 2 if self.lod == 0 else 0
+        flat = self.lod > 0 or size < .15 and depth < .012     # small print: the edges would cost more than all the rest and nobody sees them
+        cu.extrude = 0 if flat else depth / 2
         cu.resolution_u = 3 if self.lod == 0 else 1
         ob = bpy.data.objects.new('t', cu)
         me = bpy.data.meshes.new_from_object(ob)
@@ -179,8 +180,8 @@ class Mesh:
             w = max(c[0] for c in co) - min(c[0] for c in co)
             q = min(1.0, maxw / w) if maxw else 1.0
             zc = (max(c[1] for c in co) + min(c[1] for c in co)) / 2
-            self.add([(x - a * q, y + b + depth / 2, z + (h - zc) * q) for a, h, b in co],
-                     [tuple(p.vertices) for p in me.polygons], mat, closed=False)
+            self.add([(x - a * q, y + b + (depth if flat and self.lod == 0 else depth / 2), z + (h - zc) * q) for a, h, b in co],
+                     [tuple(p.vertices) for p in me.polygons if flat or p.normal.z > -.9], mat, closed=False)      # (the back lies on the board)
         bpy.data.objects.remove(ob); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me)
 
     # ------------------------------------------------------------ result
