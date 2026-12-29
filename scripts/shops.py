@@ -35,6 +35,11 @@ def ink(rnd, c):
     return rnd.choice(['gold', 'gold', 'white', 'cream'] if c in DARK else ['black', 'navy', 'wine', 'bottle', 'white' if c in ('orange', 'mustard', 'pink', 'sage') else 'brown'])
 
 
+def apart(trade, weights):
+    """metres before the same kind comes again: a bar on every corner, one antiques shop in the quarter"""
+    return min(60, max(21, 40 * math.sqrt(3 / max(weights.get(trade, 3), .1))))
+
+
 class Shops:
     """the shops of a town so far"""
     def __init__(self, facades):
@@ -54,9 +59,9 @@ class Shops:
 
     # ------------------------------------------------------------ one draw
     def draw(self, rnd, fam, st, near, w):
-        weights = {**TRADES, **({'pub': 7, 'tobacco': 1} if st.get('lang') == 'en' else {}), **(st.get('trades') or {})}
+        weights = {**TRADES, **({'pub': 7, 'tobacco': 1} if st.get('lang') == 'en' else {}), **(st.get('trades') or {})}; usual = dict(weights)
         for s, d in near:
-            if s['trade'] in weights and d < 90: weights[s['trade']] *= .02 if d < 40 else .25
+            if s['trade'] in weights and d < 90: weights[s['trade']] *= .02 if d < apart(s['trade'], usual) else .25
         trade = rnd.choices(list(weights), list(weights.values()))[0]; lang = st.get('lang', 'es')
         fronts = dict(HOUSE.get(fam, OLD))
         for k, v in SUITS.get(trade, {}).items(): fronts[k] = fronts.get(k, 0) + v * (.4 if k in ('alu', 'panel') and fam in ('cottage', 'timber') else 1)
@@ -65,13 +70,13 @@ class Shops:
         name, sub, short = shop_names.name(trade, lang, rnd); font = rnd.choice(FONTS.get(trade, CLASSIC + PLAIN + RETRO))
         if lang == 'de' and trade in ('pub', 'bakery', 'pharmacy', 'butcher', 'restaurant', 'wine') and rnd.random() < .3: font = 'unifrakturcook'
         if font in CAPITALS or font not in SMALL_ONLY and rnd.random() < .45: name = name.upper()
-        return dict(trade=trade, front=front, c=c, name=name, sub=sub, short=short, font=font, sign=rnd.choice(SIGNS[front]), lang=lang)
+        return dict(trade=trade, front=front, c=c, name=name, sub=sub, short=short, font=font, sign=rnd.choice(SIGNS[front]), lang=lang, apart=apart(trade, usual))
 
     def pick(self, rnd, fam, st, x, y, w):
         near = [(s, math.dist((x, y), (s['x'], s['y']))) for s in self.F.shops]; near = [q for q in near if q[1] < 90]; best = None
         for _ in range(14):
             k = self.draw(rnd, fam, st, near, w)
-            clash = 9 * (k['name'].upper() in self.names) + sum((6 if d < 40 else 2) * (s['trade'] == k['trade']) + (d < 26) * (2 * (s['c'] == k['c']) + 1.5 * (s['front'] == k['front']) + (s['font'] == k['font']) + (s['sign'] == k['sign'])) + (d < 9) * 2 * (s['front'] == k['front']) * (s['c'] == k['c']) for s, d in near)
+            clash = 9 * (k['name'].upper() in self.names) + sum((6 if d < k['apart'] else 2 * (k['apart'] / 40) ** 2) * (s['trade'] == k['trade']) + (d < 26) * (2 * (s['c'] == k['c']) + 1.5 * (s['front'] == k['front']) + (s['font'] == k['font']) + (s['sign'] == k['sign'])) + (d < 9) * 2 * (s['front'] == k['front']) * (s['c'] == k['c']) for s, d in near)
             if best is None or clash < best[0]: best = (clash, k)
         return best[1]
 
