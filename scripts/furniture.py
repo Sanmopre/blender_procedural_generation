@@ -188,6 +188,37 @@ class Planner:
         return (not q['corner']) and q['W'] >= need[1] and self.walk_p.contains(Point(x, y)) and not self.in_cross(x, y, 0.8)
 
     # ------------------------------------------------------------------ passes
+    def measured_trees(self):
+        """trees whose height and crown are known. What was seen is the middle of the crown: the trunk may stand up to 3 m away, where there
+        is ground for it. The size is kept; only a crown that would reach into a facade becomes narrower, or low over a lane, smaller"""
+        ring = [(0.0, 0.0)] + [(d * math.cos(a), d * math.sin(a)) for d in (.6, 1.2, 1.8, 2.4, 3.0) for a in (0, .785, 1.571, 2.356, 3.142, 3.927, 4.712, 5.498)]
+        green = prep(self.c['green']); left, stand = 0, []
+        for p in sorted((p for p in self.c['osm_points'] if p['kind'] == 0 and p.get('h')), key=lambda p: -p['h']):
+            x0, y0 = p['xy']; l = self.trees_here(x0, y0); n = int(self.nearest_line(x0, y0)) % len(l)
+            sp, v, across, up = tree_table.closest([p['sp']] if p.get('sp') else l[n:] + l[:n] + [s for s in tree_table.STREET + ('oak', 'pine', 'cypress') if s not in l], p['h'], p['crown'])
+            _, _, r, base, _ = tree_table.form(sp, v)
+            for dx, dy in ring:
+                x, y = x0 + dx, y0 + dy; q = Point(x, y)
+                room = self.c['BUILD'].distance(q) - .5 if not self.c['BUILD'].is_empty else 99
+                lane = self.lanes.distance(q) if self.lanes is not None else 99
+                if room < .45 or lane < .5 or not self.box_p.contains(q) or any(math.hypot(x - a, y - b) < 1.8 for a, b in stand) \
+                        or any(math.hypot(x - a, y - b) < 1.0 + r_ for a, b, r_ in self.taken):
+                    continue
+                s = min(across, room / r)
+                if s * r > lane and up * base < tree_table.HEIGHT_CLEAR:
+                    s = lane / r
+                k = 11 if green.contains(q) else 0
+                if s > .22 * up and self.add(k, x, y, self.rnd.uniform(0, 6.28), v=v, s=s, sp=sp, check=False):
+                    stand.append((x, y))
+                    self.props[-1]['up'] = up
+                    if k == 0:
+                        self.props[-1]['pit'] = round(self.nearest_yaw(x, y), 4)
+                    break
+            else:
+                left += 1
+        if left:
+            print('measured trees without a place:', left)
+
     def osm_points(self):
         mp = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
         for p in self.c['osm_points']:
@@ -198,6 +229,8 @@ class Planner:
             if any(r['line'].distance(Point(x, y)) < r['lanes'] * r['lw'] / 2 + .3 for r in self.c['roads']):          # (the map and the width of a road do not always agree: the lanes stay empty)
                 continue
             yaw = self.nearest_yaw(x, y)
+            if k == 0 and p.get('h'):
+                continue
             if k == 0:                                      # the map knows where it stands, sometimes also what it is
                 told = [p['sp']] if p.get('sp') else []; l = self.trees_here(x, y); n = int(self.nearest_line(x, y)) % len(l)
                 self.plant(0, x, y, told + l[n:] + l[:n] + ['privet', 'orange'], lo=.7)
@@ -515,20 +548,26 @@ class Planner:
         self._scatter(self.c['green'].intersection(self.c['BOX']), 4.0, 0.55, 11, 3.0, 1.5, (0.85, 1.1), species=OPEN_TREES)
 
     def run(self):
+        known = self.c.get('surveyed')          # every tree of the place is given
+        if known:
+            self.measured_trees()
         self.road_lights()
         self.osm_points()
-        self.plaza_trees()
+        if not known:
+            self.plaza_trees()
         self.crossings()
         self.ped_entrances()
         self.lamps()
         self.ped_streets()
-        self.trees()
+        if not known:
+            self.trees()
         self.containers()
         self.bins()
         self.benches()
         self.meters()
         self.bike_racks()
         self.no_parking()
-        self.park_trees()
-        self.yard_trees()
+        if not known:
+            self.park_trees()
+            self.yard_trees()
         return self.props

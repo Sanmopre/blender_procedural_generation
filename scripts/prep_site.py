@@ -606,12 +606,14 @@ for n in osm['nodes']:
         k = 4
     elif t.get('highway') == 'street_lamp':
         k = 5
-    if k is not None and not BUILD.contains(Point(p)):
+    if k is not None and (not BUILD.contains(Point(p)) or k == 0 and t.get('diameter_crown')):      # (the middle of a crown may hang over a wall: the planner finds its trunk a place)
         pts.append({'xy': [round(p[0], 3), round(p[1], 3)], 'kind': k})
         name = str(t.get('species') or t.get('genus') or '').lower().split() if k == 0 else []
         sp = GENUS.get(' '.join(name[:2])) or GENUS.get(name[0]) if name else None
         if sp:
             pts[-1]['sp'] = sp
+        if k == 0 and t.get('diameter_crown') and t.get('height'):      # measured, for example by lidar
+            pts[-1].update(h=float(t['height']), crown=float(t['diameter_crown']))
 
 # ------------------------------------------------------------------ street furniture plan (scripts/furniture.py)
 from furniture import Planner
@@ -644,7 +646,7 @@ plan = {'side': side.difference(clear_of), 'curb': curb, 'ped': ped.difference(c
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
                  'ped_lines': ped_lines, 'walls': walls, 'angle': ANG, 'ground': terrain, 'drains': drain_lines, 'concrete': own.get('concrete', Polygon()), 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [j['xy'] for j in CUR['junctions'] if j['kind'] not in ('joint', 'dead_end')] if CUR else [node_xy[n] for n in junction_nodes if n in node_xy],
-                 'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else osm.get('street_seed', int(abs(CX * 7 + CY * 3)) % 100000)}
+                 'surveyed': osm.get('trees') == 'surveyed', 'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else osm.get('street_seed', int(abs(CX * 7 + CY * 3)) % 100000)}
 if ZN:
     plan['street_at'], plan['styles_here'] = ZN.street, [ZN.style(n).get('street', {}) for n in ZN.area]
 given = []                                  # what the layout placed itself
@@ -682,7 +684,7 @@ street += [{'k': 'street_light|' + json.dumps({'arm': p_['arm'], 'c': plan['seed
 for p_ in props:                            # trees are street pieces too, so that their crowns are kept out of the balconies (blender/collisions.py)
     if p_['k'] in (0, 11):
         at_ = {'p': [p_['x'], p_['y'], p_['z']], 'yaw': p_['yaw']}
-        street.append({'k': ('street_tree|' if p_['k'] == 0 else 'tree|') + json.dumps({'sp': p_['sp'], 'v': p_['v']}, sort_keys=True), **at_, 's': [p_['s']] * 3})
+        street.append({'k': ('street_tree|' if p_['k'] == 0 else 'tree|') + json.dumps({'sp': p_['sp'], 'v': p_['v']}, sort_keys=True), **at_, 's': [p_['s'], p_['s'], p_.get('up', p_['s'])]})
         if p_['k'] == 0:
             street.append({'k': 'tree_pit|{}', 'p': at_['p'], 'yaw': p_['pit'], 's': [1, 1, 1]})
 props = [p_ for p_ in props if p_['k'] not in (0, 11, 13)]
