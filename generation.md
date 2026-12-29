@@ -683,6 +683,17 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
   The site terrain only covers the selection box; it ends with a 1 m skirt (diorama edge).
 * `Site_Context` is preview context – drop it if the real city is generated around.
 
+## Damaged and collapsed buildings (`scripts/damage.py`)
+* Works on the finished block GLB (walls and roofs = shell, window kits = pieces), so nothing in `blender/` has to know about it, and a change
+  of `damage.py` does not rebuild the blocks. About 1 s per version and core; `scripts/district.py` keeps them by a stamp of the block and the script.
+* A state is a field over space (below 0 = gone). Triangles near its edge are cut small first (`EDGE`), and the edge follows noise plus steps of
+  masonry courses, so that it reads as broken brick. Small islands that nothing holds are dropped (`loose`).
+* The hole goes to the side with most windows and balconies (`face_street`): on blind party walls nobody saw it.
+* Rubble stays on the building's plot and up to 2.7 m of pavement, and keeps out of the neighbours: the roads belong to the user's traffic.
+* All levels up to 180 m have their own version; the fourth level (500 m and more) shows the third.
+* Party walls of the neighbours are only plain walls where the neighbour's own model has them; behind a collapsed building they show without plaster detail.
+* New `Damage_*` materials need a rule in `blender/surfaces.py` (tests/test_damage.py checks it).
+
 ## Known limitations
 * Landmarks follow their outline, kind and mapped heights, not their real architecture.
 * Stairs follow a smoothed 5 m height model: their number of steps is plausible, not surveyed.
