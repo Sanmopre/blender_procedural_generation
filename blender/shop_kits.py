@@ -182,7 +182,7 @@ def shop_sign(mk, M, w, h, fh=.6, st='board', text='BAR', sub=None, font='playfa
             if lamp == 'swan':
                 mk.tube([(q, 0, z), (q, .16, z + .13), (q, .32, z + .14), (q, .42, z + .04)], .010, M['iron'], 6); mk.lathe([(.075, -.05), (.05, .0), (.02, .03), (.012, .05)], q, .43, M['iron'], 10, z=z); mk.lathe([(.02, -.07), (.032, -.045), (.02, -.02)], q, .43, M['bulb'], 8, z=z)
             elif lamp == 'spot': mk.box(q - .012, q + .012, 0, .34, z - .01, z + .014, M['alu_dark']); mk.box(q - .06, q + .06, .30, .38, z - .05, z + .014, M['alu_dark'], .008); mk.box(q - .05, q + .05, .31, .37, z - .054, z - .05, M['bulb'])
-        if lamp == 'strip': z = h + fh + .03; mk.box(x - a * .9, x + a * .9, .16, .20, z, z + .035, M['alu_dark']); mk.box(x - a * .89, x + a * .89, .165, .195, z - .006, z, M['bulb']); [mk.box(x + s * a * .8 - .01, x + s * a * .8 + .01, 0, .17, z + .01, z + .03, M['alu_dark']) for s in (-1, 1)]
+        if lamp == 'strip': z = h + fh + .03; mk.box(x - a * .9, x + a * .9, .16, .20, z, z + .035, M['alu_dark']); mk.box(x - a * .89, x + a * .89, .165, .195, z - .006, z, M['neon']['warm']); mk.box(x - .1, x + .1, .16, .20, z - .010, z - .007, M['bulb']); [mk.box(x + s * a * .8 - .01, x + s * a * .8 + .01, 0, .17, z + .01, z + .03, M['alu_dark']) for s in (-1, 1)]
 
 
 def _ring(cx, cz, r, n=12, a0=0.0, a1=math.tau, sx=1.0): return [(cx + r * sx * math.cos(a0 + (a1 - a0) * i / n), cz + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + (a1 - a0 < math.tau - .01))]
