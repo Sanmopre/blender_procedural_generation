@@ -241,7 +241,7 @@ def atlas(gen, name, sprays):
         g = (slice((1 - i // 2) * CELL, (2 - i // 2) * CELL), slice((i % 2) * CELL, (i % 2 + 1) * CELL))       # cell i: u = i % 2, v = i // 2 from below
         a = S.a.copy(); a[:3] = 0; a[:, :3] = 0; a[:, -3:] = 0
         op = a > .5; idx = ndimage.distance_transform_edt(~op, return_distances=False, return_indices=True)
-        c = np.minimum(S.rgb[idx[0], idx[1]] * 1.22, 1); c = c * .86 + (c @ [.3, .59, .11])[..., None] * .14          # sunlit leaves are paler than one thinks
+        c = np.minimum(S.rgb[idx[0], idx[1]] * 1.10, 1); c = c * .86 + (c @ [.3, .59, .11])[..., None] * .14          # sunlit leaves are paler than one thinks
         big[g] = np.dstack([c, a])
         n = np.dstack([-S.gx, S.gy, np.ones_like(S.gx)])[idx[0], idx[1]]; n /= np.linalg.norm(n, axis=-1, keepdims=True); nor[g] = n * .5 + .5
     Image.fromarray((big.clip(0, 1) * 255).astype(np.uint8), 'RGBA').save(os.path.join(gen, f'leaf_{name}.png'))
