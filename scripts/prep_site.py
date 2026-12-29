@@ -559,7 +559,7 @@ for r in roads:
             except Exception:
                 pass
 park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
-clear_of = unary_union([clear_of] + [r['line'].buffer(r['lanes'] * r['lw'] / 2, cap_style='flat') for r in roads])      # lanes stay empty where they run over a paved square, too
+clear_of = unary_union([clear_of] + [r['line'].buffer(r['lanes'] * r['lw'] / 2) for r in roads])      # lanes stay empty where they run over a paved square, too
 plan = {'side': side.difference(clear_of), 'curb': curb, 'ped': ped.difference(clear_of), 'green': green.difference(clear_of), 'tree_plazas': [g.difference(clear_of) for g in tree_plazas], 'yard': yard.intersection(BOX).difference(clear_of), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
                  'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
