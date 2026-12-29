@@ -24,16 +24,20 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
                 highway=steps, bridges bridge=yes)}]
   nodes       [{id, xy, tags}]
   credits     lines about where the data comes from; optional
+  states      false: no damaged and collapsed versions of the buildings; optional, default true
 
 The package folder gets
   district.json   contract, name, crs, origin [E, N, height], generator {commit}, footprints (the ground it covers,
                   rings in crs),
-                  buildings [{ref, base, parts: [{height, poly}]}] (the plain volumes), materials {glTF material: what it is made
+                  buildings [{ref, base, parts: [{height, poly}] (the plain volumes), height (metres), levels, and what the request
+                  knows: name, use, year_built}], materials {glTF material: what it is made
                   of}, lod_ranges {group: [[from, to] metres]}, credits, blocks [{id, uri, box [x0, y0, x1, y1] in crs, closest (its
-                  closest level of detail, 0 or 1), triangles}]
+                  closest level of detail, 0 or 1), triangles, states (uri)}]
   blocks/*.glb    x east, y up, z south, metres from origin. Nodes: extras lod_group, lod (0 = closest); B_<ref> holds a building
                   with B_<ref>_LOD<n> and B_<ref>_kits_LOD<n> (one child per repeated piece, which share their mesh);
                   Site_Ground is the ground
+  blocks/*_states.glb  the buildings of the block after an explosion, to show in their place: nodes B_<ref>_damaged and B_<ref>_collapsed
+                  (extras state), with the same levels of detail as children (scripts/damage.py)
   blocks/textures/  the pictures of all blocks
   work/           the plan, the logs, and what is needed to go on after a stop: the same request again builds only the blocks that are
                   missing or have changed
@@ -173,6 +177,43 @@ def build(start, cs, work, out, n):
         sys.exit('Blender wrote no model for ' + ', '.join(failed) + ' (the same call again builds only what is missing)')
 
 
+def ruins(cs, work, out):
+    """the damaged and collapsed versions of the buildings of each block, made from its model; those that are there already stay"""
+    with open(os.path.join(ROOT, 'scripts', 'damage.py'), 'rb') as f:
+        same = hashlib.sha256(f.read()).hexdigest()
+    todo = []
+    for c in cs:
+        c['states'], done, stamp = f"{c['id']}_states.glb", os.path.join(work, 'blocks', f"{c['id']}_states.done"), same + c['stamp']
+        if os.path.exists(done):
+            with open(done) as f:
+                n, was = f.read().split(' ', 1)
+            if was == stamp and (n == '0' or os.path.exists(os.path.join(out, c['states']))):
+                c['states'] = c['states'] if n != '0' else None
+                continue
+        todo.append((c, done, stamp))
+    if not todo:
+        return
+    t0 = time.time(); print(f'damaged and collapsed buildings of {len(todo)} blocks', flush=True)
+
+    def one(c, done, stamp):
+        plan, glb = os.path.join(work, 'blocks', f"{c['id']}.json"), os.path.join(out, c['states'])
+        if os.path.exists(glb):
+            os.remove(glb)
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'damage.py'), os.path.join(out, f"{c['id']}.glb"), plan, os.path.join(work, 'blocks', f"site_{c['id']}.json"), glb],
+                           cwd=ROOT, capture_output=True, text=True)
+        if r.returncode:
+            return f"{c['id']}: {r.stderr[-600:]}"
+        n = int(r.stdout.split()[0])
+        c['states'] = c['states'] if n else None
+        with open(done, 'w') as f:
+            f.write(f'{n} {stamp}')
+    with concurrent.futures.ThreadPoolExecutor(max(1, min(os.cpu_count() or 2, 2 * jobs()))) as pool:
+        failed = [e for e in pool.map(lambda t: one(*t), todo) if e]
+    if failed:
+        sys.exit('no damaged buildings for block ' + '\n'.join(failed))
+    print(f'  {time.time() - t0:.0f} s', flush=True)
+
+
 def describe(q, work, out, cs):
     """district.json of what was built"""
     import blocks, lod, share_textures, surfaces
@@ -188,19 +229,26 @@ def describe(q, work, out, cs):
         g = share_textures.read_glb(os.path.join(out, f"{c['id']}.glb"))[0]
         count = lambda p: g['accessors'][p['indices']]['count'] // 3 if 'indices' in p else 0
         mesh = [sum(count(p) for p in m['primitives']) for m in g['meshes']]
-        materials |= {m['name']: surfaces.of(m['name']) for m in g['materials']}
+        used = g['materials'] + (share_textures.read_glb(os.path.join(out, c['states']))[0]['materials'] if c.get('states') else [])
+        materials |= {m['name']: surfaces.of(m['name']) for m in used}
         x0, y0, x1, y1 = c['box']
         built.append({'id': c['id'], 'uri': f"blocks/{c['id']}.glb", 'box': [x0 + ox, y0 + oy, x1 + ox, y1 + oy], 'closest': c['closest'],
-                      'triangles': sum(mesh[n['mesh']] for n in g['nodes'] if 'mesh' in n)})
+                      'triangles': sum(mesh[n['mesh']] for n in g['nodes'] if 'mesh' in n), **({'states': f"blocks/{c['states']}"} if c.get('states') else {})})
     ground, parts = blocks.area(cs), {}
     for p in inp['parts']:
         parts.setdefault(p['bid'], []).append({'height': round(p['height'], 3), 'poly': to(p['poly'])})
+    asked = {b['ref']: b for b in q['buildings']}
+
+    def known(ref, p):
+        b = asked.get(ref, {})
+        return {'height': round(max(x['height'] for x in p), 2), 'levels': max((int(x['floors_above']) for x in b.get('parts', ())), default=0),
+                **{to: b[k] for k, to in (('name', 'name'), ('use', 'use'), ('year', 'year_built')) if b.get(k)}}
     return {
         'contract': CONTRACT, 'name': name, 'crs': q['crs'], 'origin': [ox, oy, site['z0']], 'heights': 'orthometric',
         'generator': {'name': 'blender_procedural_generation', 'commit': commit()},
         'footprints': [to(p.exterior.coords[:-1]) for p in getattr(ground, 'geoms', [ground])],
         'buildings': [{'ref': st['ref'], 'base': round(site['z0'] + site['bases'].get(str(st['bid']), 0.0), 3),
-                       'parts': parts[st['bid']]} for st in inp['buildings']],
+                       'parts': parts[st['bid']], **known(st['ref'], parts[st['bid']])} for st in inp['buildings']],
         'materials': materials, 'lod_ranges': lod.RANGES,
         'credits': ['Detailed districts: textures and models by Poly Haven (polyhaven.com), CC0 1.0'] + q.get('credits', []),
         'blocks': built}
@@ -240,9 +288,11 @@ def main():
     import blocks, share_textures
     cs = blocks.write(i, os.path.join(work, 'blocks'))
     for f in os.listdir(models):                            # (of an earlier request)
-        if os.path.isfile(os.path.join(models, f)) and f not in {c['id'] + '.glb' for c in cs}:
+        if os.path.isfile(os.path.join(models, f)) and f not in {c['id'] + e for c in cs for e in (('.glb', '_states.glb') if q.get('states', True) else ('.glb',))}:
             os.remove(os.path.join(models, f))
     build(start, cs, work, models, int(n) if n else jobs())
+    if q.get('states', True):
+        ruins(cs, work, models)
     share_textures.prune(models)
     package = describe(q, work, models, cs)
     with open(os.path.join(out, 'district.json'), 'w', encoding='utf-8') as f:
