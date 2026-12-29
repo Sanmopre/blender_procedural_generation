@@ -601,8 +601,7 @@ a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
   neighbouring places would both have built the houses on their shared edge. Now the place is **planned once** (`prep.py --block`,
   `prep_site.py`) and the plan is cut in blocks of about 100 m (`scripts/blocks.py`):
   * a building belongs to the block its centre lies in, a prop to the block it stands in; the ground is clipped at the border, on
-    the same terrain grid, so there is no seam. Road markings come in 5 m pieces that keep their phase (`u0`) and may reach over
-    the border (`SB_Margin` is the ground they lie on there);
+    the same terrain grid, so there is no seam. Road markings and wear that reach over the border are cut by the ground of each block;
   * what stands within 5 m of a block comes along as `halo`: it takes part in the collision test and is dropped before anything is built;
   * every block is a Blender run of its own, a few minutes and 2 to 4 GB, several at a time. A finished block keeps a stamp (its plan
     and the code), so the same request again builds only what is missing or has changed.
@@ -613,6 +612,24 @@ a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
   as pictures) plus flat window frames, surrounds, sills, hoods, eaves, ridges, chimneys, laundry and flowers (`mk.mid` in the kits).
   Before, everything but the window pictures disappeared at once at 260 m.
 * The request and the package have the contract number 2: `footprints` (rings) instead of `footprint`, `blocks` with `id`, `box`, `closest`.
+
+## Revision 13: worn and uneven ground
+
+* **Nothing is flat** (`wear.Relief`): the road falls 3 cm to its gutters and is hollow under the wheels, paving has sunk in places,
+  a pedestrian street falls to its drain, and the pavement comes down to the road at crossings. The road and the paving are two
+  surfaces now (`terrain.road` and `terrain.h`, both every 0.5 m). At walls and at the edge of the place all of it fades to
+  nothing, so buildings and neighbouring tiles still fit. **A driving lane stays within 4.5 cm of the terrain** (`wear.LANE`), so
+  traffic of your own needs no change.
+* **Wear is planned, not scattered** (`wear.Wear`): tyre marks follow each lane and turn, oil lies where cars stop and park,
+  brake marks lie before crossings, trenches run between covers, the marking paint is thin where wheels cross it, water stains run
+  down the gutter, leaves gather against the kerb, gum lies where people walk, dirt lies at the foot of walls, weeds grow from joints.
+  Every item is one row with a material, a height in millimetres and four corners.
+* **Pictures** (`scripts/wear_textures.py`) are drawn, with alpha. The road itself is a mix of 8 m of asphalt without a visible repeat.
+* `blender/ground_wear.py` cuts each picture by the triangles of the ground below it and lifts it a few millimetres, so it follows
+  every dip and never cuts into it. Tyre marks, patches, paint and gutters are always there (`Site_Wear`); small things (gum, cracks,
+  drips, leaves) are in cells of 16 m that disappear with distance (`Ground_*`).
+* **Kerbs** are single stones with their own small tilt, rounded edges, and chips.
+* Style key `street.wear`: 0 is new, 1 an ordinary town (default), 1.5 neglected.
 
 ## How to run
 ```powershell

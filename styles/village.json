@@ -13,6 +13,7 @@
   "streets": ["CHURCH LANE", "MILL LANE"]
  },
  "street": {
+  "wear": 1.2,
   "yard": {"cls": "lawn", "trees": 9, "species": ["oak", "fruit"], "fence": {"kit": "drystone", "L": 1.0}},
   "sidewalk": 0,
   "people": 0.3,

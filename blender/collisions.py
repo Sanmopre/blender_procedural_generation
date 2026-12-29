@@ -38,7 +38,7 @@ STREET = collections.OrderedDict([
 # fixed pieces that give way when two of them meet (inner corners, crossing roofs), first to go first. When two
 # windows or balconies meet, the whole second opening goes, with its hole in the wall and what stands on it
 YIELD = ('wall_lamp', 'slat_panel', 'joist_end', 'glass_rail', 'tile_coping', 'gutter', 'door_hood', 'wall_fan', 'light_band', 'roof_garden', 'sunbeds', 'hvac', 'terrace_set', 'gable_window', 'canopy', 'wall_sign', 'clothesline', 'solar', 'antenna', 'skylight', 'blind', 'shutters', 'sill', 'surround', 'hood', 'dentils', 'modillion', 'urn', 'quoins', 'balustrade', 'eave')
-FLAT = {'grime', 'weather', 'spot', 'grate', 'cover', 'pane', 'sea', 'surf'}            # lie on a surface, nothing to hit
+FLAT = {'grime', 'weather', 'weed', 'grate', 'cover', 'pane', 'sea', 'surf'}            # lie on a surface, nothing to hit
 FITS = {frozenset(p) for p in (('box_flowers', 'sill'), ('box_flowers', 'surround'), ('blind', 'frame'), ('dentils', 'dentils'), ('modillion', 'modillion'),
                                   ('quoins', 'quoins'), ('eave', 'eave'), ('balustrade', 'balustrade'), ('balustrade', 'urn'),
                                   ('pilaster', 'trim'), ('downpipe', 'trim'))}

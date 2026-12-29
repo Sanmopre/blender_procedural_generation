@@ -24,6 +24,7 @@ class StreetLife:
     def __init__(self, c, props, shops, plazas, drains, angle):
         self.c, self.props, self.shops, self.plazas, self.drains, self.ang = c, props, shops, plazas, drains, angle
         self.rnd = random.Random(c['seed'] + 77)
+        self.spots = []                                                 # stains and leaves, laid on the ground by wear.py
         self.rows, self.solid = [], [(p['x'], p['y'], PROP_R.get(p['k'], .4)) for p in props if p['k'] != 6]
         self.st = c.get('style', {})
         self.st_at, self.doing = c.get('street_at') or (lambda x, y: self.st), None      # with zones the style depends on the place
@@ -44,6 +45,12 @@ class StreetLife:
         z = (self.c['surface_z'](x, y) if z is None else z) + up
         self.rows.append({'k': kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False), 'p': [round(x, 3), round(y, 3), round(z, 4)],
                           'yaw': round(yaw, 4), 's': [round(s, 3)] * 3})
+
+    def spot(self, x, y, k, r):
+        """0-2 stains, 3 fallen leaves"""
+        yaw = self.rnd.uniform(0, 6.28)
+        if 'ground' in self.st_at(x, y).get('life', LIFE):
+            self.spots.append({'x': x, 'y': y, 'k': k, 'r': r, 'yaw': yaw})
 
     def model(self, n, x, y, /, yaw=0.0, s=1.0, ratio=.4, tris=None, **kw):
         self.put('model', x, y, yaw=yaw, s=s, n=n, **({'tris': tris} if tris else {'ratio': ratio}), **kw)
@@ -252,7 +259,7 @@ class StreetLife:
         ep = prep(every.buffer(-.7)); x0, y0, x1, y1 = every.bounds
         drain = unary_union(self.drains).buffer(.7) if self.drains else Point(1e6, 0)
         dp = prep(drain)
-        n = int(every.area / 26); h = 0
+        n = int(every.area / 26)
         for _ in range(int(n * (x1 - x0) * (y1 - y0) / max(every.area, 1))):
             x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1); P = Point(x, y)
             if not ep.contains(P):
@@ -263,14 +270,14 @@ class StreetLife:
                 self.put('cover', x, y, yaw=self.ang, st=rnd.choice([0, 0, 1, 2])); self.take(x, y, .5)
             else:
                 k = rnd.choice([0, 1, 2]) if not car else rnd.choice([0, 0, 2])
-                q = rnd.choice([.5, .8, 1.2]) if not car else rnd.choice([.8, 1.4]); h = (h + 1) % 4
+                q = rnd.choice([.5, .8, 1.2]) if not car else rnd.choice([.8, 1.4])
                 if ep.contains(P.buffer(q)):
-                    self.put('spot', x, y, yaw=rnd.uniform(0, 6.28), k=k, r=q, h=h)
+                    self.spot(x, y, k, q)
         for t in [p for p in self.props if p['k'] in (0, 11)]:          # leaves under the trees
             for _ in range(2):
                 a, d = rnd.uniform(0, 6.28), rnd.uniform(.8, 2.4); x, y = t['x'] + d * math.cos(a), t['y'] + d * math.sin(a)
                 if every.contains(Point(x, y).buffer(.8)):
-                    self.put('spot', x, y, yaw=a, k=3, r=1.0, h=rnd.randrange(4))
+                    self.spot(x, y, 3, 1.0)
         pk = self.c['park_zone']                                        # cars under covers in the parking lane
         if not pk.is_empty:
             for g in getattr(pk, 'geoms', [pk]):

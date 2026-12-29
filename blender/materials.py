@@ -311,10 +311,10 @@ def build():
                  flat('Sign_Green', (0.05, 0.3, 0.15), 0.4),
                  flat('Sign_Blue', (0.05, 0.12, 0.35), 0.4)]
     # ---- streets / terrain (site tree)
-    M['road_asphalt'] = pbr('Road_Asphalt', 'asphalt_02', tint=(0.36, 0.36, 0.37), uv=5.0)
+    M['road_asphalt'] = pbr('Road_Asphalt', 'pave_asphalt', tint=(0.94, 0.94, 0.95), uv=8.0)
     M['road_patch'] = pbr('Road_Patch', 'worn_asphalt', tint=(0.5, 0.52, 0.56), uv=3.0)
-    M['road_gutter'] = pbr('Road_Gutter', 'asphalt_04', tint=(0.72, 0.71, 0.69), uv=1.5)
-    M['road_curb'] = pbr('Road_Curb', 'granite_tile', tint=(1.0, 1.0, 1.0), uv=0.9)
+    M['road_gutter'] = pbr('Road_Gutter', 'asphalt_04', tint=(0.78, 0.77, 0.75), uv=1.5)
+    M['road_curb'] = pbr('Road_Curb', 'granite_tile', tint=(2.3, 2.25, 2.15), uv=0.9)
     M['sidewalk'] = pbr('Pave_Tiles', 'pave_tiles', uv=8.0)
     # composed 8 m pavements, no visible repetition (scripts/paving_textures.py)
     M['setts'] = pbr('Pave_Fan_Setts', 'pave_fan', uv=8.0)
@@ -328,6 +328,17 @@ def build():
     M['water'] = flat('Fountain_Water', (0.05, 0.12, 0.13), 0.03, 0.2)
     M['grass'] = pbr('Grass', 'leafy_grass', uv=3.0)
     M['dirt'] = pbr('Ground_Dirt', 'park_dirt', tint=(0.85, 0.8, 0.75), uv=4.0)
+    # dirt and wear on the ground (scripts/wear.py says where, blender/ground_wear.py lays it)
+    W = lambda name, pic, rough=.9: decal(name, os.path.join(GEN, f'wear_{pic}.png'), rough=rough)
+    M['ground_wear'] = {'track': W('Asphalt_Wheel_Track', 'track', .62), 'drip': W('Asphalt_Oil_Drops', 'drip', .5), 'skid': W('Asphalt_Skid_Mark', 'skid', .7),
+                        'seal': W('Bitumen_Joint', 'seal', .42), 'split': W('Asphalt_Crack', 'split'), 'gutter': W('Ground_Dirt_Gutter', 'gutter', .95), 'foot': W('Ground_Dirt_Wall_Foot', 'foot', .95),
+                        'moss': W('Grass_Joint_Moss', 'moss', .95), 'gum': W('Concrete_Gum', 'gum', .8), 'drift': cutout('Fallen_Leaves_Drift', os.path.join(GEN, 'wear_drift.png'), rough=.85),
+                        'leaves': M['leaves'], 'paint': cutout('Road_Paint_Worn', os.path.join(GEN, 'wear_paint.png'), rough=.62), 'paint_old': cutout('Road_Paint_Old', os.path.join(GEN, 'wear_paint_old.png'), rough=.7),
+                        **{f'net_{i}': W(f'Asphalt_Crazing_{i}', f'net_{i}') for i in range(3)}, **{f'oil_{i}': W(f'Asphalt_Oil_{i}', f'oil_{i}', .38) for i in range(3)},
+                        **{f'chip_{i}': W(f'Concrete_Cracks_{i}', f'chip_{i}') for i in range(3)}, **{f'stain_{i}': M['stain'][i] for i in range(3)},
+                        **{f'patch_{i}': pbr(f'Road_Patch_{i}', t, tint=c, uv=1.0) for i, (t, c) in enumerate((('worn_asphalt', (.34, .35, .38)), ('asphalt_04', (.42, .42, .43)), ('worn_asphalt', (.62, .63, .66))))},
+                        'patch_3': pbr('Concrete_Patch', 'concrete_floor_02', tint=(.74, .73, .70), uv=1.0)}
+    M['weed'] = [flat('Weed_Foliage_Green', (.075, .135, .028), .8), flat('Weed_Foliage_Dry', (.26, .21, .085), .85), flat('Weed_Foliage_Dark', (.040, .085, .022), .75), flat('Weed_Petal', (.78, .56, .03), .7)]
     M['paint'] = flat('Road_Paint', (0.78, 0.78, 0.76), 0.65)
     M['iron_grate'] = flat('Iron_Grate', (0.05, 0.05, 0.05), 0.55, 0.7)
     M['bollard'] = flat('Cast_Iron', (0.03, 0.028, 0.026), 0.5, 0.7)

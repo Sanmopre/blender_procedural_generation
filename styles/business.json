@@ -13,6 +13,7 @@
   "streets": ["EXCHANGE AVENUE", "HARBOUR STREET"]
  },
  "street": {
+  "wear": 0.45,
   "yard": {"cls": "plaza"},
   "cars": 0.5,
   "lights": true,

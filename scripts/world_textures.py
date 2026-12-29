@@ -1,7 +1,7 @@
 """Textures for the styles beyond the Spanish old town (CC0, made from the Poly Haven scans or drawn here). Called by
 scripts/make_textures.py.
 
-  pave_lawn / sand / wet / gravel / road / soil   8 m grounds: many crops of one scan blended without visible repeats
+  pave_lawn / sand / wet / gravel / soil   8 m grounds: many crops of one scan blended without visible repeats
   pave_concrete / plaza / cobble                  8 m pavements laid stone by stone (see paving_textures.compose)
   office_<n>.jpg     what is seen through the curtain wall of an office floor (one image per 3 m module)
   stained_<n>.jpg    church windows; clock.png  clock face
@@ -75,7 +75,6 @@ def grounds(root, S=4096):
     quilt(root, 'pave_sand', 'dense_sand', seed=5, tint=(1.62, 1.48, 1.22), macro=.10)
     quilt(root, 'pave_wet', 'damp_beach_sand', seed=6, tint=(1.12, 1.05, .92), macro=.18)
     quilt(root, 'pave_gravel', 'gravel_floor_02', seed=7, tint=(.86, .80, .70), macro=.26)
-    quilt(root, 'pave_road', 'asphalt_02', seed=8, tint=(.62, .62, .64), macro=.34)
     quilt(root, 'pave_soil', 'farm_soil', seed=9, macro=.25)
     con = [_scan(root, 'brushed_concrete')]; slab = [_scan(root, 'large_grey_tiles'), _scan(root, 'granite_tile')]
 

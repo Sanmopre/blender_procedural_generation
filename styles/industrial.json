@@ -13,6 +13,7 @@
   "streets": ["FOUNDRY WAY", "DOCK ROAD"]
  },
  "street": {
+  "wear": 1.4,
   "yard": {"cls": "concrete"},
   "sidewalk": 2.2,
   "cars": 0.01,

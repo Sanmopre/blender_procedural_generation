@@ -64,7 +64,7 @@ def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
     M['wool'] = flat('Wool', (.70, .66, .58), .95)
     M['hide'] = flat('Hide_Black', (.03, .028, .026), .8)
     # ---- ground (8 m composed textures, scripts/world_textures.py)
-    for k, tex in (('lawn', 'pave_lawn'), ('sand', 'pave_sand'), ('wetsand', 'pave_wet'), ('gravel', 'pave_gravel'), ('road', 'pave_road'), ('crop', 'pave_soil'), ('yard', 'pave_concrete'), ('plaza', 'pave_plaza'), ('cobble', 'pave_cobble')):
+    for k, tex in (('lawn', 'pave_lawn'), ('sand', 'pave_sand'), ('wetsand', 'pave_wet'), ('gravel', 'pave_gravel'), ('road', 'pave_asphalt'), ('crop', 'pave_soil'), ('yard', 'pave_concrete'), ('plaza', 'pave_plaza'), ('cobble', 'pave_cobble')):
         M['g_' + k] = pbr(f'Ground_{k.capitalize()}', tex, tint={'sand': (.92, .95, 1.0)}.get(k), uv=8.0)
     M['g_path'] = pbr('Ground_Path', 'stone_pathway', tint=(1.05, 1.02, .98), uv=2.6)
     M['g_drive'] = pbr('Ground_Drive', 'concrete_pavement', tint=(1.0, .98, .95), uv=3.0)

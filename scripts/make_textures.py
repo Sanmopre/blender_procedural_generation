@@ -368,4 +368,8 @@ if __name__ == '__main__':
         paving_textures.make_all(ROOT)
     world_textures.make_all(ROOT, twig_cluster, sprites, bleed, FORCE)
     detail_textures.make_all(ROOT, FORCE)
+    import wear_textures
+    done = os.path.join(GEN, 'wear_drift.png')
+    if FORCE or not os.path.exists(done) or os.path.getmtime(done) < os.path.getmtime(wear_textures.__file__):
+        wear_textures.make_all(ROOT, sprites('island_tree_02'))
     make_low()

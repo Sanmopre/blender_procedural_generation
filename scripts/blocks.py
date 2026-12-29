@@ -17,7 +17,6 @@ from shapely.strtree import STRtree
 
 HALO = 5.0
 PLANNED = ('buildings', 'parts', 'segments', 'openings', 'trims', 'decor', 'shops', 'props', 'street')      # the lists with a rule of their own in split
-MARGIN = 6            # metres of terrain around a block, for the markings that reach over its border
 
 
 def cells(core, size, ring, middle=0.0):
@@ -68,13 +67,6 @@ def _lines(g):
     return [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'LineString' and h.length > .02]
 
 
-def _pieces(pts, every):
-    """[(points, metres from the start)]: a line cut every so many metres"""
-    from shapely.ops import substring
-    l = LineString(pts); n = max(1, math.ceil(l.length / every - 1e-6))
-    return [(list(substring(l, i * every, min((i + 1) * every, l.length)).coords), i * every) for i in range(n)]
-
-
 def split(plan, site):
     """[(block, plan of it, site of it)]"""
     cs = plan['site_cells']
@@ -83,11 +75,7 @@ def split(plan, site):
         shapes.setdefault(p['bid'], []).append(Polygon(p['poly']).buffer(0))
     home = {bid: owner(cs, unary_union(gs).centroid.coords[0]) for bid, gs in shapes.items()}
     T = site['terrain']; out = []
-    paint, cuts = {}, {}                                                # markings in 5 m pieces: the bays and the dashes keep their rhythm
-    for l in site['lines']:
-        for pts, u0 in _pieces(l['pts'], 5.0):
-            if len(pts) > 1:
-                paint.setdefault(owner(cs, LineString(pts).interpolate(.5, normalized=True).coords[0]), []).append({**l, 'pts': pts, 'u0': u0})
+    cuts = {}
     for c in site['crossings']:
         cuts.setdefault(owner(cs, [(a + b) / 2 for a, b in zip(c['a'], c['b'])]), []).append(c)
     everywhere = {k: [Polygon(p[0], p[1:]).buffer(0) for p in v['polys']] for k, v in site['areas'].items()}
@@ -125,7 +113,7 @@ def split(plan, site):
         def crop(a0, b0, a1, b1):
             i0, j0 = max(0, round((a0 - T['x0']) / T['step'])), max(0, round((b0 - T['y0']) / T['step']))
             i1, j1 = min(T['nx'] - 1, round((a1 - T['x0']) / T['step'])), min(T['ny'] - 1, round((b1 - T['y0']) / T['step']))
-            return {'x0': T['x0'] + i0 * T['step'], 'y0': T['y0'] + j0 * T['step'], 'step': T['step'], 'nx': i1 - i0 + 1, 'ny': j1 - j0 + 1, 'h': [r[i0:i1 + 1] for r in T['h'][j0:j1 + 1]]}
+            return {'x0': T['x0'] + i0 * T['step'], 'y0': T['y0'] + j0 * T['step'], 'step': T['step'], 'nx': i1 - i0 + 1, 'ny': j1 - j0 + 1, **{k: [r[i0:i1 + 1] for r in T[k][j0:j1 + 1]] for k in ('h', 'road') if k in T}}
         areas = {}
         for k, v in site['areas'].items():
             q = []
@@ -139,8 +127,8 @@ def split(plan, site):
         clip = lambda ls: [(i, [list(p) for p in g.coords]) for i, l in enumerate(ls) for g in _lines(LineString(l).intersection(inside))]
         W = clip(site['walls'])
         S = {**{k: v for k, v in site.items() if k not in ('points', 'stops', 'context')}, **more, 'box': c['box'], 'terrain': crop(x0, y0, x1, y1), 'areas': areas,
-             'margin': {**crop(x0 - MARGIN, y0 - MARGIN, x1 + MARGIN, y1 + MARGIN), 'boxes': [d['box'] for d in cs if box(*d['box']).distance(B) < MARGIN]},
-             'lines': paint.get(c['id'], []), 'crossings': cuts.get(c['id'], []),
+             'wear': [q for q in site.get('wear', []) if min(p[0] for p in q['q']) < x1 and max(p[0] for p in q['q']) > x0 and min(p[1] for p in q['q']) < y1 and max(p[1] for p in q['q']) > y0],      # (what reaches over the border is cut by the ground of each block)
+             'crossings': cuts.get(c['id'], []),
              'curb_lines': [p for _, p in clip(site['curb_lines'])], 'axes': [p for _, p in clip(site['axes'])], 'walls': [p for _, p in W], 'wall_ids': [i for i, _ in W],
              'context': [q for q in site['context'] if owner(cs, Polygon(q['poly']).centroid.coords[0]) == c['id']],
              'props': rows(site['props'], here, lambda q: (q['x'], q['y'])), 'street': rows(site['street'], here, lambda q: q['p'])}

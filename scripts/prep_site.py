@@ -112,9 +112,6 @@ if osm.get('blend_border') and not RELIEF:      # the smooth ground meets the me
         return z
 
 Z0 = round(dem_at(0.0, 0.0), 2)
-STEP = 1.0
-nx, ny = int((X1 - X0) / STEP) + 1, int((Y1 - Y0) / STEP) + 1
-heights = [[round(dem_at(X0 + i * STEP, Y0 + j * STEP) - Z0, 3) for i in range(nx)] for j in range(ny)]
 
 
 def terrain(lx, ly):
@@ -540,6 +537,23 @@ for r in roads:
         if g.geom_type == 'LineString' and g.length > 4:
             axes.append([[round(x, 3), round(y, 3)] for x, y in g.coords])
 
+# ------------------------------------------------------------------ the ground after years of use (scripts/wear.py)
+import wear
+lanes = []                                  # the middle of every lane in the direction of travel
+for r in roads:
+    for k in range(r['lanes']):
+        l = r['line'].offset_curve(-r['lanes'] * r['lw'] / 2 + (k + .5) * r['lw'])
+        lanes += [(l if r['oneway'] or k < r['lanes'] / 2 else l.reverse(), r['lw']) for l in wear.parts(l, 'LineString')]
+USED = max([st.get('wear', 1.0) for st in ([ZN.style(n).get('street', {}) for n in ZN.area] if ZN else [ST])], default=1.0)
+relief = wear.Relief(BOX, carr, BUILD, [l for l, _ in lanes], crossings, drain_lines, min(USED, 1.0), int(abs(CX * 7 + CY * 3)) % 100000)
+STEP, FINE = 1.0, 2                         # the height model every metre, what the years added every half
+nx, ny = int((X1 - X0) / STEP) + 1, int((Y1 - Y0) / STEP) + 1
+heights = np.array([[dem_at(X0 + i * STEP, Y0 + j * STEP) - Z0 for i in range(nx)] for j in range(ny)])
+nx, ny, STEP = (nx - 1) * FINE + 1, (ny - 1) * FINE + 1, STEP / FINE
+heights = ndimage.map_coordinates(heights, np.meshgrid(np.arange(ny) / FINE, np.arange(nx) / FINE, indexing='ij'), order=1)
+_at = np.meshgrid(X0 + np.arange(nx) * STEP, Y0 + np.arange(ny) * STEP)
+h_walk, h_road = (np.round(heights + f(*_at), 4).tolist() for f in (relief.walk, relief.road))
+
 # ------------------------------------------------------------------ point features
 pts = []
 for n in osm['nodes']:
@@ -569,12 +583,14 @@ from shapely.prepared import prep as _prep
 _cls = [(_prep(curb.buffer(0.01)), 0.16), (_prep(side.buffer(0.01)), 0.15), (_prep(green), 0.04), (_prep(ped), 0.03)] + [(_prep(g), DZ[k]) for k, g in own.items()]
 
 
+_carr = _prep(carr)
+
+
 def surface_z(x, y):
     pt = Point(x, y)
-    for g, dz in _cls:
-        if g.contains(pt):
-            return terrain(x, y) + dz
-    return terrain(x, y)
+    if _carr.contains(pt):
+        return terrain(x, y) + float(relief.road(x, y))
+    return terrain(x, y) + float(relief.walk(x, y)) + next((dz for g, dz in _cls if g.contains(pt)), 0.0)
 
 
 park_zone = []
@@ -589,7 +605,7 @@ for r in roads:
 park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
 plan = {'side': side, 'curb': curb, 'ped': ped, 'green': green, 'tree_plazas': tree_plazas, 'yard': yard.intersection(BOX), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
-                 'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
+                 'ped_lines': ped_lines, 'walls': walls, 'angle': ANG, 'ground': terrain, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
                  'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else osm.get('street_seed', int(abs(CX * 7 + CY * 3)) % 100000)}
 if ZN:
@@ -607,7 +623,11 @@ for f in osm.get('fences', []) + gardens[0]:
             given.append({'k': f['k'], 'p': [round(x, 3), round(y, 3), round(surface_z(x, y), 4)], 'yaw': round(yaw, 4), 's': [round(L_ / n / f['L'], 4), 1, 1], 'given': 1})
 plan['given'] = given
 props = Planner(plan).run()
-street = given + street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
+life = street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG)
+life.run()
+used = wear.Wear(plan, relief, lanes, lines)
+used.run(life)
+street = given + life.rows
 street += [{'k': 'street_light|' + json.dumps({'arm': p_['arm'], 'c': plan['seed'] % 2, 'h': p_['h']}), 'p': [p_['x'], p_['y'], p_['z']], 'yaw': p_['yaw'], 's': [1, 1, 1]} for p_ in props if p_['k'] == 13]
 props = [p_ for p_ in props if p_['k'] != 13]
 _kc = {}
@@ -615,16 +635,18 @@ for p_ in props:
     _kc[p_['k']] = _kc.get(p_['k'], 0) + 1
 
 out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
-       'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
+       'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': h_walk, 'road': h_road},      # the paving, the road (both: the terrain where nothing is worn)
+       'wear': used.rows, 'kerbs': used.kerbs,
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
-       'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
+       'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'stops': stops,
        'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {}),
        'lanes': [{'pts': [[round(x, 3), round(y, 3)] for x, y in r['line'].coords], 'w': round(r['lanes'] * r['lw'], 3)} for r in roads]}      # stay empty (tests)
 json.dump(out, open(OUT, 'w'))
-print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
+print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {heights.min():.2f}..{heights.max():.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),
       'curb lines', len(curb_lines), 'walls', len(walls), 'stops', len(stops), 'points', len(pts), 'context', len(context))
 print('props', len(props), 'by kind', dict(sorted(_kc.items())))
 print('street pieces', len(street), dict(__import__('collections').Counter(r['k'].partition('|')[0] for r in street)))
+print('wear', len(used.rows), dict(__import__('collections').Counter(r['m'].partition('_')[0] for r in used.rows)), 'kerb stones', len(used.kerbs))
 print('bases', bases)
 print({k: (len(v['polys']), round(AREAS[k][0].intersection(BOX).area)) for k, v in areas_out.items()})

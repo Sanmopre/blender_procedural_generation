@@ -11,6 +11,7 @@
   "streets": ["MARKTGASSE", "BADERGASSE"]
  },
  "street": {
+  "wear": 1.1,
   "yard": {"cls": "gravel"},
   "people": 0.8,
   "life": ["shop_fronts", "wall_side"],
