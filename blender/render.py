@@ -1,5 +1,6 @@
 """Preview renders (Cycles GPU) so the result can be checked without opening Blender."""
 import bpy, math
+import materials
 from mathutils import Vector
 
 
@@ -24,6 +25,8 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
             continue
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
+    sc.cycles.transparent_max_bounces = 48                              # leaves behind leaves: too few and dense crowns turn black
+    materials.lit_through()
     sc.render.resolution_x, sc.render.resolution_y = res
     sc.view_settings.view_transform = 'AgX'
     sc.view_settings.look = 'AgX - Medium High Contrast'

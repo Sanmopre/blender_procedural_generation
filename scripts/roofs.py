@@ -54,6 +54,31 @@ class Corner:
         return self.p[0] + self.v[0] * (t - self.t), self.p[1] + self.v[1] * (t - self.t)
 
 
+def clean(poly, dist=0.15, ang=4.0):
+    """drop near-duplicate and near-collinear vertices (catastro is full of them)"""
+    pts = [tuple(p) for p in poly]
+    changed = True
+    while changed and len(pts) > 3:
+        changed = False
+        out = []
+        n = len(pts)
+        for i in range(n):
+            p0, p1, p2 = out[-1] if out else pts[-1], pts[i], pts[i + 1] if i + 1 < n else out[0] if out else pts[0]     # (its neighbours that stay: of two points at a corner one has to)
+            a = (p1[0] - p0[0], p1[1] - p0[1]); b = (p2[0] - p1[0], p2[1] - p1[1])
+            la, lb = math.hypot(*a), math.hypot(*b)
+            if la < dist:
+                changed = True; continue
+            cr = abs(a[0] * b[1] - a[1] * b[0]) / (la * lb + 1e-9)
+            dot = a[0] * b[0] + a[1] * b[1]
+            if cr < math.sin(math.radians(ang)) and dot > 0:
+                changed = True; continue
+            out.append(p1)
+        if len(out) < 3:
+            break
+        pts = out
+    return pts
+
+
 def crossing(l, r, t=0.0):
     det = l.n[0] * r.n[1] - l.n[1] * r.n[0]
     if abs(det) < 1e-6:

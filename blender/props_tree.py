@@ -40,12 +40,10 @@ def build(K, models, cat, lod):
                 if key not in K:
                     continue
                 geo = t.group(K[key])[0]
-                if kind not in (0, 10, 11):          # trees / planter carry custom foliage normals
+                if kind != 10:                       # the planter carries custom foliage normals
                     geo = smooth(t, geo)
             sel = A('k').eq(float(kind)) & A('v').eq(float(v))
             outs.append(t.instance(pts, geo, sel=sel, rot=rot, scale=scl))
-        if kind == 0 and ('pit', 0, lod) in K:      # tree pit (alcorque) under every street tree, not scaled
-            outs.append(t.instance(pts, smooth(t, t.group(K[('pit', 0, lod)])[0]), sel=A('k').eq(0.0), rot=rot))
     if not outs:
         return None
     t.out(Geometry=t.join(*outs))

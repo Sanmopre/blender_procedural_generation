@@ -13,6 +13,7 @@
   "streets": ["EXCHANGE AVENUE", "HARBOUR STREET"]
  },
  "street": {
+  "trees": ["lime", "plane", "hackberry"],
   "yard": {"cls": "plaza"},
   "cars": 0.5,
   "lights": true,
@@ -181,7 +182,7 @@
     "trees": [
      {
       "box": [2, 18, 12, 34],
-      "species": ["oak", "birch"],
+      "species": ["lime", "birch"],
       "step": 5.5,
       "keep": 1,
       "s": [0.7, 0.85]

@@ -274,7 +274,7 @@ More roadblocks:
 
 ## Revision 4: realistic trees, street furniture plan, LODs, first optimisation
 
-### Trees (blender/props_kits.py `kit_tree`, scripts/make_textures.py)
+### Trees (replaced in revision 13)
 * Poly Haven tree models are 2–4 M triangles, so the trees stay procedural, but now with **real leaf
   textures**: `make_textures.py` cuts the leaf sprites out of the Poly Haven `jacaranda_tree`,
   `island_tree_02` leaf textures (alpha connected components, PCA-oriented), builds a 2×2 atlas
@@ -634,6 +634,35 @@ Real places only had simple roofs, one floor level per building and no public bu
   as pictures) plus flat window frames, surrounds, sills, hoods, eaves, ridges, chimneys, laundry and flowers (`mk.mid` in the kits).
   Before, everything but the window pictures disappeared at once at 260 m.
 * The request and the package have the contract number 2: `footprints` (rings) instead of `footprint`, `blocks` with `id`, `box`, `closest`.
+
+## Revision 14: trees that look like trees
+
+The trees had 4,500 triangles, three species in the streets and one spray of leaves used at twice its real size.
+
+* **Free models were looked at first.** The scanned trees of Poly Haven have 2 to 4 million triangles each, the lighter free ones no
+  clear origin for their leaf pictures. So the scans give the bark, the leaves and the twigs, and the trees are grown here.
+* `scripts/foliage.py`: four sprays of leaves for each of 16 species, 2048 pixels, with a normal map. Leaves have their real size:
+  a cell of the picture covers 0.4 to 0.95 m (`spray` in `scripts/tree_table.py`).
+* `scripts/make_trees.py`: space colonisation. Points fill the crown, the boughs grow towards the free ones, and the thickness of
+  each bough follows from the twigs it carries. 48 trees, 4,500 to 54,000 triangles close by, 1,300 to 7,400 from 45 m on.
+  Same number, same tree, so nothing has to be stored in the repository.
+* **Depth of the crown**: leaves deep inside use a second, darker material on the same picture (`Foliage_X_Inside`). Vertex colours
+  would be simpler, but the tiler and the glTF export drop them.
+* **From 170 m on a tree is a picture** (`scripts/tree_pictures.py`): side, front and top of the closest level, on two upright cards
+  that cross and one that lies where the crown is widest, ten triangles. All 48 trees share one colour picture and one picture of normals,
+  2048 x 1536, so all far trees of a tile are one draw call. The normals make sun and shade fall as on the real crown. The
+  pictures hold the shade between the leaves, which the flat cards cannot cast. Trees are drawn up to 12 km away.
+* **Shadows**: the tiler puts the 45 m level next to the closest one, for the shadow maps only (`extras.shadow_only`); Iris draws
+  every tree up to four more times for them.
+* The normals of the leaves lie between the ones of the crown, of the bough and of the leaf itself. Only the crown: a smooth
+  ball. Only the leaf: noise.
+* The photos (`materials.lit_through`) let light through the leaves. glTF has no such thing for cut-out materials; Iris lights
+  everything called `Foliage` from behind.
+* Cycles needs `transparent_max_bounces` 48, or dense crowns turn black.
+* Trees are street pieces like all others (`street_tree`, `tree`), so `collisions.py` keeps balconies, awnings and lamps out of
+  the crowns with a hull of trunk and crown. They shrink down to 80 % before they are left out.
+* `tree_table.fit` picks the form by the room to the facade and to the lanes. Mapped trees keep their species (`GENUS` in `prep_site.py`).
+
 
 ## How to run
 ```powershell

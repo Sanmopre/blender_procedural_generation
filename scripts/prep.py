@@ -29,6 +29,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import facade, landmarks, near, roofs
+from roofs import clean
 
 ARGS = [a for a in sys.argv[1:]]
 OSM_PATH = None
@@ -111,31 +112,6 @@ def area(poly):
         x0, y0 = poly[i]; x1, y1 = poly[(i + 1) % len(poly)]
         a += x0 * y1 - x1 * y0
     return a / 2
-
-
-def clean(poly, dist=0.15, ang=4.0):
-    """drop near-duplicate and near-collinear vertices (catastro is full of them)"""
-    pts = [tuple(p) for p in poly]
-    changed = True
-    while changed and len(pts) > 3:
-        changed = False
-        out = []
-        n = len(pts)
-        for i in range(n):
-            p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % n]
-            a = (p1[0] - p0[0], p1[1] - p0[1]); b = (p2[0] - p1[0], p2[1] - p1[1])
-            la, lb = math.hypot(*a), math.hypot(*b)
-            if la < dist:
-                changed = True; continue
-            cr = abs(a[0] * b[1] - a[1] * b[0]) / (la * lb + 1e-9)
-            dot = a[0] * b[0] + a[1] * b[1]
-            if cr < math.sin(math.radians(ang)) and dot > 0:
-                changed = True; continue
-            out.append(p1)
-        if len(out) < 3:
-            break
-        pts = out
-    return pts
 
 
 def convex(poly, tol=0.02):

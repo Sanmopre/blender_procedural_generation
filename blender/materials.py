@@ -112,7 +112,7 @@ def pbr(name, tex, tint=None, uv=2.0, rough=None, metal=0.0):
     return m
 
 
-def cutout(name, path, rough=0.6, double=True, clip=True, spec=0.35, tint=None):
+def cutout(name, path, rough=0.6, double=True, clip=True, spec=0.35, tint=None, normal=None):
     """image with alpha -> base colour + alpha clip (exported as glTF alphaMode MASK, cutoff 0.5)"""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
@@ -134,12 +134,34 @@ def cutout(name, path, rough=0.6, double=True, clip=True, spec=0.35, tint=None):
         r = nt.nodes.new('ShaderNodeMath'); r.operation = 'ROUND'; r.location = (-150, 0)
         nt.links.new(d.outputs['Alpha'], r.inputs[0])
         nt.links.new(r.outputs[0], bs.inputs['Alpha'])
+    if normal:
+        n = nt.nodes.new('ShaderNodeTexImage'); n.image = _img(normal, True); n.location = (-500, -300)
+        nm = nt.nodes.new('ShaderNodeNormalMap'); nm.location = (-150, -300)
+        nt.links.new(n.outputs['Color'], nm.inputs['Color'])
+        nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
     bs.inputs['Roughness'].default_value = rough
     if 'Specular IOR Level' in bs.inputs:
         bs.inputs['Specular IOR Level'].default_value = spec
     m.use_backface_culling = not double
     UV_SCALE[name] = 1.0
     return m
+
+
+def lit_through():
+    """photos only, after the export: the sun shines through the leaves. Iris does the same with everything that is vegetation"""
+    for m in bpy.data.materials:
+        if not m.name.startswith('Foliage_') or m.node_tree is None or m.node_tree.nodes.get('through'):
+            continue
+        nt = m.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+        t = nt.nodes.new('ShaderNodeBsdfTranslucent'); t.name = 'through'; g = nt.nodes.new('ShaderNodeMix'); g.data_type = 'RGBA'; g.blend_type = 'MULTIPLY'; g.inputs['Factor'].default_value = 1.0
+        g.inputs[7].default_value = (1.25, 1.35, .55, 1); src = bs.inputs['Base Color']
+        if src.links: nt.links.new(src.links[0].from_socket, g.inputs[6])
+        else: g.inputs[6].default_value = src.default_value
+        nt.links.new(g.outputs[2], t.inputs['Color']); c = nt.nodes.new('ShaderNodeBsdfTransparent'); a, b = nt.nodes.new('ShaderNodeMixShader'), nt.nodes.new('ShaderNodeMixShader')
+        al = bs.inputs['Alpha']; nt.links.new(t.outputs[0], a.inputs[2]); nt.links.new(c.outputs[0], a.inputs[1])
+        if al.links: nt.links.new(al.links[0].from_socket, a.inputs[0])
+        else: a.inputs[0].default_value = 1
+        b.inputs[0].default_value = .38; nt.links.new(bs.outputs[0], b.inputs[1]); nt.links.new(a.outputs[0], b.inputs[2]); nt.links.new(b.outputs[0], out.inputs[0])
 
 
 def picture(name, path, rough=0.05, emit=0.0, spec=0.6, light=None):
@@ -335,11 +357,6 @@ def build():
     M['bin'] = flat('Bin_Green', (0.06, 0.16, 0.1), 0.5, 0.4)
     M['fountain'] = flat('Fountain_Green', (0.05, 0.18, 0.12), 0.45, 0.6)
     # ---- street props (blender/props_kits.py)
-    M['bark_sp'] = [pbr('Bark_Plane', 'bark_platanus', uv=1.0), pbr('Bark_Sophora', 'tree_bark_03', tint=(0.85, 0.82, 0.78), uv=1.0),
-                    pbr('Bark_Privet', 'chinese_hackberry_bark', uv=1.0)]
-    M['foliage'] = [cutout(f'Foliage_{n}', os.path.join(GEN, f'foliage_{f}.png'), tint=tn) for n, f, tn in
-                    (('Plane', 'plane', (0.9, 1.0, 0.85)), ('Sophora', 'sophora', (0.78, 0.98, 0.7)),
-                     ('Privet', 'privet', (1.0, 1.0, 1.0)))]
     M['igloo'] = [flat('Igloo_Glass_Green', (0.08, 0.3, 0.12), 0.45), flat('Igloo_Paper_Blue', (0.04, 0.16, 0.45), 0.45)]
     M['cont_base'] = flat('Container_Base', (0.12, 0.12, 0.12), 0.7)
     M['cont_hole'] = flat('Container_Opening', (0.01, 0.01, 0.01), 0.9)

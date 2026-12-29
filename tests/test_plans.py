@@ -3,6 +3,7 @@ import json, math, os, subprocess, sys
 
 import pytest
 from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 
 import hill
 
@@ -120,6 +121,105 @@ def test_driving_lanes_are_empty(planned):
             shape = Polygon([(x + c * u * w / 2 - s * v * l / 2, y + s * u * w / 2 + c * v * l / 2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
         assert not any(shape.intersects(a) for a in lanes), r
     assert not any(a.contains(Point(p['x'], p['y'])) for p in site['props'] for a in lanes)
+
+
+# ======================================================================== trees
+def test_every_tree_is_complete():
+    """each species has its picture and its bark, and those of the street a form for narrow pavements"""
+    import tree_table as T
+    with open(os.path.join(ROOT, 'scripts', 'foliage.py'), encoding='utf-8') as f:
+        drawn = f.read()
+    for sp, S in T.SPECIES.items():
+        assert S['leaf'] in T.LEAF and S['bark'] in T.BARK and (f"'{S['leaf']}'" in drawn or f"{S['leaf']}=" in drawn), sp
+        for kind, h, r, base, trunk in S['forms']:
+            assert 0 < base < h and 0 < trunk < r, sp
+    for sp in T.STREET:
+        forms = T.SPECIES[sp]['forms']
+        assert len(forms) == 4 and all(b[2] < a[2] for a in forms[:2] for b in forms[2:]), sp
+
+
+@pytest.mark.parametrize('room,lane', [(1.2, .8), (2.2, .8), (3.0, 1.2), (5.0, 9.0), (.5, .5)])
+def test_a_street_tree_fits_its_place(room, lane):
+    import random
+    import tree_table as T
+    for sp in T.SPECIES:
+        for seed in range(20):
+            m = T.fit(sp, room, lane, random.Random(seed))
+            if m:
+                _, h, r, base, _ = T.form(sp, m[0])
+                assert r * m[1] <= room + 1e-3
+                assert r * m[1] <= lane + 1e-3 or base * m[1] >= T.HEIGHT_CLEAR - 3e-3
+
+
+def test_trees_stay_off_walls_and_traffic(planned):
+    """no crown in a facade; over the lanes only one that a lorry can pass under"""
+    import tree_table as T
+    _, town, site = planned
+    walls = unary_union([Polygon(p['poly']) for p in town['parts'] if p['height'] > 3])
+    lanes = unary_union([LineString(r['pts']).buffer(r['w'] / 2) for r in site['lanes']])
+    for r in site['street']:
+        kit, _, args = r['k'].partition('|')
+        if kit not in ('tree', 'street_tree'):
+            continue
+        a = json.loads(args); s = r['s'][0]; p = Point(r['p'][:2]); _, h, radius, base, trunk = T.form(a['sp'], a['v'])
+        if s <= .45:                                                 # as small as they get; collisions.py leaves it out if it still touches
+            continue
+        assert walls.distance(p) >= radius * s - .05, r
+        assert lanes.is_empty or lanes.distance(p) >= radius * s * .9 or base * s >= T.HEIGHT_CLEAR - .05, r
+
+
+def test_a_tree_grows_the_same_way_and_simpler_with_distance(tmp_path, monkeypatch):
+    import numpy as np
+    import make_trees, tree_table as T
+    sizes = []
+    for run_ in (0, 1):
+        monkeypatch.setattr(make_trees, 'OUT', str(tmp_path))
+        make_trees.one(('orange', 3))
+        d = np.load(tmp_path / 'orange_3.npz')
+        sizes.append([len(d[f'q_{i}']) for i in range(2)] + [float(d['v_0'].sum())])
+        _, h, r, base, _ = T.form('orange', 3)
+        v = d['v_0']
+        assert v[:, 2].min() > -.6 and v[:, 2].max() < h * 1.12 and np.percentile(np.hypot(v[:, 0], v[:, 1]), 95) < r * 1.1
+    assert sizes[0] == sizes[1] and sizes[0][0] > 3 * sizes[0][1]
+
+
+def test_trees_far_away_are_pictures_on_cards():
+    """every tree has its own three places in the picture, and its cards are as large as the tree"""
+    import numpy as np
+    import tree_pictures as P
+    used = np.zeros((P.SIZE[1], P.SIZE[0]), int)
+    for i in range(len(P.ORDER)):
+        for view in range(3):
+            x, y, w, h = P.cell(i, view)
+            assert x + w <= P.SIZE[0] and y + h <= P.SIZE[1]
+            used[y:y + h, x:x + w] += 1
+    assert used.max() == 1
+    # a trunk and one spray of leaves, 5 m tall
+    V = np.array([[-.1, 0, -.2], [.1, 0, -.2], [.1, 0, 3], [-.1, 0, 3], [-2, -1, 3], [2, -1, 3], [2, 1, 5], [-2, 1, 5]], np.float32)
+    D = dict(v_0=V, q_0=np.array([[0, 1, 2, 3], [4, 5, 6, 7]]), mat_0=np.array([0, 1]), uv_0=np.array([[[0, 0], [1, 0], [1, 1], [0, 1]]] * 2, np.float32), no_0=np.tile(np.float32([0, 0, 1]), (2, 4, 1)))
+    v, q, uv = P.cards(0, D)
+    assert len(q) == 5 and len(np.unique(q)) == 20 and v.min(0).tolist() == [-2, -1, 0] and v.max(0).tolist() == [2, 1, 5]
+    n = np.cross(v[q[:, 1]] - v[q[:, 0]], v[q[:, 2]] - v[q[:, 0]])
+    assert (np.sign(n).round() == [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1]]).all()       # both sides, and up
+    leaf = np.ones((8, 8, 4), np.float32); leaf[:, 4:, 3] = 0                    # the right half of the spray is empty
+    colour, cover, normals = P.take(D, [np.ones((2, 2, 4), np.float32), leaf], 0)
+    h, w = cover.shape
+    assert cover[: h // 4, : w // 2 - 2].min() > .7 and cover[: h // 4, w // 2 + 2:].max() == 0
+    assert np.allclose(normals[h // 8, w // 4], [0, 1, 0])                       # up in the world is up in the picture
+
+
+def test_what_blender_reads_needs_only_numpy():
+    """the Python inside Blender has neither PIL nor scipy, unlike the bpy module"""
+    code = "import sys; sys.path.insert(0, 'scripts'); sys.modules.update(PIL=None, scipy=None); import tree_pictures, tree_table"
+    subprocess.run([sys.executable, '-c', code], cwd=ROOT, check=True)
+
+
+def test_a_corner_with_two_points_stays_a_corner():
+    """the tower of a palace became a triangle: both points at its corner went, each because of the other"""
+    import roofs
+    assert len(roofs.clean([(0, 0), (6, 0), (6, 6), (6, 6.05), (0, 6)])) == 4
+    assert len(roofs.clean([(0, 0), (6, 0), (6.05, 0), (6, 6), (0, 6)])) == 4
+    assert len(roofs.clean([(6.05, 0), (6, 6), (0, 6), (0, 0), (6, 0)])) == 4
 
 
 def test_public_buildings_fly_the_flags_of_their_place():

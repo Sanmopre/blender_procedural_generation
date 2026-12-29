@@ -1,4 +1,4 @@
-"""Trees, shrubs, hedges, crops: trunks from tubes, leaves as textured cards whose normals point out of the crown, so that the
+"""Shrubs, hedges, crops, tree pits (the trees themselves: tree_kits.py): leaves as textured cards whose normals point out of the crown, so that the
 light falls on the whole crown and not on every card. Origin on the ground."""
 import math, random
 
@@ -46,95 +46,19 @@ def tuft(mk, M, x, y, z, s, rnd, sp='hedge'):
         a = rnd.uniform(0, 6.28); leaf(mk, (x + .14 * s * math.cos(a), y + .14 * s * math.sin(a), z + s * rnd.uniform(.3, .55)), s * rnd.uniform(.6, .85), M['leaf'][sp], rnd, (x, y, z))
 
 
-CROWN = {  # height of the trunk, crown: puffs [(x, y, z, radius)], cards, size of a card, thickness of the trunk
-    'oak': (2.9, [(0, 0, 6.2, 2.5), (1.9, .4, 5.0, 1.9), (-1.7, .9, 5.2, 1.9), (.2, -1.9, 4.9, 1.8), (-.6, 1.6, 6.3, 1.7), (.9, -.6, 7.4, 1.7)], 470, 1.35, .24),
-    'birch': (2.6, [(0, 0, 4.6, 1.5), (.7, .3, 5.8, 1.3), (-.6, -.3, 6.4, 1.3), (.1, .3, 7.6, 1.1), (0, 0, 8.6, .75)], 380, 1.0, .12),
-    'olive': (1.4, [(.7, .2, 2.9, 1.2), (-.7, .3, 2.8, 1.2), (0, -.6, 3.3, 1.2), (.1, .5, 3.7, 1.0)], 340, .85, .22),
-    'fruit': (1.5, [(0, 0, 3.0, 1.45), (.8, .2, 2.7, 1.0), (-.6, .5, 2.8, 1.05), (0, -.7, 3.4, 1.0)], 300, .85, .12)}
-
-
-def trunk(mk, bark, r0, th, rnd):
-    """a grown stem: flared and ribbed at the roots, a little crooked, straight again where the limbs start"""
-    sg, n = ((14, 9), (8, 5), (5, 2))[mk.lod]; q = [rnd.uniform(0, 6.28) for _ in range(4)]; vs, uv = [], []; round_ = max(1, round(math.tau * r0))
-    for i in range(n + 1):
-        t = i / n; z = -.15 + (th + .15) * t; b = math.sin(math.pi * t) * r0 * .7; flare = math.exp(-max(z, 0) * 5); r = r0 * (1.02 - .20 * t + .55 * flare)
-        for j in range(sg + 1):
-            a = math.tau * (j % sg) / sg; k = r * (1 + (.05 + .16 * flare) * math.sin(5 * a + q[0]) + .05 * math.sin(2 * a + q[1] + 3 * t))
-            vs.append((b * math.cos(q[2] + 2 * t) + k * math.cos(a), b * math.sin(q[3] + 2 * t) + k * math.sin(a), z)); uv.append((round_ * j / sg, z))
-    mk.add(vs, [(i * (sg + 1) + j, i * (sg + 1) + j + 1, (i + 1) * (sg + 1) + j + 1, (i + 1) * (sg + 1) + j) for i in range(n) for j in range(sg)], bark, uvs=uv, smooth=True, closed=False)
-
-
 @kit
-def tree(mk, M, sp='oak', v=0):
-    rnd = random.Random(f'{sp}{v}'); k = mk.lod
-    if sp == 'palm':
-        return palm(mk, M, rnd)
-    if sp == 'fir':
-        return fir(mk, M, rnd)
-    if sp == 'cypress':
-        mk.tube([(0, 0, 0), (0, 0, 1.2)], .11, M['bark_world']['oak'], 7)
-        P = [(.02, .45), (.40, .9), (.58, 2.0), (.56, 3.4), (.42, 5.2), (.20, 6.9), (.02, 7.8)]
-        mk.lathe([(r * .8, z) for r, z in P], 0, 0, M['hedge_core'], (14, 10, 6)[k])                                                         # dense inside
-        n, s = ((1000, .62), (300, 1.0), (70, 1.7))[k]
-        for i in range(n):
-            z = .6 + 7.5 * rnd.random() ** 1.25; a = rnd.uniform(0, 6.28); q = next((i for i in range(1, len(P)) if P[i][1] >= z), len(P) - 1); t = min(1, (z - P[q - 1][1]) / (P[q][1] - P[q - 1][1]))
-            r = (P[q - 1][0] * (1 - t) + P[q][0] * t) * rnd.uniform(.85, 1.12) + .03
-            leaf(mk, (r * math.cos(a), r * math.sin(a), z), s * rnd.uniform(.6, 1) * (1 - .055 * z), M['leaf']['hedge'], rnd, (0, 0, z - .1))
-        return
-    th, puffs, n, s, r0 = CROWN[sp]
-    bark = M['bark_world'].get(sp if sp == 'birch' else 'oak')
-    puffs = [(x * rnd.uniform(.8, 1.25), y * rnd.uniform(.8, 1.25), z + rnd.uniform(-.3, .3), r * rnd.uniform(.9, 1.1)) for x, y, z, r in puffs]
-    trunk(mk, bark, r0, th, rnd)
-    if k < 2:
-        for x, y, z, r in puffs:                                        # limbs into the crown
-            mk.tube([(0, 0, th - .25), (x * .35, y * .35, th + (z - th) * .45), (x * .8, y * .8, z - r * .1)], r0 * .42, bark, 7)
-            for _ in range(6 if k == 0 else 1):
-                a = rnd.uniform(0, 6.28); p, q = (x * .5, y * .5, th + (z - th) * .6), (x + r * .8 * math.cos(a), y + r * .8 * math.sin(a), z + r * rnd.uniform(-.3, .7)); b = tuple((u + w) / 2 + rnd.uniform(-.14, .14) for u, w in zip(p, q))
-                mk.tube([p, b, q], r0 * .16, bark, 5)
-    N, S = ((int(n * 1.8), s * .80), (int(n * .36), s * 1.5), (int(n * .1), s * 2.5))[k]
-    tot = sum(p[3] ** 2 for p in puffs); zc = sum(p[2] for p in puffs) / len(puffs)
-    for x, y, z, r in puffs:
-        puff(mk, M['leaf'][sp], (x, y, z), (r, r, r * .82), max(3, int(N * r * r / tot)), S, rnd, (x * .4, y * .4, (z + zc) / 2 - .8))
-    if sp == 'fruit' and k == 0:
-        for _ in range(26):
-            x, y, z, r = rnd.choice(puffs); a = rnd.uniform(0, 6.28); q = rnd.uniform(-.7, .3)
-            mk.lathe([(.02, -.05), (.05, -.02), (.05, .02), (.02, .05)], x + r * .98 * math.cos(a), y + r * .98 * math.sin(a), M['petal'][4], 7, z=z + q * r)
-
-
-def fir(mk, M, rnd):
-    H = 9.6; k = mk.lod; bark = M['bark_world']['fir']
-    mk.lathe([(.26, -.1), (.19, .5), (.03, H - .5)], 0, 0, bark, 10)
-    tiers = (17, 11, 7)[k]
-    for i in range(tiers):
-        u = i / (tiers - 1); z = 1.1 + (H - 1.6) * u ** .92; R = 2.15 * (1 - u) ** .85 + .28; n = (max(5, int(11 * (1 - u) + 4)), max(4, int(7 * (1 - u) + 3)), 4)[k]; a0 = rnd.uniform(0, 6)
-        for j in range(n):
-            a = a0 + (j + rnd.uniform(-.2, .2)) * math.tau / n; r = R * rnd.uniform(.85, 1.1); w = max(.55, r * (.72 if k == 0 else 1.1)); c, s = math.cos(a), math.sin(a)
-            dz = -r * .34; t = rnd.uniform(-.25, .25)
-            P = [(-s * -w / 2, c * -w / 2, z + .1 - t * w / 2), (-s * w / 2, c * w / 2, z + .1 + t * w / 2), (c * r - s * w / 2, s * r + c * w / 2, z + dz + t * w / 2), (c * r + s * w / 2, s * r - c * w / 2, z + dz - t * w / 2)]
-            N = [(c * .5, s * .5, .8)] * 2 + [(c * .8, s * .8, .55)] * 2
-            u0, v0, u1, v1 = cell(rnd); P = [P[1], P[0], P[3], P[2]] if (P[1][0] - P[0][0]) * (P[2][1] - P[1][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[1][0]) < 0 else P
-            mk.card(*P, M['leaf']['fir'], (u0, v0, u1, v1), n=N)
-
-
-def palm(mk, M, rnd):
-    H = rnd.uniform(6.2, 7.8); b = rnd.uniform(-.5, .5); k = mk.lod
-    P = [(b * (i / 6) ** 2, 0, H * i / 6) for i in range(7)]
-    mk.lathe([(.30, -.1), (.22, .3)], 0, 0, M['bark_world']['palm'], 10); mk.tube(P, .165, M['bark_world']['palm'], 12)
-    top = P[-1]; mk.lathe([(.17, -.5), (.27, -.1), (.20, .25), (.05, .45)], top[0], top[1], M['bark_world']['palm'], 10, z=top[2])
-    n = (30, 20, 11)[k]; seg = (6, 3, 2)[k]
-    for i in range(n):
-        a = i * 2.39996; e = 1.15 - 1.75 * (i / n) + rnd.uniform(-.1, .1); L = rnd.uniform(2.5, 3.1); c, s = math.cos(a), math.sin(a)
-        r, z, el, pts = .1, .15, e, []
-        for j in range(seg + 1):
-            pts.append((r, z)); r += L / seg * math.cos(el); z += L / seg * math.sin(el); el -= (1.55 / seg) * (.6 + .8 * j / seg)
-        w = .62
-        for j in range(seg):
-            (r0, z0), (r1, z1) = pts[j], pts[j + 1]
-            for sd in (-1, 1):                                          # two halves folded along the rib
-                q = lambda r, z, o: (top[0] + c * r - s * o * sd, top[1] + s * r + c * o * sd, top[2] + z - o * .38)
-                V = [q(r0, z0, 0), q(r0, z0, w / 2), q(r1, z1, w / 2), q(r1, z1, 0)]
-                N = [(c * .35 - s * sd * .3, s * .35 + c * sd * .3, .85)] * 4
-                mk.add(V, [(0, 1, 2, 3) if sd < 0 else (3, 2, 1, 0)], M['leaf']['palm'], uvs=[(.5, j / seg), (.5 + sd * .5, j / seg), (.5 + sd * .5, (j + 1) / seg), (.5, (j + 1) / seg)], closed=False, normals=N)
+def tree_pit(mk, M):
+    """alcorque: a square of soil in the pavement with a granite edge and an iron grate round the stem"""
+    mk.box(-.62, .62, -.62, .62, -.06, .012, M['dirt'])
+    for x0, x1, y0, y1 in ((-.70, .70, -.70, -.62), (-.70, .70, .62, .70), (-.70, -.62, -.62, .62), (.62, .70, -.62, .62)):
+        mk.box(x0, x1, y0, y1, -.08, .022, M['road_curb'], .008)
+    if mk.lod == 0:                                         # bars from the frame to a ring that leaves the stem its room
+        for sx in (-1, 1):
+            for k in range(13):
+                y = -.56 + k * .0933; e = .34 if abs(y) >= .34 else math.sqrt(max(0, .34 ** 2 - y * y)); a = 0 if abs(y) >= .34 else e
+                mk.box(sx * a, sx * .61, y - .016, y + .016, .012, .026, M['iron_grate'])
+        for x in (-.46, .46): mk.box(x - .016, x + .016, -.60, .60, .010, .024, M['iron_grate'])
+        mk.sweep([(.335 * math.cos(t), .335 * math.sin(t), .012) for t in (q * math.tau / 24 for q in range(24))], [(0, 0), (.03, 0), (.03, .016), (0, .016)], M['iron_grate'], normal=(0, 0, 1), ccw=True, closed=True)
 
 
 @kit

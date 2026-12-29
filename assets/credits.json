@@ -1353,26 +1353,6 @@
    "retrieved": "2026-12-29"
   },
   {
-   "id": "bark_brown_02",
-   "name": "Bark Brown 02",
-   "authors": {
-    "Rob Tuytel": "All"
-   },
-   "date_published": "2018-12-21",
-   "type": "texture",
-   "source": "Poly Haven",
-   "url": "https://polyhaven.com/a/bark_brown_02",
-   "license": "CC0-1.0",
-   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "used_for": "oak bark",
-   "files": [
-    "textures/bark_brown_02_diff.jpg",
-    "textures/bark_brown_02_nor.jpg",
-    "textures/bark_brown_02_rough.jpg"
-   ],
-   "retrieved": "2026-12-29"
-  },
-  {
    "id": "grass_ground",
    "name": "Grass Ground",
    "authors": {
@@ -1409,6 +1389,106 @@
     "textures/medieval_wood_diff.jpg",
     "textures/medieval_wood_nor.jpg",
     "textures/medieval_wood_rough.jpg"
+   ],
+   "retrieved": "2026-12-29"
+  },
+  {
+   "id": "japanese_zelkova_bark",
+   "name": "Japanese Zelkova Bark",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "date_published": "2023-08-24",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/japanese_zelkova_bark",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "lime and hackberry bark",
+   "files": [
+    "textures/japanese_zelkova_bark_diff.jpg",
+    "textures/japanese_zelkova_bark_nor.jpg",
+    "textures/japanese_zelkova_bark_rough.jpg"
+   ],
+   "retrieved": "2026-12-29"
+  },
+  {
+   "id": "sakura_bark",
+   "name": "Sakura Bark",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "date_published": "2023-07-29",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/sakura_bark",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "fruit tree bark",
+   "files": [
+    "textures/sakura_bark_diff.jpg",
+    "textures/sakura_bark_nor.jpg",
+    "textures/sakura_bark_rough.jpg"
+   ],
+   "retrieved": "2026-12-29"
+  },
+  {
+   "id": "jolcham_oak_bark_01",
+   "name": "Jolcham Oak Bark 01",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "date_published": "2026-04-28",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/jolcham_oak_bark_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "oak bark",
+   "files": [
+    "textures/jolcham_oak_bark_01_diff.jpg",
+    "textures/jolcham_oak_bark_01_nor.jpg",
+    "textures/jolcham_oak_bark_01_rough.jpg"
+   ],
+   "retrieved": "2026-12-29"
+  },
+  {
+   "id": "bark_willow_02",
+   "name": "Bark Willow 02",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "date_published": "2023-03-21",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/bark_willow_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "olive and holm oak bark",
+   "files": [
+    "textures/bark_willow_02_diff.jpg",
+    "textures/bark_willow_02_nor.jpg",
+    "textures/bark_willow_02_rough.jpg"
+   ],
+   "retrieved": "2026-12-29"
+  },
+  {
+   "id": "japanese_cedar_bark",
+   "name": "Japanese Cedar Bark",
+   "authors": {
+    "Charlotte Baglioni": "All"
+   },
+   "date_published": "2025-06-26",
+   "type": "texture",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/japanese_cedar_bark",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "cypress bark",
+   "files": [
+    "textures/japanese_cedar_bark_diff.jpg",
+    "textures/japanese_cedar_bark_nor.jpg",
+    "textures/japanese_cedar_bark_rough.jpg"
    ],
    "retrieved": "2026-12-29"
   },
@@ -2170,29 +2250,10 @@
    "url": "https://polyhaven.com/a/jacaranda_tree",
    "license": "CC0-1.0",
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "used_for": "scanned pinnate leaves -> sophora foliage cards",
+   "used_for": "scanned feather leaves -> sprays of jacaranda and sophora",
    "files": [
     "textures/source/jacaranda_tree_leaves_diff.jpg",
     "textures/source/jacaranda_tree_leaves_alpha.jpg"
-   ],
-   "retrieved": "2026-12-29"
-  },
-  {
-   "id": "tree_small_02",
-   "name": "Tree Small 02",
-   "authors": {
-    "Rico Cilliers": "All"
-   },
-   "date_published": "2023-04-28",
-   "type": "model texture maps",
-   "source": "Poly Haven",
-   "url": "https://polyhaven.com/a/tree_small_02",
-   "license": "CC0-1.0",
-   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "used_for": "scanned elliptic leaves -> privet foliage cards",
-   "files": [
-    "textures/source/tree_small_02_leaves_diff.jpg",
-    "textures/source/tree_small_02_leaves_alpha.jpg"
    ],
    "retrieved": "2026-12-29"
   },
@@ -2209,10 +2270,30 @@
    "url": "https://polyhaven.com/a/island_tree_02",
    "license": "CC0-1.0",
    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "used_for": "scanned leaf texture -> plane tree foliage cards (palmate cut-outs)",
+   "used_for": "scanned leaves -> sprays of orange, privet and olive trees, shrubs",
    "files": [
     "textures/source/island_tree_02_leaves_diff.jpg",
     "textures/source/island_tree_02_leaves_alpha.jpg"
+   ],
+   "retrieved": "2026-12-29"
+  },
+  {
+   "id": "fir_tree_01",
+   "name": "Fir Tree 01",
+   "authors": {
+    "Rob Tuytel": "photography",
+    "Rico Cilliers": "modeling"
+   },
+   "date_published": "2023-06-16",
+   "type": "model texture maps",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/fir_tree_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "scanned twigs -> fir sprays",
+   "files": [
+    "textures/source/fir_tree_01_twig_diff.jpg",
+    "textures/source/fir_tree_01_twig_alpha.jpg"
    ],
    "retrieved": "2026-12-29"
   }
