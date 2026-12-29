@@ -120,3 +120,11 @@ def test_driving_lanes_are_empty(planned):
             shape = Polygon([(x + c * u * w / 2 - s * v * l / 2, y + s * u * w / 2 + c * v * l / 2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
         assert not any(shape.intersects(a) for a in lanes), r
     assert not any(a.contains(Point(p['x'], p['y'])) for p in site['props'] for a in lanes)
+
+
+def test_public_buildings_fly_the_flags_of_their_place():
+    import facade, layout
+    civic = lambda preset: facade.choose_style('town hall', 1900, '', 3, [], preset, {'family': 'civic'}, None)['flags']
+    assert civic(layout.load_style('andalusian')['buildings']) == ['spain', 'andalusia', 'eu']
+    assert civic({'lang': 'es'}) == ['spain', 'eu']                     # anywhere else in Spain
+    assert civic({'lang': 'de'}) == ['eu']
