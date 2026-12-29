@@ -111,6 +111,9 @@ def check_package(folder):
             bad.append(f'{block["uri"]}: points far away or not a number')
         if any(a.get('count', 0) == 0 for a in g['accessors']):
             bad.append(f'{block["uri"]}: empty meshes')
+        lost = [m['name'] for m in g['materials'] if '"texCoord": -1' in json.dumps(m)]
+        if lost:
+            bad.append(f'{block["uri"]}: pictures on meshes without texture coordinates: {", ".join(lost[:6])}')
     missing = [n for r in got for n in (f'B_{r}', *(f'B_{r}_LOD{i}' for i in range(3))) if n not in names] + [n for n in ('Site_Ground',) if n not in names]
     if missing:
         bad.append(f'the GLB lacks {", ".join(missing[:6])}')

@@ -273,6 +273,8 @@ def make_signs(S=512):
 def make_low():
     n = 0
     for p in glob.glob(os.path.join(ROOT, 'textures', '*.jpg')):
+        if os.path.basename(p).startswith(('detail_', 'aged_')):       # made at the size they are used at
+            continue
         out = os.path.join(LOW, os.path.basename(p))
         if os.path.exists(out) and not FORCE:
             continue
@@ -359,10 +361,11 @@ if __name__ == '__main__':
         make_awnings()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import decor_textures, paving_textures
-    import world_textures
-    if FORCE or not os.path.exists(os.path.join(GEN, 'geranium.png')):
+    import world_textures, detail_textures
+    if FORCE or not os.path.exists(os.path.join(GEN, 'pane_7_lit.jpg')):
         decor_textures.make_all(ROOT)
     if FORCE or not os.path.exists(os.path.join(GEN, 'stain_2.png')):
         paving_textures.make_all(ROOT)
     world_textures.make_all(ROOT, twig_cluster, sprites, bleed, FORCE)
+    detail_textures.make_all(ROOT, FORCE)
     make_low()

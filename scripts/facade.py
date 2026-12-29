@@ -101,9 +101,15 @@ def choose_style(ref, year, use, maxf, near, preset=None, own=None, plot=None):
     return st
 
 
+PLASTER = {0, 1, 2, 3, 6, 7, 8, 9, 21, 30, 33, 34, 35}      # walls (materials.py, M['wall']) that stain and flake
+BRICK = {4, 5, 10, 25, 26, 27, 28}
+LIT = (.35, .10, .15, .20, .20)                             # windows that stay dark at night, and the four kinds of the others
+
+
 class Facades:
     def __init__(self):
         self.openings, self.trims, self.decor = [], [], []
+        self.holes = []            # openings of the current run: u0, u1, z0, z1
         self.shops = []            # for the street planner (terraces, boards, crates)
         self.shop_i = 0
         self.g = {}; self.feet = []
@@ -135,7 +141,7 @@ class Facades:
         g = self.g
         return [round(g['sx'] + g['dx'] * u - g['dy'] * out, 4), round(g['sy'] + g['dy'] * u + g['dx'] * out, 4), round(z, 4)]
 
-    STAYS = ('quoins', 'pilaster', 'eave', 'gutter', 'balustrade', 'urn', 'lobby', 'curtain', 'corner_post', 'crown', 'rake')
+    STAYS = ('quoins', 'pilaster', 'eave', 'gutter', 'balustrade', 'urn', 'lobby', 'curtain', 'corner_post', 'crown', 'rake', 'weather')
 
     def put(self, kit, u, z, /, out=0.0, s=(1, 1, 1), yaw=0.0, **kw):
         if kit not in self.STAYS:
@@ -148,6 +154,13 @@ class Facades:
         self.decor.append({'k': kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False), 'p': self.at(u, out, z),
                            'yaw': round(self.g['yaw'] + yaw, 5), 'bid': self.bid, 's': [round(v, 4) for v in s]})
 
+    def pane(self, u, z, /, i=0, **kw):
+        """a window picture. Two homes in three light up at night, some earlier and longer than others (materials.py, LIT_SHARE)"""
+        p = self.at(u, 0, z)
+        home = random.Random(f'{p[0]:.2f} {p[1]:.2f} {p[2]:.2f} {kw.get("z", 0)}')      # (of its own: the look of the facade stays as it was)
+        when = home.choices((None, 0, 1, 2, 3), LIT)[0]
+        self.put('pane', u, z, i=i, **kw) if when is None else self.put('pane', u, z, i=2 * when + i % 2, lit=True, **kw)
+
     def cut(self, u, z, /, **kw):
         if self.buried(u, z + (kw.get('z') or 0)):
             return
@@ -155,6 +168,7 @@ class Facades:
         z += d
         if d < -2.2 and z - d < .01:
             self.feet.append((u, z + kw['z'] + kw['h'], kw['w']))
+        self.holes.append((u - kw['w'] / 2, u + kw['w'] / 2, z + kw.get('z', 0), z + kw.get('z', 0) + kw['h']))
         self.openings.append({'c': json.dumps(kw, sort_keys=True), 'p': self.at(u, 0, z), 'yaw': round(self.g['yaw'], 5), 'bid': self.bid})
 
     def strip(self, m, u0, u1, y0, y1, z0, z1, op=1):
@@ -192,7 +206,7 @@ class Facades:
         if self.buried(u, z, sill):
             return
         self.cut(u, z, w=w, h=h, z=sill, arch=arch, rec=rec)
-        self.put('pane', u, z, w=w, h=h, z=sill, arch=arch, i=rnd.randrange(8), rec=rec)
+        self.pane(u, z, w=w, h=h, z=sill, arch=arch, i=rnd.randrange(8), rec=rec)
         self.put('frame', u, z, w=w, h=h, z=sill, arch=arch, fr=fr, rec=rec, **frame)
         if sill > .2:
             self.put('sill', u, z, w=w, z=sill, stone=self.st['family'] != 'modern')
@@ -286,24 +300,61 @@ class Facades:
         families.edge(self, g, st)
 
     def ac(self, u, z):
-        self.put('model', u, z, n='exterior_aircon_unit', ratio=.4, wall=True, far=False, s=(.66, .66, .66))
+        self.put('aircon', u, z, seed=self.rnd.randrange(2))
 
     def balcony_life(self, u, z, w, d):
         rnd = self.rnd
         if rnd.random() < .45:
-            n = rnd.choice(['potted_plant_01', 'potted_plant_02', 'potted_plant_04', 'planter_pot_clay'])
-            self.put('model', u + rnd.choice([-1, 1]) * (w / 2 + .20), z + .022, n=n, ratio=.12 if 'potted' in n else .3, far=False, out=round(d * .47, 3), yaw=rnd.uniform(0, 6.28), s=({'potted_plant_01': .7, 'potted_plant_02': .85, 'potted_plant_04': 1.5}.get(n, 1.5),) * 3)
+            self.put('pot_plant', u + rnd.choice([-1, 1]) * (w / 2 + .20), z + .022, out=round(d * .47, 3), yaw=rnd.uniform(0, 6.28), v=rnd.randrange(8))
+
+    # ------------------------------------------------------------ age
+    def age(self, g, st):
+        """stains on the bare wall between the openings: runs below the roof line and the balconies, damp at the foot, plaster that fell off"""
+        if st['wall_mat'] not in PLASTER | BRICK:
+            return
+        rnd = random.Random(st['seed'] * 13 + g['seg']); L, z0, z1 = g['L'], g['z0'], g['z1']
+        wear = max(.15, min(1.0, (2025 - (st.get('year') or 1960)) / 90)) * {'modern': .5, 'civic': .6}.get(st['family'], 1)
+        dip = min(0, *g['gz']) if z0 <= .01 and self.sloped() else 0      # the wall goes on down to a falling street
+        free = lambda a, b, lo, hi: a > .1 and b < L - .1 and lo >= z0 + dip and hi <= z1 and not any(a < q and b > p and lo < t and hi > s for p, q, s, t in self.holes)
+        top = z1 - (.24 if g['win'] else .06)
+        for i in range(int(L / 1.6)):                                   # below the cornice or the coping
+            if rnd.random() < .75 * wear:
+                w, h = rnd.uniform(1.0, 2.2), rnd.uniform(.7, 2.6); u = rnd.uniform(w / 2, max(w / 2, L - w / 2))
+                while h > .5 and not free(u - w / 2, u + w / 2, top - h, top):
+                    h *= .7
+                if h > .5:
+                    self.put('weather', u, top - h, out=.004 + .0015 * (i % 3), s=(w, 1, h), i=rnd.randrange(3))
+        for d in [d for d in self.decor[self.first:] if d['k'].startswith(('balcony|', 'aircon|'))]:      # water off the ends of the slabs
+            w = json.loads(d['k'].partition('|')[2]).get('w', .7); q = d['p']
+            u0 = (q[0] - g['sx']) * g['dx'] + (q[1] - g['sy']) * g['dy']
+            for sg in (-1, 1):
+                b, h, u = rnd.uniform(.35, .7), rnd.uniform(.8, 1.9), u0 + sg * (w / 2 - .1)
+                if rnd.random() < .7 * wear and free(u - b / 2, u + b / 2, q[2] - .15 - h, q[2] - .15):
+                    self.put('weather', u, q[2] - .15 - h, out=.007, s=(b, 1, h), i=rnd.randrange(3))
+        if z0 <= .01 and st['wall_mat'] in PLASTER:
+            foot = 1.0 if g['win'] and g['street'] else .02             # (above the dado)
+            for i in range(int(L / 3)):
+                w, h, u = rnd.uniform(1.2, 2.6), rnd.uniform(.6, 1.3), rnd.uniform(0, L)
+                f = foot + (max(self.street_z(u - w / 2), self.street_z(u + w / 2)) + .05 if self.sloped() else 0)
+                if rnd.random() < .45 * wear and free(u - w / 2, u + w / 2, f, f + h):
+                    self.put('weather', u, f, out=.006 + .0015 * (i % 3), s=(w, 1, h), i=rnd.choice((3, 4)))
+        if st['wall_mat'] in PLASTER and wear > .5:
+            for i in range(int(L * (z1 - z0) / 45)):
+                q, u, z = rnd.uniform(.5, 1.3), rnd.uniform(0, L), z0 + 1.0 + rnd.random() ** 1.6 * max(.1, z1 - z0 - 3)
+                if rnd.random() < .5 * wear and free(u - q / 2, u + q / 2, z, z + q * .8):
+                    self.put('weather', u, z, out=.010, s=(q, 1, q * .8), i=rnd.choice((5, 6, 7)))
 
     # ------------------------------------------------------------ one run of facade
     def run(self, g, st, street_name):
         """g: segment with sx, sy, dx, dy, yaw, L, z0, z1, floors, ff, win, street, bid, roof, gz"""
-        self.feet = []
-        self._run(g, st, street_name)
+        self.holes, self.first, self.feet = [], len(self.decor), []
+        self.dress(g, st, street_name)
         self.lower_windows()
         if st.get('centre'):
             families.landmarks.centrepiece(self, g, st)
+        self.age(g, st)
 
-    def _run(self, g, st, street_name):
+    def dress(self, g, st, street_name):
         self.g, self.st, self.bid = g, st, g['bid']
         self.rnd = rnd = random.Random(st['seed'] * 31 + g['seg'])
         fam, L, z0, z1, H = st['family'], g['L'], g['z0'], g['z1'], st['upper_h']
@@ -698,8 +749,8 @@ class Facades:
                 self.g = {'sx': 0, 'sy': 0, 'dx': 1, 'dy': 0, 'yaw': 0}
             elif k == 'plants':
                 for i in range(rnd.randint(2, 4)):
-                    self.decor.append({'k': 'model|' + json.dumps({'far': False, 'n': rnd.choice(['potted_plant_01', 'potted_plant_02', 'planter_box_01', 'potted_plant_04']), 'ratio': .12}, sort_keys=True),
-                                       'p': [round(x + rnd.uniform(-.7, .7), 3), round(y + rnd.uniform(-.7, .7), 3), z], 'yaw': rnd.uniform(0, 6), 'bid': bid, 's': [1, 1, 1]})
+                    self.decor.append({'k': 'pot_plant|' + json.dumps({'v': rnd.randrange(8)}),
+                                       'p': [round(x + rnd.uniform(-.7, .7), 3), round(y + rnd.uniform(-.7, .7), 3), z], 'yaw': rnd.uniform(0, 6), 'bid': bid, 's': [1.25, 1.25, 1.25]})
             elif kw is not None:
                 if k == 'solar': q = math.pi
                 self.decor.append({'k': k + '|' + json.dumps(kw, sort_keys=True), 'p': [round(x, 3), round(y, 3), z], 'yaw': round(q, 4), 'bid': bid, 's': [1, 1, 1]})

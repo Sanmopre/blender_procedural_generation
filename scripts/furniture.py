@@ -15,21 +15,24 @@ A style can leave kinds out: "street": {"skip": [0, 7]}.
 Output: list of {k, v, x, y, z, yaw, s} (kind, variant, position, heading, scale). yaw: the local +X axis of the
 prop (curb items: along the curb; wall lanterns: pointing from the wall out into the street).
 kinds: 0 street tree, 1 bench, 2 litter bin, 3 bollard, 4 fountain, 5 lamp post, 6 wall lantern,
-       7 waste container, 8 bike rack, 9 traffic sign, 10 planter, 11 yard tree, 12 parking meter
+       7 waste container, 8 bike rack, 9 traffic sign, 10 planter, 11 yard tree, 12 parking meter,
+       13 road light (tall, its arm over the lanes; it also has h and arm, and prep_site.py makes a street piece of it)
 """
 import math, random
 from shapely.geometry import Point, LineString
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
-R = {0: 0.68, 1: 1.0, 2: 0.3, 3: 0.1, 4: 0.45, 5: 0.22, 6: 0.0, 7: 0.85, 8: 1.7, 9: 0.1, 10: 0.7, 11: 1.4, 12: 0.22}
-SAME = {0: 6.5, 1: 28.0, 2: 32.0, 3: 1.2, 4: 40.0, 5: 16.0, 6: 11.0, 7: 0.0, 8: 60.0, 9: 10.0, 10: 7.0, 11: 8.5, 12: 45.0}
-PAIR = {(0, 5): 3.6, (0, 6): 2.5, (0, 9): 2.0, (0, 11): 5.0, (5, 6): 6.0, (1, 2): 1.2}
+R = {0: 0.68, 1: 1.0, 2: 0.3, 3: 0.1, 4: 0.45, 5: 0.22, 6: 0.0, 7: 0.85, 8: 1.7, 9: 0.1, 10: 0.7, 11: 1.4, 12: 0.22, 13: 0.2}
+SAME = {0: 6.5, 1: 28.0, 2: 32.0, 3: 1.2, 4: 40.0, 5: 16.0, 6: 11.0, 7: 0.0, 8: 60.0, 9: 10.0, 10: 7.0, 11: 8.5, 12: 45.0, 13: 14.0}
+PAIR = {(0, 5): 3.6, (0, 6): 2.5, (0, 9): 2.0, (0, 11): 5.0, (5, 6): 6.0, (1, 2): 1.2, (0, 13): 4.0, (11, 13): 4.0, (5, 13): 9.0, (6, 13): 6.0}
 GAP = 0.6
 CLEAR = 1.5
 CURB_W = 0.18
 CAP = {1: 4, 8: 2, 9: 6, 10: 6, 12: 3, 'cgroups': 3}
 LAMP_EVERY, TREE_EVERY = 22.0, 8.0
+ROAD_LIGHT_EVERY, ROAD_LIGHT_FROM = 30.0, 5.0          # m along a curb; roads with at least this width of lanes and parking have them
+MAIN = ('motorway', 'trunk', 'primary', 'secondary', 'tertiary')       # and these, however wide
 
 
 class Planner:
@@ -259,6 +262,27 @@ class Planner:
                         self.add(3, x, y, math.atan2(ty, tx))
                         break
 
+    def road_lights(self):
+        """tall lights on the pavement along the wider roads, staggered on both sides, the arm reaching 1 m over the lanes"""
+        roads = [(r['line'], r['lanes'] * r['lw'], r['lanes'], r['hw'] != 'service' and (r['lanes'] * r['lw'] + r['pl'] + r['pr'] >= ROAD_LIGHT_FROM or r['hw'].removesuffix('_link') in MAIN)) for r in self.c['roads']]
+        if not any(r[3] for r in roads):
+            return
+        for line in self.lines:
+            s = line['phase']
+            while s < line['L'].length:
+                for off in (0, 1, -1, 2, -2, 3, -3, 5, -5, 7, -7):
+                    q = self.sample_at(line, s + off)
+                    if q['corner'] or q['W'] < CURB_W + .32 + .15 + .9:                # (a thin post: past it 0.9 m are enough)
+                        continue
+                    x, y = self.at(q, CURB_W + .32); P = Point(x, y)
+                    L, w, lanes, wide = min(roads, key=lambda r: r[0].distance(P) - r[1] / 2); d = L.distance(P) - w / 2         # to the edge of the lanes
+                    arm = min(round(d * 2 + 2) / 2, 4.5); lamp = Point(x - math.sin(q['yaw']) * arm, y + math.cos(q['yaw']) * arm)
+                    if not wide or not 0 < d < 6 or L.distance(lamp) > w / 2 or self.in_cross(x, y, 3.5) or not self.add(13, x, y, q['yaw']):      # (3.5: room for the signals)
+                        continue
+                    self.props[-1].update(h=10 if w > 9 else 9 if lanes > 1 else 8, arm=arm)
+                    break
+                s += ROAD_LIGHT_EVERY
+
     def lamps(self):
         """lamp posts every ~22 m (random phase per curb); wall lanterns where the sidewalk is too narrow"""
         for line in self.lines:
@@ -469,6 +493,7 @@ class Planner:
         self._scatter(self.c['green'].intersection(self.c['BOX']), 4.0, 0.55, 11, 3.0, 1.5, (0.85, 1.1), species=(0, 0, 1))
 
     def run(self):
+        self.road_lights()
         self.osm_points()
         self.plaza_trees()
         self.crossings()

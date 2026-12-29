@@ -16,6 +16,7 @@
   "yard": {"cls": "concrete"},
   "sidewalk": 2.2,
   "cars": 0.01,
+  "people": 0.1,
   "life": ["ground"],
   "skip": [0, 1, 3, 6, 7, 8, 10, 11, 12],
   "car_kinds": ["van", "hatch", "van"]
