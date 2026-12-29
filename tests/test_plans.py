@@ -122,6 +122,36 @@ def test_driving_lanes_are_empty(planned):
     assert not any(a.contains(Point(p['x'], p['y'])) for p in site['props'] for a in lanes)
 
 
+def test_curated_streets_are_drawn_as_given(tmp_path):
+    """the roadway, its kerbs and its paint come from "roads" of the request (district.py): the lanes of the traffic simulation"""
+    import district, layout
+    at = lambda *pts: [[hill.CX + x, hill.CY + y] for x, y in pts]
+    ring = lambda r, n=32: at(*[(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n)) for k in range(n)])
+    with open(hill.write(tmp_path), encoding='utf-8') as f:
+        q = json.load(f)
+    q['buildings'] = [b for b in q['buildings'] if b['ref'] in ('terrace0', 'large')]
+    street = {'highway': 'tertiary', 'oneway': False, 'lanes': 2, 'lane_width': 3.0, 'width': 6.4, 'park': [0, 0], 'bridge': False, 'tunnel': False}
+    q['roads'] = {'streets': [{'id': 'w1', 'pts': at((-60, 0), (-14, 0)), **street}, {'id': 'w2', 'pts': at((14, 0), (60, 0)), **street},
+                              {'id': 'w3', 'pts': at((0, 40), (0, 80)), **street, 'bridge': True}],
+                  'junctions': [{'id': 'j1', 'kind': 'roundabout', 'highway': 'tertiary', 'xy': at((0, 0))[0], 'rings': [ring(14.2), ring(8)], 'bridge': False}],
+                  'marks': [{'kind': 'centre', 'pts': at((-50, 0), (-18, 0)), 'width': .1, 'dash': 2}, {'kind': 'zebra', 'pts': at((25, -3), (25, 3)), 'width': 6, 'dash': 0},
+                            {'kind': 'yield', 'pts': at((-15, -3), (-15, 0)), 'width': 3, 'dash': 0}],
+                  'islands': [{'id': 'rb1', 'rings': [ring(8)]}]}
+    district.convert(q, tmp_path, layout.load_style(q['style']))
+    b, s, i, site = (tmp_path / f for f in ('buildings.json', 'streets.json', 'p.json', 'site.json'))
+    run('scripts/prep.py', b, q['radius'], i, '--osm', s, '--dem', tmp_path / q['dem'], '--ring', q['ring'], '--style', q['style'])
+    run('scripts/prep_site.py', i, b, s, tmp_path / q['dem'], site)
+    site = load(site)
+    paved = {k: [Polygon(p[0], p[1:]) for p in v['polys']] for k, v in site['areas'].items()}
+    on = lambda k, x, y: any(g.contains(Point(x, y)) for g in paved.get(k, []))
+    assert on('asphalt', 11, 0) and on('asphalt', 0, -11) and on('asphalt', -20, 2.5) and not on('asphalt', -20, 4)
+    assert on('grass', 0, 0) and not on('sidewalk', 0, 0)
+    assert not on('asphalt', 1, 25)                                             # neither the street of the map nor the bridge
+    assert len(site['crossings']) == 1 and abs(site['crossings'][0]['a'][0] - 25) < .01
+    assert {l['kind'] for l in site['lines']} == {0, 1}
+    assert len(site['lanes']) == 2
+
+
 def test_public_buildings_fly_the_flags_of_their_place():
     import facade, layout
     civic = lambda preset: facade.choose_style('town hall', 1900, '', 3, [], preset, {'family': 'civic'}, None)['flags']

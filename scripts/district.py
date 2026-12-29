@@ -23,6 +23,12 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
   ways        [{id, pts, nodes (one id per point: ways that share one meet there), tags (OpenStreetMap; stairs are
                 highway=steps, bridges bridge=yes)}]
   nodes       [{id, xy, tags}]
+  roads       the streets as a curated network, the same that traffic simulations use; optional. Then the roadway, its kerbs, junctions
+              and paint come from here, and the car streets of "ways" are only used for bridges and names:
+                streets [{id, pts (the middle between the kerbs), highway, oneway, lanes, lane_width, width (kerb to kerb), park [left, right],
+                bridge, tunnel}], junctions [{id, kind, highway, xy, rings, bridge}] (the paved area, where the streets end),
+                marks [{kind (lane, centre, edge, stop, yield, zebra), pts, width, dash}] (stop, yield and zebra: across the street),
+                islands [{id, rings}] (of roundabouts)
   credits     lines about where the data comes from; optional
 
 The package folder gets
@@ -103,6 +109,12 @@ def convert(q, folder, style):
     osm = {'center_utm': [cx, cy], 'half': q['radius'] + 200, 'ways': [{**w, 'pts': local(w['pts'])} for w in q['ways']],
            'nodes': [{**n, 'xy': local([n['xy']])[0]} for n in q['nodes']],
            'style': {k: v for k, v in style.items() if k not in ('seed', 'layout', 'shots')}, 'blend_border': 10.0, 'street_seed': sum(ord(c) * 31 ** (i % 5) for i, c in enumerate(q['name'])) % 100000}
+    if q.get('roads'):
+        n = q['roads']
+        osm['roads'] = {'streets': [{**r, 'pts': local(r['pts'])} for r in n['streets']],
+                        'junctions': [{**r, 'xy': local([r['xy']])[0], 'rings': [local(p) for p in r['rings']]} for r in n['junctions']],
+                        'marks': [{**r, 'pts': local(r['pts'])} for r in n['marks'] if len(r['pts']) > 1],
+                        'islands': [{**r, 'rings': [local(p) for p in r['rings']]} for r in n['islands']]}
     for name, d in (('buildings', {'crs': q['crs'], 'center': [cx, cy], 'buildings': cat}), ('streets', osm)):
         with open(os.path.join(folder, f'{name}.json'), 'w', encoding='utf-8') as f:
             json.dump(d, f)
