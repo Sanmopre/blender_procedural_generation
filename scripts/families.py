@@ -178,7 +178,7 @@ def tower(F, g, st):
     if low and g['front'] == 1 and n > 3:
         F.put('canopy', (n // 2) * q, 3.7, w=round(2 * q + 1.2, 1), d=2.6, st=2)
         if st.get('sign'):
-            F.put('wall_sign', (n // 2) * q, gh + .2, out=.24, text=st['sign'], h=1.1, w=round(min(L * .5, 14), 1))
+            F.put('wall_sign', (n // 2) * q, gh + .2, out={'fins': .54, 'grid': .48, 'bands': .39}.get(skin, .24), text=st['sign'], h=1.1, w=round(min(L * .5, 14), 1))
     k = max(1, round(L / 3.0))
     for b in range(k):                                                  # screen around the plant on the roof
         F.put('crown', L * (b + .5) / k, z1, s=(L / k / 3, 1, 1), st={'glass': 0, 'fins': 1, 'bands': 2, 'grid': 3}[skin], tint=tint)
