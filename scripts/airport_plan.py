@@ -219,7 +219,7 @@ class Plan:
         roofs = unary_union([h['p'] for h in H if h['kind'] == 'canopy' and 'carport' not in h]).buffer(9).buffer(-6)       # car parks that are only mapped by their roofs
         self.lots = [p for p in polys(unary_union(self.lots + polys(roofs))) if p.area > 200]
         fast = unary_union([LineString(self.loc(w['pts'])).buffer((w.get('width') or 10) / 2 + 5) for w in self.q['ways'] if w['tags'].get('highway') in FAST and len(w['pts']) > 1] or [Polygon()])
-        over = unary_union([LineString(self.loc(w['pts'])).buffer(9) for w in self.q['ways'] if w['tags'].get('bridge') and not w['tags'].get('tunnel') and 'highway' in w['tags'] and len(w['pts']) > 1] or [Polygon()])
+        over = unary_union([LineString(self.loc(w['pts'])).buffer(max(float(w.get('width') or 7), 3.2 * float(str(w['tags'].get('lanes') or 1).split(';')[0])) / 2 + 1.5) for w in self.q['ways'] if w['tags'].get('bridge') and not w['tags'].get('tunnel') and 'highway' in w['tags'] and len(w['pts']) > 1] or [Polygon()])
         taxi = unary_union([l['line'].buffer((l.get('width') or 23) / 2 + 4) for l in self.lines if l['kind'] in ('taxiway', 'taxilane')] or [Polygon()]).difference(self.apron)
         other = unary_union([h.buffer(2) for h in (self.poly(s) for b in self.q['buildings'] for s in b['polys']) if not any(h.intersects(k['p']) for k in H)] or [Polygon()])
         extra = [h['p'].buffer(9, join_style=2) for h in H] + [T.buffer(38)] + [p.buffer(4) for p in self.lots]

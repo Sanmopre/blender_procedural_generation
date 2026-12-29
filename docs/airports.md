@@ -17,6 +17,8 @@ by hand: what each building is, where the stands are and what stands on them fol
 
 ![A hangar with aircraft in maintenance](photos/airport_hangar.jpg)
 
+![The terminal from the road](photos/airport_front.jpg)
+
 ![The hall behind the gates](photos/airport_hall.jpg)
 
 ![The apron at night](photos/airport_night.jpg)
