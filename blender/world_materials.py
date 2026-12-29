@@ -53,7 +53,7 @@ def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
         M.setdefault('signal', []).append(m)
     # ---- plants
     # ---- trees (scripts/tree_table.py): leaves in the light and, in the same picture, the ones deep in the crown
-    def leafy(sp, tint=(1, 1, 1), deep=.58, rough=.55, spec=.35):
+    def leafy(sp, tint=(1, 1, 1), deep=.62, rough=.55, spec=.35):
         f = lambda n, t: cutout(f'Foliage_{sp.capitalize()}{n}', os.path.join(GEN, f'leaf_{sp}.png'), rough=rough, tint=t, spec=spec, normal=os.path.join(GEN, f'leaf_{sp}_nor.jpg'))
         return f('_Tree', None if min(tint) == 1 else tint), f('_Inside', tuple(c * deep for c in tint))
     M['leaf_tree'] = {sp: leafy(sp, **k) for sp, k in (('plane', {}), ('lime', {}), ('hackberry', {}), ('oak', {}), ('holm', dict(rough=.45)), ('birch', {}), ('fruit', {}), ('orange', dict(rough=.34, spec=.5)), ('privet', dict(rough=.4, spec=.45)),

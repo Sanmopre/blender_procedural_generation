@@ -159,7 +159,7 @@ facade_kits.WORDS.update(facade_kits.LANGUAGES.get(data.get('style', {}).get('bu
 MATS = {}
 for k, v in M.items():
     if isinstance(v, dict):
-        v = list(v.values())
+        v = [m for e in v.values() for m in (e if isinstance(e, tuple) else (e,))]
     if isinstance(v, list):
         for m in v:
             MATS[m.name] = m

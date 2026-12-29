@@ -121,15 +121,15 @@
       "kit": "tree",
       "at": [16, 3.5],
       "yaw": 0,
-      "sp": "olive",
+      "sp": "orange",
       "v": 0,
-      "s": 1.2
+      "s": 1.1
      },
      {
       "kit": "tree",
       "at": [16, 9],
       "yaw": 0,
-      "sp": "olive",
+      "sp": "orange",
       "v": 1,
       "s": 1.1
      },
@@ -137,9 +137,9 @@
       "kit": "tree",
       "at": [22, 6],
       "yaw": 0,
-      "sp": "olive",
-      "v": 0,
-      "s": 1.25
+      "sp": "jacaranda",
+      "v": 1,
+      "s": 0.95
      },
      {
       "kit": "park_bench",
