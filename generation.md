@@ -327,7 +327,7 @@ One node group per category and LOD (`SB_Props_<Cat>_L<n>`) instances the kit of
 Non-foliage kits get smooth shading with sharp edges > 35°.
 
 ### Level of detail
-* Distances in `blender/lod.py` (metres): Buildings 0–70 / 70–180 / 180–500 / 500–4000 (three levels until revision 11), Trees 0–45 /
+* Distances in `blender/lod.py` (metres): Buildings 0–70 / 70–180 / 180–500 / 500–4000 (three levels until revision 12), Trees 0–45 /
   45–170 / 170–900, Lamps 0–35 / 35–140 / 140–450, Medium props 0–35 / 35–110 / 110–300,
   Small props 0–25 / 25–70 (then culled).
 * Buildings: empty `B_<ref>` (catastro extras) with `B_<ref>_LOD0/1/2` children, same GN tree
@@ -573,7 +573,29 @@ a 3D model. For using it, read `docs/make-a-style.md`. Decisions worth knowing:
 * Blank party walls stay unpainted plaster only on buildings of an Andalusian zone; a tower keeps its own cladding.
 * Signs keep one language over the whole map (`lang`), or a transition would mix English and Spanish shops.
 
-## Revision 11: whole cities in blocks, and a fourth level for buildings
+## Revision 11: surfaces, people, lit windows, lighter clutter
+
+* **Small surfaces** (`scripts/detail_textures.py`): a third to a half of the materials were one flat colour. `flat()` in
+  `blender/materials.py` now looks the name up in `DETAIL` and gives the colour a picture of what it is made of (paint, car
+  lacquer, iron, zinc, plastic, cloth, clay, rubber, road paint, render, hair). A new material gets it by its name; `plain=True` opts out.
+* **Walls** use `aged_*` pictures: three by three repeats of the scan with rain runs, soot, repairs and cracks across them, so a
+  facade no longer repeats every few metres. On top, `Facade.age()` puts decals (runs under sills, damp at the foot, fallen
+  plaster) between the openings, more of them on older houses.
+* **Lit rooms**: a share of the panes uses `Window_Interior_Lit_*`, with a second picture of the room at night as emission and
+  the custom property `lit_share` (glTF extras). An engine that knows it lights each kind of room by the hour; emission is close to zero otherwise.
+* **People** (`scripts/make_people.py`, `blender/people_kits.py`, `StreetLife.people()`): 18 figures from the MakeHuman base mesh.
+  The clothes are the helper surfaces of that mesh, pushed out and cut straight. They need no download, `assets/people` is in the
+  repository. Seated ones belong to a chair or a bench, so `collisions.py` lets them touch it and nothing else.
+* **Cars** are one skin through about 50 cross-sections (`vehicle_kits.Shell`): a side view, a top view and a section that leans in
+  above the belt line. Glass, lamps and pillars are regions of that skin, not boxes on it.
+* **Driving lanes stay empty**, for traffic of your own: cars only stand in parking lanes, and `StreetLife.off_road` checks the
+  outline of each one against the lanes of every road.
+* **Tall road lights** (`Planner.road_lights`, kit `street_light`): 8, 9 or 10 m by the width of the road, every 30 m along both
+  curbs of roads with at least 5 m of lanes and parking. The post is on the pavement and the arm reaches 1 m over the lanes.
+* **Clutter**: scanned potted plants (176,000 triangles) and air conditioners used half of the triangles of a district. Balconies
+  and roofs have `pot_plant` and `aircon` kits (300 to 900 triangles); the scans stay at street level, with a budget (`tris`).
+
+## Revision 12: whole cities in blocks, and a fourth level for buildings
 
 * Until now `scripts/district.py` built a place as one model: at most about 110 m around a point (200 buildings), and two
   neighbouring places would both have built the houses on their shared edge. Now the place is **planned once** (`prep.py --block`,

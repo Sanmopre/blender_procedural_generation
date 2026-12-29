@@ -12,6 +12,8 @@ import hashlib
 import bpy
 import numpy as np
 
+import materials
+
 
 def _mesh_key(m):
     nv, nl, npo = len(m.vertices), len(m.loops), len(m.polygons)
@@ -47,6 +49,18 @@ def _grab(m):
     return d
 
 
+def _box_uv(d):
+    """texture coordinates from the side each face looks to, for kits that have none: their materials have pictures"""
+    co = d['co'].reshape(-1, 3)[d['lv']]; nl, npo = len(d['lv']), len(d['ls'])
+    face = np.repeat(np.arange(npo), d['lt'])                             # of each corner (faces are stored one after the other)
+    after = np.arange(nl) + 1; end = d['ls'] + d['lt'] - 1; after[end] = d['ls']
+    n = np.zeros((npo, 3), np.float64); np.add.at(n, face, np.cross(co, co[after]))          # Newell's normal
+    side = np.abs(n).argmax(1)[face]
+    size = np.array([max(materials.UV_SCALE.get(m.name, 1.0), .1) if m else 1.0 for m in d['mats']] or [1.0])[np.clip(d['mi'], 0, max(len(d['mats']) - 1, 0))][face]
+    u = np.where(side == 0, co[:, 1], co[:, 0]); v = np.where(side == 2, co[:, 1], co[:, 2])
+    return (np.stack([u, v], 1) / size[:, None]).astype(np.float32).ravel()
+
+
 def _build(name, d):
     me = bpy.data.meshes.new(name)
     nv, nl, npo = len(d['co']) // 3, len(d['lv']), len(d['ls'])
@@ -59,8 +73,8 @@ def _build(name, d):
         me.materials.append(mt)
     me.polygons.foreach_set('material_index', d['mi'])
     me.polygons.foreach_set('use_smooth', d['sm'])
-    if 'uv' in d:
-        me.uv_layers.new(name='UVMap').data.foreach_set('uv', d['uv'])
+    if npo:
+        me.uv_layers.new(name='UVMap').data.foreach_set('uv', d['uv'] if 'uv' in d else _box_uv(d))
     me.update(calc_edges=True)
     me.validate(clean_customdata=False)
     if 'no' in d and len(me.loops) == nl:

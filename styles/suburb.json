@@ -17,6 +17,7 @@
   "yard": {"cls": "lawn", "trees": 9, "species": ["oak", "birch", "fruit"], "fence": {"kit": "hedge", "L": 1.5}},
   "sidewalk": 1.7,
   "cars": 0.01,
+  "people": 0.25,
   "life": ["ground"],
   "skip": [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12]
  },
@@ -97,37 +98,7 @@
     }
    }
   },
-  "things": [
-   {
-    "kit": "street_light",
-    "at": [9, 4.7],
-    "yaw": 180
-   },
-   {
-    "kit": "street_light",
-    "at": [-16, -4.7],
-    "yaw": 0
-   },
-   {
-    "kit": "street_light",
-    "at": [-4.6, 22],
-    "yaw": -90
-   },
-   {
-    "kit": "car",
-    "at": [-14, -1.7],
-    "yaw": -90,
-    "st": "estate",
-    "c": 6
-   },
-   {
-    "kit": "car",
-    "at": [1.6, -24],
-    "yaw": 180,
-    "st": "hatch",
-    "c": 3
-   }
-  ]
+  "things": []
  },
  "shots": {
   "aerial": [

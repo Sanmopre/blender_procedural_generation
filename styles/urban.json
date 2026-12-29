@@ -15,6 +15,7 @@
   "yard": {"cls": "concrete"},
   "cars": 0.8,
   "lights": true,
+  "people": 1.0,
   "life": ["shop_fronts", "wall_side", "ground"],
   "skip": [6, 11]
  },

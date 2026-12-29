@@ -1,0 +1,39 @@
+"""People in the streets: the figures of assets/people (scripts/make_people.py) in changing clothes. Origin on the ground
+between the feet (seated ones: below the hips), looking towards +Y."""
+import json
+from pathlib import Path
+import numpy as np
+
+KITS = {}
+DIR = Path(__file__).resolve().parent.parent / 'assets' / 'people'
+_file = {}
+
+# what the figures wear: parts of a figure -> names in M['wear'], one row per variant c
+TOPS = {'shirt': ['white', 'sky', 'pink', 'denim'], 'tee': ['white', 'navy', 'red', 'mustard'], 'jacket': ['navy', 'olive', 'black', 'sand'], 'cardigan': ['grey', 'wine', 'teal', 'brown'],
+        'hoodie': ['grey', 'navy', 'mustard', 'teal'], 'suit': ['anthracite', 'navy', 'brown', 'grey'], 'dress': ['red', 'teal', 'white', 'navy']}
+LEGS = {'jeans': ['denim', 'navy', 'black', 'denim'], 'slim': ['black', 'denim', 'white', 'grey'], 'trousers': ['anthracite', 'sand', 'grey', 'navy'], 'shorts': ['sand', 'denim', 'olive', 'navy'], 'skirt': ['wine', 'black', 'denim', 'olive']}
+HAIR = {0: ['brown', 'black', 'brown', 'black'], 1: ['brown', 'black', 'blond', 'auburn'], 5: ['black'], 6: ['black'], 7: ['brown', 'black', 'blond', 'brown']}
+
+
+def figures():
+    if not _file:
+        z = np.load(DIR / 'people.npz', allow_pickle=False)
+        _file.update({k: z[k] for k in z.files})
+    return _file
+
+
+def _figure(mk, M, v='man_walk', c=0):
+    F = figures(); I = json.loads(str(F[v + '_info'])); W = I['wear'].split(); R = M['wear']; pick = lambda q: q[c % len(q)]
+    top = pick(next(TOPS[w] for w in W if w in TOPS)); legs = next((pick(LEGS[w]) for w in W if w in LEGS), top)
+    hair = 'grey_hair' if I['age'] > .8 else pick(HAIR.get(I['skin'], HAIR[0])) + '_hair'
+    mats = [M['skin'][I['skin']], R[hair], R[top], R[legs], R['shoe_white' if 'sneakers' in W and c % 2 else pick(['leather', 'black', 'leather', 'anthracite'])],
+            R['sole_white'] if 'sneakers' in W else R['black'], R[pick(['leather', 'black', 'olive', 'wine'])], R['black'], R[pick(['white', 'sky', 'white', 'grey'])]]
+    vs, f, m, uv = (F[f'{v}_{mk.lod}_{a}'] for a in ('v', 'f', 'm', 'uv'))
+    b = len(mk.v); mk.v += [tuple(p) for p in vs.astype(float).tolist()]
+    for t, k, q in zip((f.astype(int) + b).tolist(), m.tolist(), uv.astype(float).tolist()):
+        mk.f.append(tuple(t)); mk.m.append(mats[k]); mk.s.append(True); mk.n.append(None)
+        mk.uv.append([tuple(a) for a in q] if q[0][0] == q[0][0] else None)
+
+
+KITS['person'] = _figure                       # on their feet: may be moved a little (blender/collisions.py)
+KITS['sitter'] = _figure                       # on a chair or a bench

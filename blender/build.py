@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.append(os.path.join(ROOT, 'scripts'))
-for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util', 'surfaces'):
+for m in ('gn', 'materials', 'kits', 'main_tree', 'site_tree', 'meshkit', 'facade_kits', 'street_kits', 'world_materials', 'world_kits', 'nature_kits', 'vehicle_kits', 'place_kits', 'people_kits', 'kit_library', 'collisions', 'props_kits', 'props_tree', 'lod', 'site_build', 'render', 'export_util', 'surfaces'):
     sys.modules.pop(m, None)
 import materials, kits, main_tree, site_build, lod, kit_library, collisions, facade_kits
 

@@ -17,11 +17,11 @@ GOLDEN = 2.39996323
 SPECIES = [
     # crown = ellipsoid envelope (centre height above the trunk base, radii xy / z) filled with foliage cards
     dict(name='Plane', trunk=3.1, lead=4.4, r0=0.19, np=10, f0=0.38, f1=0.97, el=(0.55, 1.2), lp=3.9, top=0.5,
-         droop=0.3, ns=9, ls=1.9, nleaf=14, card=0.52, wob=0.35, cz=6.6, crx=3.7, crz=3.0, ncard=2300),
+         droop=0.3, ns=9, ls=1.9, nleaf=14, card=0.52, wob=0.35, cz=6.6, crx=3.7, crz=3.0, ncard=4200),
     dict(name='Sophora', trunk=2.4, lead=3.0, r0=0.16, np=9, f0=0.42, f1=0.97, el=(0.35, 1.0), lp=3.4, top=0.65,
-         droop=0.5, ns=8, ls=1.6, nleaf=13, card=0.55, wob=0.45, cz=5.2, crx=3.4, crz=2.3, ncard=2000),
+         droop=0.5, ns=8, ls=1.6, nleaf=13, card=0.55, wob=0.45, cz=5.2, crx=3.4, crz=2.3, ncard=3700),
     dict(name='Privet', trunk=1.8, lead=1.9, r0=0.1, np=8, f0=0.35, f1=0.97, el=(0.55, 1.25), lp=1.8, top=0.7,
-         droop=0.15, ns=6, ls=0.9, nleaf=10, card=0.44, wob=0.25, cz=3.4, crx=1.9, crz=1.7, ncard=2000),
+         droop=0.15, ns=6, ls=0.9, nleaf=10, card=0.44, wob=0.25, cz=3.4, crx=1.9, crz=1.7, ncard=3400),
 ]
 LODS = 3
 
@@ -186,12 +186,14 @@ def kit_tree(name, M, sp, lod, var=0):
     groups = []
     if lod == 0:
         groups.append(place(t.join(*leaf_hosts), P['card'] * 0.85, s0 + 10))
-    n_env = int(P['ncard'] * (1.0, 0.38, 0.16)[lod])
-    env_s = P['card'] * (1.0, 1.55, 2.4)[lod]
+    n_env = int(P['ncard'] * (1.0, 0.24, 0.09)[lod])
+    env_s = P['card'] * (.78, 1.45, 2.4)[lod]
     sph = t.n('GeometryNodeMeshIcoSphere', {'Radius': 1.0, 'Subdivisions': 3})['Mesh']
     ep = t.n('GeometryNodeDistributePointsOnFaces', {'Mesh': sph, 'Density': n_env / 12.566, 'Seed': s0 + 20})['Points']
     e = t.pos()
-    lump = 1.0 + (t.n('ShaderNodeTexNoise', {'Vector': e, 'W': float(s0), 'Scale': 1.2}, noise_dimensions='4D')['Factor'] - 0.5) * 0.5
+    # the crown is a heap of boughs with gaps between them, not a ball
+    lump = 1.0 + (t.n('ShaderNodeTexNoise', {'Vector': e, 'W': float(s0), 'Scale': 1.2}, noise_dimensions='4D')['Factor'] - 0.5) * 0.7 + \
+        (t.n('ShaderNodeTexNoise', {'Vector': e, 'W': float(s0 + 3), 'Scale': 3.4}, noise_dimensions='4D')['Factor'] - 0.5) * 0.55
     depth = lump * t.rand(0.62, 1.0, id=t.index(), seed=s0 + 21)
     ep = t.set_pos(ep, pos=t.vec(e.x * P['crx'], e.y * P['crx'], e.z * P['crz']) * depth + crown_c)
     ep = t.delete(ep, t.pos().z.lt(P['trunk'] + 0.6), 'POINT')

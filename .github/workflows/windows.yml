@@ -2,15 +2,16 @@
 # -Buildings blender of https://github.com/Sanmopre/spain_tileset_generator, with this version of the generator and the real
 # Blender, for a few buildings of La Latina in Madrid. That repository is public and cannot read this one, so the run is here;
 # it builds the tiler and the workspace (artifacts of its workflow "checks"), which saves this repository's minutes: Windows
-# counts double. By hand (Actions > windows > Run workflow), or when this file changes.
+# counts double. By hand (Actions > windows > Run workflow), or when this file changes. A branch runs with the branch of the
+# same name there, if there is one (a change of the contract is made in both), else with main.
 name: windows
 
 on:
   workflow_dispatch:
     inputs:
       pipeline:
-        description: Branch of spain_tileset_generator
-        default: main
+        description: Branch of spain_tileset_generator (empty for the one of the same name, or main)
+        default: ""
   push:
     paths: [".github/workflows/windows.yml"]
 
@@ -33,10 +34,23 @@ jobs:
       run:
         shell: powershell        # the one of Windows, as run_pipeline.ps1 is started by hand
     steps:
+      - name: Branch of the pipeline
+        id: pipeline
+        env:
+          ASKED: ${{ inputs.pipeline }}
+        run: |
+          $b = $env:ASKED
+          if (-not $b) {
+              $same = git ls-remote --heads "https://github.com/$env:PIPELINE" "refs/heads/$env:GITHUB_REF_NAME"
+              if ($LASTEXITCODE -ne 0) { throw "cannot list the branches of $env:PIPELINE" }
+              $b = if ($same) { $env:GITHUB_REF_NAME } else { "main" }
+          }
+          "$env:PIPELINE, branch $b" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          "branch=$b" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
       - uses: actions/checkout@v7
         with:
           repository: ${{ env.PIPELINE }}
-          ref: ${{ inputs.pipeline || 'main' }}
+          ref: ${{ steps.pipeline.outputs.branch }}
       - uses: actions/checkout@v7
         with:
           path: external/blender_procedural_generation
@@ -48,10 +62,15 @@ jobs:
       - name: Tiler and workspace, built by the other repository
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.pipeline.outputs.branch }}
         run: |
           foreach ($a in @(@("tiler-windows", "tiler\build\release"), @("workspace-latina", "ws\latina"))) {
-              $id = gh api "repos/$env:PIPELINE/actions/artifacts?name=$($a[0])&per_page=1" --jq '.artifacts[0].id'
-              if (-not $id) { throw "no artifact $($a[0]): run the workflow checks of $env:PIPELINE" }
+              # the newest one of that branch; the workspace is not made for every push, then the newest of all
+              $all = (gh api "repos/$env:PIPELINE/actions/artifacts?name=$($a[0])&per_page=100" | ConvertFrom-Json).artifacts | Where-Object { -not $_.expired }
+              $of = @($all | Where-Object { $_.workflow_run.head_branch -eq $env:BRANCH })
+              if (-not $of.Count -and $a[0] -eq "workspace-latina") { $of = @($all) }
+              $id = if ($of.Count) { $of[0].id }
+              if (-not $id) { throw "no artifact $($a[0]): run the workflow checks of $env:PIPELINE on $env:BRANCH" }
               cmd /c "gh api repos/$env:PIPELINE/actions/artifacts/$id/zip > artifact.zip"
               if ($LASTEXITCODE -ne 0) { throw "cannot download $($a[0])" }
               New-Item -ItemType Directory -Force $a[1] | Out-Null
