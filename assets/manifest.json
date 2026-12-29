@@ -109,7 +109,9 @@
       "concrete_road_barrier": "industrial yards",
       "lifebuoy": "beach, pier",
       "wooden_crate_01": "yards",
-      "stone_fire_pit": "gardens"
+      "stone_fire_pit": "gardens",
+      "hand_truck": "deliveries",
+      "portable_generator": "roadworks"
     }
   },
   "polyhaven_model_maps": {

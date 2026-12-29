@@ -556,6 +556,7 @@ for r in roads:
             except Exception:
                 pass
 park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polygon()
+clear_of = unary_union([clear_of] + [r['line'].buffer(r['lanes'] * r['lw'] / 2, cap_style='flat') for r in roads])      # lanes stay empty where they run over a paved square, too
 plan = {'side': side.difference(clear_of), 'curb': curb, 'ped': ped.difference(clear_of), 'green': green.difference(clear_of), 'tree_plazas': [g.difference(clear_of) for g in tree_plazas], 'yard': yard.intersection(BOX).difference(clear_of), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
                  'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
@@ -575,8 +576,14 @@ for f in osm.get('fences', []) + gardens[0]:
             x, y = a[0] + (b[0] - a[0]) * (i + .5) / n, a[1] + (b[1] - a[1]) * (i + .5) / n
             given.append({'k': f['k'], 'p': [round(x, 3), round(y, 3), round(surface_z(x, y), 4)], 'yaw': round(yaw, 4), 's': [round(L_ / n / f['L'], 4), 1, 1], 'given': 1})
 plan['given'] = given
-props = Planner(plan).run() + [{'k': 5, 'v': 0, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'yaw': round(a, 4), 's': 1.0} for x, y, z, a in bridge_lamps]
-street = given + street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
+planner = Planner(plan)
+props = planner.run() + [{'k': 5, 'v': 0, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'yaw': round(a, 4), 's': 1.0} for x, y, z, a in bridge_lamps]
+plan.update(curbs=planner.lines, ped_half=ped_half, bases=bases, **{k: inp.get(k, []) for k in ('segments', 'openings', 'decor', 'buildings')})      # the fronts, for what leans on them or hangs from them
+life = street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG)
+street = given + life.run()
+if life.holes:                              # open pits of roadworks (scripts/clutter.py)
+    pits = unary_union(life.holes)
+    areas_out.update({k: {'dz': dz, 'polys': rings(g.difference(pits))} for k, (g, dz) in AREAS.items() if g.intersects(pits)})
 street += [{'k': 'street_light|' + json.dumps({'arm': p_['arm'], 'c': plan['seed'] % 2, 'h': p_['h']}), 'p': [p_['x'], p_['y'], p_['z']], 'yaw': p_['yaw'], 's': [1, 1, 1]} for p_ in props if p_['k'] == 13]
 props = [p_ for p_ in props if p_['k'] != 13]
 _kc = {}

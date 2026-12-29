@@ -12,6 +12,7 @@
   "streets": ["MERCER ST", "CANAL ST"]
  },
  "street": {
+  "clutter": {"graffiti": 1.6, "bills": 1.5},
   "yard": {"cls": "concrete"},
   "cars": 0.8,
   "lights": true,

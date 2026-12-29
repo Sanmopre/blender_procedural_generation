@@ -24,13 +24,18 @@ LOOSE = collections.OrderedDict([
     ('awning', (OUT, (1, .92))), ('downpipe', (SIDE, (1,))), ('blade_sign', (UPDOWN + OUTDOWN, (1,))), ('urn', (SHIFT, (1,))), ('flag', (UPDOWN, (1, .8))), ('lantern', (UPDOWN + OUTDOWN, (1, .8))),
     ('plate', (UPDOWN, (1, .8))), ('giant_order', (SHIFT, (1,))), ('lettering', (UPDOWN, (1, .8))), ('pilaster', (SHIFT, (1,))), ('medallion', (SIDE, (1, .8))), ('meterbox', (SIDE, (1,))), ('box_flowers', (SHIFT, (1,))),
     ('aircon', (UPDOWN, (1, .8))), ('laundry', (UPDOWN, (1,))), ('dish', (UPDOWN, (1, .75))), ('wallpot', (UPDOWN, (1, .8))),
-    ('ivy', (SIDE, (1, .8, .6))), ('model:security_camera_01', (UPDOWN + OUTDOWN, (1,))), ('model:lion_head', (SIDE, (1, .8))), ('vent', (UPDOWN, (1,))), ('pot_plant', (POT, (1, .8, .62, .48))), ('model', (POT, (1, .8, .62, .48)))])
+    ('ivy', (SIDE, (1, .8, .6))), ('model:security_camera_01', (UPDOWN + OUTDOWN, (1,))), ('model:lion_head', (SIDE, (1, .8))), ('vent', (UPDOWN, (1,))), ('pot_plant', (POT, (1, .8, .62, .48))), ('model', (POT, (1, .8, .62, .48))),
+    ('graffito', (SHIFT, (1,))), ('bills', (SHIFT, (1,))), ('notice', (SHIFT, (1,)))])
 ROUND = [(0, 0, 0)] + [(r * math.cos(a), r * math.sin(a), 0) for r in (.4, .8, 1.3) for a in (0, .79, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5)]
+NUDGE = [(0, 0, 0), (.08, 0, 0), (-.08, 0, 0), (0, .06, 0)]                          # clutter stays where it was planned: a lane or a door may be close
+WIRE = [(0, y, z) for z in (0, .3, -.2, .6) for y in (0, .3, -.3)]
 STREET = collections.OrderedDict([
     ('tree', (ROUND, (1, .88, .76, .64))), ('car', (SIDE, (1,))), ('shrub', (ROUND, (1, .8, .6))), ('park_bench', (ROUND, (1,))), ('food_truck', (SIDE, (1,))),
     ('model', ([(0, 0, 0)] + [(r * math.cos(a), r * math.sin(a), 0) for r in (.3, .6, 1.0) for a in (0, 1.57, 3.14, 4.71)], (1,))),
     ('crates', (SIDE, (1,))), ('advert', (SIDE, (1,))), ('planter', (SIDE, (1, .85))),
     ('parasol', ([(0, 0, 0)] + [(x, y, 0) for x in (-.2, .2) for y in (-.2, .2)], (1, .9, .8))),
+    *((k, (SHIFT, (1,))) for k in ('trench', 'pit_edge', 'works_fence', 'sand_heap', 'stones', 'works_sign', 'cone', 'scaffold', 'skip', 'toilet', 'poster_column', 'utility_pole', 'pole_wires')),
+    *((k, (NUDGE, (1,))) for k in ('bicycle', 'moped', 'kick_scooter', 'parcels', 'bottle_crates', 'kegs', 'gas_bottles')), ('cable_span', (WIRE, (1,))),
     ('sitter', (SHIFT, (1,))), ('person', (ROUND, (1,))),
     ('sail', ([(0, y, z) for z in (0, .5, -.5, 1.0, 1.6) for y in (0, .8, -.8)], (1, .9, .8, .7))),
     ('bulbs', ([(0, y, z) for z in (0, .4, -.4, .9, 1.4) for y in (0, .8, -.8)], (1, .94, .86, .78))),
@@ -48,6 +53,7 @@ for _g in (('curtain', 'lobby', 'corner_post', 'crown', 'canopy', 'wall_sign'), 
            ('timber_bay', 'joist_end', 'gable_frame', 'frame', 'sill', 'box_flowers', 'surround', 'door', 'quoins', 'shop', 'gable_window'), ('lintel', 'frame', 'door_hood', 'plank_door', 'quoins', 'surround', 'sill', 'shutters'),
            ('fire_escape', 'frame', 'sill', 'surround'), ('stained', 'surround'), ('bell', 'surround'), ('bell', 'louvre'), ('church_portal', 'church_door', 'surround', 'oculus', 'entablature'), ('hall_window', 'surround'), ('fronton', 'balustrade', 'lettering', 'urn'), ('dome', 'chapitel', 'monitor', 'espadana', 'eave'), ('louvre', 'surround'), ('church_door', 'surround'), ('barn_door', 'surround'), ('terrace', 'frame'), ('house_door', 'porch'),
            ('sawtooth', 'sawtooth'), ('light_band', 'light_band'), ('glass_rail', 'glass_rail'), ('dock', 'wall_lamp'), ('tile_coping', 'tile_coping'),
+           ('trench', 'pit_edge'), ('works_fence', 'works_fence'), ('utility_pole', 'pole_wires', 'cable_span'), ('bicycle', 'prop:8'),
            ('board_fence', 'picket', 'hedge', 'drystone', 'post_rail', 'chainlink', 'gate_post', 'kerb_seat', 'sea_wall', 'beach_steps'), ('tree', 'shrub', 'hedge', 'flower_bed'), ('container', 'container'), ('pipe_rack', 'silo')):
     FITS |= {frozenset((a, b)) for a in _g for b in _g}
 

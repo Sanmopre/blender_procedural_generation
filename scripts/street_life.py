@@ -3,7 +3,7 @@ fills the pedestrian streets, squares and sidewalks with improvised, plausible e
 
   cafe terraces with parasols in front of the bars, shade sails, light strings and bunting across narrow streets, a fountain
   or bandstand and a kiosk in the squares, planters, barrels, boards, fruit crates, utility cabinets, rubbish bags, covered
-  parked cars, drain gratings, utility covers, stains and fallen leaves, and people.
+  parked cars, everyday clutter (clutter.py), drain gratings, utility covers, stains and fallen leaves, and people.
 
 Output rows: {k: "kit|{parameters}" (blender/street_kits.py, facade_kits.py or an imported model), p, yaw, s}
 """
@@ -13,6 +13,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely import affinity
 from furniture import R as PROP_R
+import clutter
 
 
 LIFE = ['squares', 'shop_fronts', 'big_terraces', 'overhead', 'wall_side', 'ground']
@@ -117,7 +118,7 @@ class StreetLife:
         for sh in self.shops:
             c, s = math.cos(sh['yaw']), math.sin(sh['yaw'])
             at = lambda u, o: (sh['x'] + c * u - s * o, sh['y'] + s * u + c * o)
-            if not sh['open']:
+            if not sh['open'] or not self.c['BOX'].buffer(-1.5).contains(Point(at(0, .5))):        # (beyond the box there is no street)
                 continue
             t = sh['trade']
             if t in ('BAR', 'CAFETERÍA', 'HELADERÍA', 'BODEGA', 'PANADERÍA'):
@@ -378,14 +379,16 @@ class StreetLife:
         zones = self.c.get('styles_here') or [self.st]                  # the styles choose
         life = [f for f in LIFE if any(f in st.get('life', LIFE) for st in zones)]
         self.terraces, self.tables = [], []
+        extra = clutter.Clutter(self); self.holes = extra.holes
+        extra.early()
         self.cars()
         for f in life:
             if f == 'ground':                                           # (the ground goes around the people)
-                self.doing = None; self.people()
+                self.doing = None; extra.late(); self.people()
             self.doing = f if len(zones) > 1 else None
             getattr(self, f)()
         if 'ground' not in life:
-            self.doing = None; self.people()
+            self.doing = None; extra.late(); self.people()
         return self.rows
 
 
