@@ -6,7 +6,6 @@ Called by scripts/make_textures.py; by hand: python scripts/tree_pictures.py
 """
 import os, sys
 import numpy as np
-from PIL import Image
 
 from tree_table import BARK, FRUIT, LEAF, SPECIES
 
@@ -62,6 +61,7 @@ def srgb(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.0
 
 
 def picture(path, tint, size=1024):
+    from PIL import Image               # (here, as blender/tree_kits.py imports this file: Blender's own Python has no PIL and no scipy)
     im = Image.open(path)
     im = im.convert('RGBA'); im = im.reduce(max(1, im.width // size)) if im.width > size else im
     a = np.asarray(im, np.float32) / 255
@@ -127,6 +127,7 @@ def spread(a, cover):
 def make(force=False):
     from concurrent.futures import ProcessPoolExecutor
     from multiprocessing import get_context
+    from PIL import Image
     out = [os.path.join(GEN, n) for n in NAMES]; src = [os.path.join(ROOT, 'scripts', f) for f in ('tree_pictures.py', 'make_trees.py', 'tree_table.py', 'foliage.py')]
     if not force and all(os.path.exists(o) and os.path.getmtime(o) >= max(map(os.path.getmtime, src)) for o in out):
         return

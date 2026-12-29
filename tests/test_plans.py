@@ -208,6 +208,12 @@ def test_trees_far_away_are_pictures_on_cards():
     assert np.allclose(normals[h // 8, w // 4], [0, 1, 0])                       # up in the world is up in the picture
 
 
+def test_what_blender_reads_needs_only_numpy():
+    """the Python inside Blender has neither PIL nor scipy, unlike the bpy module"""
+    code = "import sys; sys.path.insert(0, 'scripts'); sys.modules.update(PIL=None, scipy=None); import tree_pictures, tree_table"
+    subprocess.run([sys.executable, '-c', code], cwd=ROOT, check=True)
+
+
 def test_a_corner_with_two_points_stays_a_corner():
     """the tower of a palace became a triangle: both points at its corner went, each because of the other"""
     import roofs
