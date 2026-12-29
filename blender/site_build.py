@@ -169,6 +169,18 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     me = bpy.data.meshes.new('SB_Context'); me.from_pydata(v, [], f)
     _add_attr(me, 'height', 'FACE', h); _add_attr(me, 'base', 'FACE', b)
     context = _obj('SB_Context', me, c_in)
+    # stairs, bridges, retaining walls (scripts/works.py)
+    v, f, mi_ = [], [], []
+    R = site.get('works', [])
+    mats = sorted({r['m'] for r in R})
+    for r in R:
+        k = len(v); v += r['v']; f += [[k + i for i in q] for q in r['f']]; mi_ += [mats.index(r['m'])] * len(r['f'])
+    me = bpy.data.meshes.new('SB_Works'); me.from_pydata(v, [], f)
+    for k in mats:
+        a, _, i = k.partition(':')
+        me.materials.append(M[a][int(i)] if i else M[a])
+    me.polygons.foreach_set('material_index', mi_)
+    works = _obj('SB_Works', me, c_in)
     # planned street props (scripts/furniture.py)
     P = site.get('props', [])
     if space is not None:
@@ -190,7 +202,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
         ids = {s.name: s.identifier for s in tree.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
         mi = mod.properties.inputs
         for k, o in (('Terrain', terrain), ('Areas', areas), ('Lines', lines), ('Crossings', crossings),
-                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls)):
+                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls), ('Works', works)):
             getattr(mi, ids[k]).value = o
         getattr(mi, ids['Layer']).value = layer
         objs.append(ob)
@@ -225,7 +237,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
             rows = collisions.settle(rows, shape_of(specs, colls), collisions.STREET, space, log=log, name='street')
             log('pieces that still cut each other:', collisions.audit(space) or 'none')
         trees = {i for k, i in idx.items() if k.partition('|')[0] in ('tree', 'street_tree')}
-        for name, group, mine in (('Street_kits', 'Street', [r for r in rows if idx[r['k']] not in trees]), ('Street_trees', 'Trees', [r for r in rows if idx[r['k']] in trees])):
+        for name, group, mine in (('Street_kits', 'Street', [r for r in rows if idx[r['k']] not in trees]), ('Trees_kits', 'Trees', [r for r in rows if idx[r['k']] in trees])):
             if not mine:
                 continue
             me = bpy.data.meshes.new(f'SB_{name}'); me.from_pydata([r['p'] for r in mine], [], [])

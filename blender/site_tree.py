@@ -7,6 +7,7 @@ Data objects (built by build.py from data/site_*.json):
   Crossings 2-point edges (zebra crossings), attr w
   Curbs     carriageway boundary polylines, road on the LEFT of the direction of travel
   Axes      road centre lines clipped to the asphalt (manholes)
+  Works     solids of stairs, bridges and retaining walls (scripts/works.py), with their materials
   Context   footprints of neighbouring (not generated) buildings, face attrs height, base
 
 Layer input: 0 = ground surfaces + markings + road fixtures, 2 = context massing.
@@ -56,7 +57,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     INTERSECT with an empty prism returns the whole terrain solid, so missing classes must be skipped."""
     t = Tree('SB_Site',
              ins=[('Geometry', 'GEO'), ('Terrain', 'OBJ'), ('Areas', 'OBJ'), ('Lines', 'OBJ'), ('Crossings', 'OBJ'),
-                  ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Context', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'),
+                  ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Context', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'), ('Works', 'OBJ'),
                   ('Layer', 'INT', 0)],
              outs=[('Geometry', 'GEO')])
     A = t.attr
@@ -227,7 +228,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     walls = t.translate_inst(walls, t.vec(0, 0, -0.6), local=False)
     coping = t.instance(t.set_pos(wpts, offset=(0, 0, wall_h)), t.xform(t.setmat(unit, M['stone']), t=(0, 0, 0.5)),
                         rot=wpc['Rotation'], scale=t.vec(0.86, 0.38, 0.07))
-    layer0 = t.realize(t.join(ground_all, paint, patches, drains, manholes, walls, coping))
+    layer0 = t.realize(t.join(ground_all, paint, patches, drains, manholes, walls, coping, obj('Works')))
     layer0 = t.group(uv_tree, {'Geometry': layer0})[0]
     p = t.pos(); ca, sa = math.cos(angle), math.sin(angle)
     along = t.vec((p.x * ca + p.y * sa) / 8.0, (p.y * ca - p.x * sa) / 8.0, 0)
