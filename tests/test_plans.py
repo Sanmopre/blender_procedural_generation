@@ -214,3 +214,57 @@ def test_a_corner_with_two_points_stays_a_corner():
     assert len(roofs.clean([(0, 0), (6, 0), (6, 6), (6, 6.05), (0, 6)])) == 4
     assert len(roofs.clean([(0, 0), (6, 0), (6.05, 0), (6, 6), (0, 6)])) == 4
     assert len(roofs.clean([(6.05, 0), (6, 6), (0, 6), (0, 0), (6, 0)])) == 4
+
+
+def test_public_buildings_fly_the_flags_of_their_place():
+    import facade, layout
+    civic = lambda preset: facade.choose_style('town hall', 1900, '', 3, [], preset, {'family': 'civic'}, None)['flags']
+    assert civic(layout.load_style('andalusian')['buildings']) == ['spain', 'andalusia', 'eu']
+    assert civic({'lang': 'es'}) == ['spain', 'eu']                     # anywhere else in Spain
+    assert civic({'lang': 'de'}) == ['eu']
+
+
+@pytest.fixture(scope='module')
+def named(tmp_path_factory):
+    """public buildings with a name: every kind that shows one, two to five floors, narrow and wide, several looks (they follow from ref)"""
+    import layout, district
+    folder = tmp_path_factory.mktemp('named')
+    with open(hill.write(folder), encoding='utf-8') as f:
+        q = json.load(f)
+    q['buildings'] = [{**hill.building(f'{kind}{i}', (hill.rect(-150 + 45 * i, -120 + 50 * k, 12 + 6 * i, 14 + 2 * i), 2 + (i + k) % 4), use='4_3_publicServices', year=1890),
+                       'kind': kind, 'name': 'Palacio de los Vargas'} for k, kind in enumerate(('palace', 'museum', 'market', 'school', 'theatre')) for i in range(6)]
+    q['ways'] = [{'id': f'w{k}', 'pts': [[hill.CX - 170, hill.CY - 126 + 50 * k], [hill.CX + 170, hill.CY - 126 + 50 * k]], 'nodes': [2 * k, 2 * k + 1], 'tags': {'highway': 'residential'}} for k in range(5)]
+    b, s, out = (folder / f for f in ('buildings.json', 'streets.json', 'named.json'))
+    district.convert(q, folder, layout.load_style('andalusian'))
+    run('scripts/prep.py', b, 1e6, out, '--osm', s, '--ring', 0, '--style', 'andalusian')
+    return load(out)
+
+
+def test_names_are_clear_of_windows_and_pilasters(named):
+    walls, shown = {}, 0
+    for r in named['decor']:
+        walls.setdefault(r['bid'], []).append((*r['k'].split('|', 1), r['p'], r['yaw']))
+    for r in named['decor']:
+        kit, args = r['k'].split('|', 1)
+        if kit not in ('lettering', 'wall_sign'):
+            continue
+        shown += 1
+        a, p = json.loads(args), r['p']
+        h = a['h']; w = min(a['w'], len(a['text']) * h * .92)                   # (capitals: .95 of h high, at most .92 of it wide)
+        c, s = math.cos(r['yaw']), math.sin(r['yaw'])
+        for k, b, q, yaw in walls[r['bid']]:
+            u, n = (q[0] - p[0]) * c + (q[1] - p[1]) * s, (q[1] - p[1]) * c - (q[0] - p[0]) * s
+            b = json.loads(b)
+            if abs(n) > .5 or abs(math.sin(yaw - r['yaw'])) > .1:
+                continue
+            if k in ('pane', 'surround', 'hall_window', 'door'):
+                side = {'quoin': (.30, .36), 'mould': (.17, .17)}.get(b.get('st'), (.13, .13)) if k == 'surround' else (0, 0)
+                half, low, high = b['w'] / 2 + side[0], q[2] + b.get('z', 0), q[2] + b.get('z', 0) + b['h'] + side[1]
+            elif k == 'pilaster':
+                half, low, high = .29, q[2], q[2] + b['h']
+            elif k == 'model':
+                half, low, high = .3, q[2] - .3, q[2] + .3
+            else:
+                continue
+            assert abs(u) > w / 2 + half or high < p[2] - h / 2 or low > p[2] + h / 2, (r, k, b, q)
+    assert shown > 20

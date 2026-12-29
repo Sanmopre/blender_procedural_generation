@@ -9,6 +9,7 @@
    {"height": [2, 4]}
   ],
   "lang": "es",
+  "flags": ["spain", "andalusia", "eu"],
   "streets": ["C/ MARINA", "C/ PUERTO", "C/ RÁBIDA", "C/ PALOS"]
  },
  "street": {

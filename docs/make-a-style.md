@@ -12,7 +12,7 @@ python scripts/generate.py my_town --draft
 |---|---|
 | `title`, `about` | The words on these pages. |
 | `seed` | Another number gives another town of the same kind. |
-| `buildings` | Which families of building are used and how often, wall and roof materials, shop language, street names. |
+| `buildings` | Which families of building are used and how often, wall and roof materials, shop language, street names. `flags`: what public buildings fly (`spain`, `andalusia`, `eu`); without it Spain and the EU, or only the EU where the language is not Spanish. |
 | `street` | Pavement width, parked cars (`cars`: the share of the parking spaces that is taken; the driving lanes always stay empty, for traffic of your own), people (`people`: how many walk or stand per 100 m² of pavement; 1 when left out, 0 for none), traffic lights, tall road lights along roads with at least 5 m of lanes and parking (`skip` 13 leaves them out), café tables, awnings, which street furniture is left out, and the [trees](#trees). |
 | `look` | Another surface for a class of ground, such as cobbles in place of asphalt. |
 | `layout` | The two streets, and what stands on each of the four corners. |
