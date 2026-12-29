@@ -20,8 +20,9 @@ def unit(a):
 
 
 class Mesh:
-    def __init__(self, lod=0):
-        self.lod = lod
+    def __init__(self, lod=0, mid=False):
+        """lod: 0 close, 1 lighter, 2 flat shapes. mid: of the flat ones, the richer set that stands on the wall in front of the pane"""
+        self.lod, self.mid = lod, mid
         self.v, self.f, self.m, self.uv, self.s, self.n = [], [], [], [], [], []       # n: normals per corner of a face or None
 
     # ------------------------------------------------------------ raw

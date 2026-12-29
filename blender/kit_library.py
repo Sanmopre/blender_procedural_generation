@@ -35,23 +35,23 @@ def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None
     return me
 
 
-def make(spec, M, lod):
+def make(spec, M, lod, mid=False):
     name, _, js = spec.partition('|')
     kw = json.loads(js) if js else {}
     if name == 'model':
         return _model(M, lod, **kw)
-    mk = meshkit.Mesh(lod)
+    mk = meshkit.Mesh(lod, mid)
     KITS[name](mk, M, **kw)
     return mk
 
 
-def collection(cname, specs, M, lod, parent=None):
+def collection(cname, specs, M, lod, parent=None, mid=False):
     c = bpy.data.collections.new(cname)
     (parent or bpy.context.scene.collection).children.link(c)
     tris = 0
     for i, spec in enumerate(specs):
         nm = f'K{i:04d}_L{lod}'
-        r = make(spec, M, lod)
+        r = make(spec, M, lod, mid)
         me = r if isinstance(r, bpy.types.Mesh) else r.to_mesh(nm, materials.UV_SCALE)
         me.name = nm + '_' + spec.partition('|')[0]
         ob = bpy.data.objects.new(f'{cname}_{i:04d}', me)

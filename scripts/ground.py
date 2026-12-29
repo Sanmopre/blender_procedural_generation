@@ -4,9 +4,10 @@ import math
 import numpy as np
 
 
-def sampler(osm, dem, centre, box):
+def sampler(osm, dem, centre, box, area=None):
     """function (x, y) -> metres, local coordinates. osm: the street file, whose "relief" replaces the height model in invented
-    places, and whose "blend_border" leads the smooth ground over to the measured one along the edge of the box"""
+    places, and whose "blend_border" leads the smooth ground over to the measured one along the edge of the box, or of the area
+    in it that is built (a shapely polygon), where that is no rectangle"""
     relief = osm.get('relief')
     X0, Y0, X1, Y1 = box
     CX, CY = centre
@@ -51,8 +52,20 @@ def sampler(osm, dem, centre, box):
     if not border:
         return lambda lx, ly: read(smooth, lx, ly)
 
+    if area is not None:
+        from shapely.geometry import Point
+        from shapely.prepared import prep
+        inner, inside, edge = prep(area.buffer(-border, join_style='mitre')), prep(area), area.boundary
+
+        def depth(lx, ly):
+            p = Point(lx, ly)
+            return border if inner.contains(p) else edge.distance(p) if inside.contains(p) else 0.0
+    else:
+        def depth(lx, ly):
+            return min(lx - X0, X1 - lx, ly - Y0, Y1 - ly)
+
     def at(lx, ly):
-        k = min(lx - X0, X1 - lx, ly - Y0, Y1 - ly) / border
+        k = depth(lx, ly) / border
         k = min(max(k, 0.0), 1.0); k = k * k * (3 - 2 * k)
         z = read(smooth, lx, ly) if k > 0 else 0.0
         return z * k + read(rough, lx, ly) * (1 - k) if k < 1 else z

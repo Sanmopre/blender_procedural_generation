@@ -44,11 +44,14 @@ if 'site_box' in inp:                       # (the buildings of the outer ring s
     X0, Y0, X1, Y1 = inp['site_box']
 BOX = box(X0, Y0, X1, Y1)
 BIG = box(X0 - 40, Y0 - 40, X1 + 40, Y1 + 40)       # work area (avoid boundary artefacts)
+if inp.get('site_cells'):                   # a large place: the blocks it is built in (scripts/blocks.py)
+    BOX = unary_union([box(*c['box']) for c in inp['site_cells']])
+    BIG = BOX.buffer(40, join_style='mitre')
 
 # ------------------------------------------------------------------ DEM
 import ground as heightmap
 RELIEF = osm.get('relief')                  # invented places (scripts/layout.py) bring their own height grid
-dem_at = heightmap.sampler(osm, DEM, (CX, CY), (X0, Y0, X1, Y1))
+dem_at = heightmap.sampler(osm, DEM, (CX, CY), (X0, Y0, X1, Y1), BOX)
 Z0 = round(dem_at(0.0, 0.0), 2)
 STEP = 1.0
 nx, ny = int((X1 - X0) / STEP) + 1, int((Y1 - Y0) / STEP) + 1
