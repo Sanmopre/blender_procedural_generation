@@ -376,7 +376,7 @@ class Clutter:
         if not self.most('poles'): return
         r = self.rnd; trees = [Point(p['x'], p['y']).buffer(3.0 * p['s']) for p in self.life.props if p['k'] in (0, 11)] + [Point(*g['p'][:2]).buffer(3.4 * g['s'][0]) for g in self.c.get('given', []) if g['k'].startswith('tree')]
         crowns = unary_union(trees + [Point(1e6, 0).buffer(1)]); placed = []
-        clear = lambda a, b: not self.house.intersects(LineString([a, b]).buffer(.8))
+        clear = lambda a, b: not self.house.intersects(LineString([a, b]).buffer(.8)); carr = prep(self.c['carr'])      # (at a junction, asphalt of the other street)
         lanes = self.c['roads'] or [{'line': l, 'lanes': 0, 'lw': 0, 'pl': h, 'pr': h} for l, h in zip(self.c['ped_lines'], self.c.get('ped_half', []))]      # (a village has only paths)
         for road in sorted(lanes, key=lambda q: -q['line'].length):
             L = road['line'].intersection(self.box); L = max(getattr(L, 'geoms', [L]), key=lambda g: g.length)
@@ -390,7 +390,7 @@ class Clutter:
                         for e in (0, 1, -1, 2, -2, 3, -3, 4):
                             if not .6 < s + e < L.length - .6: continue
                             a, b = L.interpolate(s + e - .5), L.interpolate(s + e + .5); t = math.atan2(b.y - a.y, b.x - a.x); x, y = (a.x + b.x) / 2 - math.sin(t) * o, (a.y + b.y) / 2 + math.cos(t) * o; d = Point(x, y)
-                            if self.how('poles', x, y) and self.box_p.contains(d) and not self.life.road_p.intersects(d.buffer(.26)) and self.c['BUILD'].distance(d) > 1.2 and not self.keep_p.intersects(d.buffer(.3)) and self.life.free(x, y, .22, self.box_p) and not d.buffer(.3).intersects(self.cross) and all(math.dist((x, y), p[:2]) > 14 for p in placed):
+                            if self.how('poles', x, y) and self.box_p.contains(d) and not self.life.road_p.intersects(d.buffer(.26)) and not carr.intersects(d.buffer(.26)) and self.c['BUILD'].distance(d) > 1.2 and not self.keep_p.intersects(d.buffer(.3)) and self.life.free(x, y, .22, self.box_p) and not d.buffer(.3).intersects(self.cross) and all(math.dist((x, y), p[:2]) > 14 for p in placed):
                                 if not run or clear(run[-1][:2], (x, y)): run.append((x, y, t))
                                 break
                         s += 27

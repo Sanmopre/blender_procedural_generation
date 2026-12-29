@@ -59,6 +59,8 @@ def _import_model(name, coll, ratio=None):
                     m.node_tree.links.remove(l)
             b.inputs['Base Color'].default_value = (.045, .045, .05, 1)
             b.inputs['Alpha'].default_value = 1
+        for l in list(b.inputs['Specular IOR Level'].links) if b else []:      # (a grey picture of the shine: the exporter cannot write it either)
+            m.node_tree.links.remove(l)
     for n in new_names:
         o = bpy.data.objects.get(n)
         if o is not None and o != ob:

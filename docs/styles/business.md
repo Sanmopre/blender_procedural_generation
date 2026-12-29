@@ -26,8 +26,8 @@ Office towers with four kinds of curtain wall over tall lobbies, a four-lane ave
 | Windows, doors and shopfronts cut into the walls | 0 |
 | Pieces on the façades and roofs | 2,451 |
 | Different kinds of piece | 82 |
-| Triangles in the web model | 757,509 |
-| Download size of the web model | 18.0 MB |
+| Triangles in the web model | 1,984,085 |
+| Download size of the web model | 28.4 MB |
 
 ## Build it
 

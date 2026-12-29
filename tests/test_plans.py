@@ -138,6 +138,24 @@ def test_clutter_stands_apart_and_off_the_lanes(planned):
     assert not [(r, q) for r, a in things for q, b in others if a.intersects(b)]
 
 
+def test_poles_stand_beside_the_asphalt(planned):
+    """at a junction the line along one street comes to the other one"""
+    _, _, site = planned
+    road = [Polygon(g[0], g[1:]) for k in ('asphalt', 'gutter') for g in site['areas'][k]['polys'] if len(g[0]) > 3]
+    for r in site['street']:
+        if r['k'].startswith('utility_pole'):
+            assert not any(q.contains(Point(r['p'][:2])) for q in road), r
+
+
+def test_dirt_of_a_drain_lies_along_a_drain(planned):
+    _, town, site = planned
+    walls = [Polygon(p['poly']) for p in town['parts']]; grates = [Point(r['p'][:2]) for r in site['street'] if r['k'].startswith('grate')]
+    for r in site['wear']:
+        if r['m'] == 'foot':
+            p = Point(sum(q[0] for q in r['q']) / 4, sum(q[1] for q in r['q']) / 4)
+            assert min(w.distance(p) for w in walls) < 1 or min((g.distance(p) for g in grates), default=9) < 1.2, r
+
+
 def test_wires_hang_high_above_the_traffic(planned):
     _, _, site = planned
     lanes = [LineString(r['pts']).buffer(r['w'] / 2) for r in site['lanes']]

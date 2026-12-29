@@ -24,10 +24,10 @@ A logistics shed with loading docks and lorries, a brick factory with a sawtooth
 |---|---:|
 | Buildings | 3 |
 | Windows, doors and shopfronts cut into the walls | 83 |
-| Pieces on the façades and roofs | 536 |
-| Different kinds of piece | 74 |
-| Triangles in the web model | 356,175 |
-| Download size of the web model | 13.8 MB |
+| Pieces on the façades and roofs | 541 |
+| Different kinds of piece | 79 |
+| Triangles in the web model | 754,246 |
+| Download size of the web model | 23.3 MB |
 
 ## Build it
 
