@@ -621,3 +621,6 @@ def sawtooth(F, poly, z, st, bid):
 
 
 RUN = {k: v for k, v in list(globals().items()) if k in DEFAULTS and callable(v)}
+
+import landmarks                                                        # (churches and markets of real places)
+RUN.update(landmarks.RUN); DEFAULTS.update({k: dict(landmarks.BASE) for k in landmarks.RUN})

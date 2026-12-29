@@ -8,8 +8,6 @@ Inputs: Footprints object (n-gon per building part, face attrs height/roof/bid/w
 import math
 from gn import Tree
 
-FOUND = 1.2          # m of wall below the ground floor level (buried in the terrain)
-
 
 def uv_group(M, UVS):
     t = Tree('SB_PlanarUV', ins=[('Geometry', 'GEO')], outs=[('Geometry', 'GEO')])
@@ -34,7 +32,7 @@ def uv_group(M, UVS):
 def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
     MID = {m.name: float(i) for i, m in enumerate(MATLIST)}
     t = Tree('SB_Generate',
-             ins=[('Geometry', 'GEO'), ('Footprints', 'OBJ'), ('Segments', 'OBJ'), ('Building ID', 'INT', -1),
+             ins=[('Geometry', 'GEO'), ('Footprints', 'OBJ'), ('Segments', 'OBJ'), ('Roofs', 'OBJ'), ('Building ID', 'INT', -1),
                   ('Openings', 'OBJ'), ('Trims', 'OBJ'), ('Decor', 'OBJ'), ('Cutters', 'COLL'),
                   ('Kits L0', 'COLL'), ('Kits L1', 'COLL'), ('Kits L2', 'COLL'), ('LOD', 'INT', 0), ('Kits', 'BOOL', False)],
              outs=[('Geometry', 'GEO')])
@@ -52,10 +50,10 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
     # ------------------------------------------------------------ massing
     # shrink each part 1 mm so touching parts never share vertices -> every part is its own closed solid
     fp_s = t.n('GeometryNodeScaleElements', {'Geometry': fp, 'Scale': 0.9999}, domain='FACE')[0]
-    # foundation: the solid starts FOUND below the ground-floor level so it sinks into sloping terrain
-    fp_s = t.set_pos(fp_s, offset=t.vec(0, 0, -FOUND))
+    # foundation: the solid starts 'found' below the ground-floor level so it sinks into sloping terrain
+    fp_s = t.set_pos(fp_s, offset=t.vec(0, 0, A('found') * -1.0))
     fp_s = t.store(fp_s, 'pid', t.index(), 'INT', 'FACE')
-    ex = t.n('GeometryNodeExtrudeMesh', {'Mesh': fp_s, 'Offset': t.vec(0, 0, A('height') + FOUND), 'Individual': False},
+    ex = t.n('GeometryNodeExtrudeMesh', {'Mesh': fp_s, 'Offset': t.vec(0, 0, A('height') + A('found')), 'Individual': False},
              mode='FACES')
     mass = t.store(ex['Mesh'], 'is_top', ex['Top'], 'BOOLEAN', 'FACE')
     bottom = t.n('GeometryNodeFlipFaces', {'Mesh': fp_s})[0]
@@ -91,7 +89,7 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
         c = t.n('GeometryNodeCollectionInfo', {'Collection': t.inp(coll), 'Separate Children': True, 'Reset Children': True})[0]
         return t.instance(pts, c, pick=True, idx=A('kit', 'INT'), rot=t.euler(0, 0, A('yaw')), scale=t.vec(A('sx'), A('sy'), A('sz')))
 
-    cutters = t.realize(pick(planned('Openings'), 'Cutters'))
+    holes = planned('Openings')
     trims = planned('Trims')
     cubes = [t.store(t.setmat(unit, m), 'mid', MID[m.name], 'FLOAT', 'FACE') for m in TRIM_MATS]
     boxes = lambda sel: t.pick_instance(trims, cubes, A('kit'), sel=sel, rot=t.euler(0, 0, A('yaw')), scale=t.vec(A('sx'), A('sy'), A('sz')))
@@ -101,7 +99,8 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
     U = lambda geo: t.group(uv_tree, {'Geometry': t.realize(geo)})[0]
     # ------------------------------------------------------------ pitched roofs (per part, boolean half-space intersection)
     pitched = t.separate(fp_roof, A('roof').gt(0.5), 'FACE')[0]
-    roofs = pitched_roofs(t, pitched, M)
+    planned_roofs = t.n('GeometryNodeObjectInfo', {'Object': t.inp('Roofs')}, transform_space='ORIGINAL')['Geometry']
+    roofs = t.join(pitched_roofs(t, pitched, M), t.separate(planned_roofs, bid_in.lt(0) | A('bid').eq(bid_in), 'FACE')[0])
     for w in range(nw):
         roofs = t.setmat(roofs, walls[w], sel=A('wallmat').eq(w))
     nz = t.normal().z
@@ -146,13 +145,22 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
     def cut_part(_, i):
         part = t.separate(mass, A('pid', 'INT').eq(i), 'FACE')[0]
         part = t.n('GeometryNodeMergeByDistance', {'Geometry': part, 'Distance': 0.0002})[0]
-        cut = lambda kind: t.boolean('DIFFERENCE', a=part, bs=[cutters], solver=kind)
+        # (only the openings within a metre of this part: a palace of ten parts and 500 windows took minutes)
+        near = t.n('GeometryNodeProximity', {'Geometry': part, 'Sample Position': t.pos()}, target_element='FACES')['Distance'].lt(1.0)
+        mine = t.realize(pick(t.separate(holes, near, 'POINT')[0], 'Cutters'))
+        cut = lambda kind: t.boolean('DIFFERENCE', a=part, bs=[mine], solver=kind)
         again = cut('EXACT')
         again.s.node.inputs['Self Intersection'].default_value = True
         way = t.sample_index(fp_s, A('solver', 'INT'), i, 'INT', 'FACE')
         return t.switch('GEOMETRY', way.gt(0), cut('EXACT'), t.switch('GEOMETRY', way.gt(1), cut('MANIFOLD'), again))
+
+    def cut_moulding(e, _):
+        bar = t.realize(e); p = t.pos()
+        flat = t.set_pos(bar, pos=t.vec(p.x, p.y, 0))
+        near = t.n('GeometryNodeProximity', {'Geometry': flat, 'Sample Position': t.vec(p.x, p.y, 0)}, target_element='EDGES')['Distance'].lt(4.0)
+        return t.boolean('DIFFERENCE', a=bar, bs=[t.realize(pick(t.separate(holes, near, 'POINT')[0], 'Cutters'))], solver='EXACT')
     shell = t.join(t.each(fp_s, 'FACE', cut_part),
-                   t.each(fused, 'INSTANCE', lambda e, i: t.boolean('DIFFERENCE', a=t.realize(e), bs=[cutters], solver='EXACT')))
+                   t.each(fused, 'INSTANCE', cut_moulding))
     # the boolean scrambles material slots -> re-assign from the 'mid' face attribute (-1 = reveal of an opening,
     # takes the wall material of the building)
     bwall = t.sample_index(fp, A('wallmat'), 0, 'FLOAT', 'FACE')
