@@ -24,10 +24,10 @@ Stone cottages under slate and thatch, a church with its graveyard, a timber-fra
 |---|---:|
 | Buildings | 6 |
 | Windows, doors and shopfronts cut into the walls | 78 |
-| Pieces on the façades and roofs | 523 |
-| Different kinds of piece | 126 |
-| Triangles in the web model | 291,657 |
-| Download size of the web model | 14.6 MB |
+| Pieces on the façades and roofs | 532 |
+| Different kinds of piece | 141 |
+| Triangles in the web model | 342,702 |
+| Download size of the web model | 17.8 MB |
 
 ## Build it
 

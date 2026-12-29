@@ -23,11 +23,11 @@ Dense city blocks: brick lofts with fire escapes and water towers next to recent
 | | |
 |---|---:|
 | Buildings | 4 |
-| Windows, doors and shopfronts cut into the walls | 415 |
-| Pieces on the façades and roofs | 1,905 |
-| Different kinds of piece | 184 |
-| Triangles in the web model | 1,227,246 |
-| Download size of the web model | 21.2 MB |
+| Windows, doors and shopfronts cut into the walls | 416 |
+| Pieces on the façades and roofs | 1,976 |
+| Different kinds of piece | 235 |
+| Triangles in the web model | 940,706 |
+| Download size of the web model | 27.0 MB |
 
 ## Build it
 

@@ -24,10 +24,10 @@ Detached family houses in timber siding and stone, with porches, garages and dri
 |---|---:|
 | Buildings | 4 |
 | Windows, doors and shopfronts cut into the walls | 74 |
-| Pieces on the façades and roofs | 551 |
-| Different kinds of piece | 74 |
-| Triangles in the web model | 197,892 |
-| Download size of the web model | 11.4 MB |
+| Pieces on the façades and roofs | 556 |
+| Different kinds of piece | 89 |
+| Triangles in the web model | 200,646 |
+| Download size of the web model | 12.8 MB |
 
 ## Build it
 
