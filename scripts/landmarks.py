@@ -323,11 +323,12 @@ def mercado(F, g, st):
             F.cut(u, 0, w=2.2, h=3.2, z=0.0, arch='flat', rec=.28); F.put('door', u, 0, w=2.2, h=3.2, st='iron', arch='flat', num=st['number'])
             F.put('canopy', u, 3.45, w=round(bw - .9, 1), d=2.0, st=0)
             if z1 > 7.4:
-                k = round(z1 - 5.6, 1)
+                k = round(z1 - (5.9 if g['front'] == 1 and st.get('sign') else 5.6), 1)      # (the name goes above it)
                 if k > 1.2:
                     F.cut(u, 0, w=w, h=min(k, round(w * .75, 1)), z=4.4, arch='round', rec=.28); F.put('hall_window', u, 0, w=w, h=min(k, round(w * .75, 1)), z=4.4)
             if g['front'] == 1 and st.get('sign'):
-                F.put('lettering', L / 2 if n < 3 else u, round(z1 - 1.05, 2), out=.19, text=st['sign'], w=round(min(L * .8, 14), 1), h=.5)
+                x = L / 2 if n < 3 else u
+                F.put('lettering', x, round(z1 - 1.05, 2), out=.19, text=st['sign'], w=round(min(L * .8, 14, 2 * min(x, L - x) - .4), 1), h=.5)
             continue
         F.cut(u, 0, w=w, h=h, z=.95, arch='round', rec=.28); F.put('hall_window', u, 0, w=w, h=h, z=.95)
         F.put('surround', u, 0, w=w, h=h, z=.95, arch='round', st='flat', mat='stone')
@@ -341,7 +342,9 @@ def centrepiece(F, g, st):
     w = round(min(max(L * .32, 5.0), 9.0), 1); u = L / 2
     F.put('fronton', u, z1, w=w, h=round(w * .21, 2), st=c['clock'])
     if c['sign']:
-        F.put('lettering', u, round(z1 - .98, 2), out=.03, text=c['sign'], w=round(min(L * .7, 13), 1))
+        w = round(min(L * .7, 13), 1)
+        if F.clear(u - w / 2, u + w / 2, z1 - 1.0, z1 - .6, .28):       # (a single storey too low for a name goes without)
+            F.put('lettering', u, round(z1 - .80, 2), out=.03, text=c['sign'], w=w, h=.38)
 
 
 RUN = {'iglesia': iglesia, 'mercado': mercado}

@@ -96,6 +96,7 @@ def choose_style(ref, year, use, maxf, near, preset=None, own=None, plot=None):
     return st
 
 
+FRIEZE = 1.17                                                 # from the top of the wall to the foot of the band with the name of a public building
 FLAGS = {'spain': 0, 'andalusia': 1, 'eu': 2}               # on public buildings (facade_kits.flag); a style names its own: buildings.flags
 PLASTER = {0, 1, 2, 3, 6, 7, 8, 9, 21, 30, 33, 34, 35}      # walls (materials.py, M['wall']) that stain and flake
 BRICK = {4, 5, 10, 25, 26, 27, 28}
@@ -106,6 +107,7 @@ class Facades:
     def __init__(self):
         self.openings, self.trims, self.decor = [], [], []
         self.holes = []            # openings of the current run: u0, u1, z0, z1
+        self.piers = []            # its pilasters, the same way
         self.shops = []            # for the street planner (terraces, boards, crates)
         self.town = shops.Shops(self)
         self.g = {}; self.feet = []
@@ -196,6 +198,15 @@ class Facades:
         self.trims.append({'m': m, 'c': self.at((u0 + u1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), 's': [round(u1 - u0, 4), round(y1 - y0, 4), round(z1 - z0, 4)],
                            'yaw': round(self.g['yaw'], 5), 'bid': self.bid, 'op': op})
 
+    def frieze(self):
+        """a public building with a name has a plain band for it under the cornice; the windows of the top floor are lower there"""
+        return bool((self.st.get('centre') or {}).get('sign')) and self.g['floors'] > 1 and self.st['upper_h'] >= 2.9
+
+    def clear(self, u0, u1, z0, z1, mould=.38):
+        """no opening of this run, with the mouldings around it, and no pilaster in this piece of wall"""
+        return not any(a - mould < u1 and b + mould > u0 and c - .05 < z1 and d + mould > z0 for a, b, c, d in self.holes) and \
+            not any(a < u1 and b > u0 and c < z1 and d > z0 for a, b, c, d in self.piers)
+
     # ------------------------------------------------------------ openings
     def window(self, u, z, w, h, sill, arch='flat', fr=0, sur='none', hood=None, rec=.20, blind=None, simple=False, **frame):
         rnd = self.rnd
@@ -258,6 +269,8 @@ class Facades:
         elif kind in ('B', 'L'):
             w = 1.1 if bw > 2.4 else 1.0
             h = (2.4 if fam in ('eclectic', 'civic') else 2.3) - (.15 if top else 0)
+            if top and self.frieze():                                    # (the balcony door of a building with two floors)
+                h, arch, sur, hood = round(min(h, H - FRIEZE - .13), 2), 'flat', 'flat', None
             self.window(u, z, w, h, 0.0, arch=arch, fr=fr, sur=sur, hood=hood, leaves=2, panel=.42, bars=1, transom=0 if arch == 'round' else .42)
             if kind == 'B':
                 self.put('balcony', u, z, w=round(min(bw - .3, 2.1), 2), st=st['bal'], d=.62, box=rnd.randrange(8) if st['bal'] != 'stone' and rnd.random() < flowers else None)
@@ -268,6 +281,8 @@ class Facades:
             w, h, s = (1.1, 1.65, .85) if fam in ('eclectic', 'civic') else (1.1, 1.45, .95)
             if fam in ('eclectic', 'civic') and top:
                 w, h, s = 1.1, 1.4, .95
+                if self.frieze():
+                    s = .75; h = round(min(1.4, H - FRIEZE - .38 - s), 2)
             if top and fam in ('andaluz', 'regional'):
                 h, s = 1.3, .9
             sh = fam in ('andaluz', 'regional') and arch != 'round' and self.shut and bw > 2.6 and rnd.random() < .85
@@ -343,7 +358,7 @@ class Facades:
     # ------------------------------------------------------------ one run of facade
     def run(self, g, st, street_name):
         """g: segment with sx, sy, dx, dy, yaw, L, z0, z1, floors, ff, win, street, bid, roof, gz"""
-        self.holes, self.first, self.feet = [], len(self.decor), []
+        self.holes, self.piers, self.first, self.feet = [], [], len(self.decor), []
         self.dress(g, st, street_name)
         self.lower_windows()
         if st.get('centre'):
@@ -538,6 +553,8 @@ class Facades:
                     S('wall:10' if st['wall_mat'] != 10 else 'cornice', -.03, L + .03, -.1, .035, z - .16, z - .02)
                 elif fam != 'block' or st['wall_mat'] in (4, 5):
                     S('cornice', -.05, L + .05, -.1, .05, z - .15, z - .02)
+        if self.frieze():                                               # the moulding that carries the band with the name
+            S('cornice', -.09, L + .09, -.1, .09, z1 - FRIEZE, z1 - FRIEZE + .08)
         if flat:
             thin = st['cornice'] == 'thin'
             if thin:
@@ -584,7 +601,9 @@ class Facades:
         for b in range(1, nb):                                          # on the piers between two bays
             u = self.m0 + b * bw
             if st['corner'] == 'pilasters' and g['floors'] > 2 and (nb < 5 or b % 2 == 0) and bw > 2.6:
-                self.put('pilaster', u, max(gh, g['z0']), h=round(g['z1'] - .5 - max(gh, g['z0']), 2))
+                top = g['z1'] - (FRIEZE if self.frieze() else .5)
+                self.put('pilaster', u, max(gh, g['z0']), h=round(top - max(gh, g['z0']), 2))
+                self.piers.append((u - .3, u + .3, max(gh, g['z0']), top))
                 continue
             for f in range(max(1, g['ff']), g['floors']):
                 z = gh + (f - 1) * H; r = rnd.random()
@@ -606,7 +625,7 @@ class Facades:
             self.put('plate', .75, 3.0 if gh > 3.6 else 2.75, out=.056 if st['rustic'] or fam == 'modern' else 0, text=street_name)
             if L > 7 and not st['shops'] and fam != 'modern':
                 self.put('lantern', self.m0 + bw * (1 if nb > 1 else .1), 3.0, st=0)
-        if fam == 'civic' and g['floors'] > 1 and L > 8:
+        if fam == 'civic' and g['floors'] > 1 and L > 8 and not self.frieze() and self.clear(L / 2 - .3, L / 2 + .3, g['z1'] - 1.35, g['z1'] - .85):
             self.put('model', L / 2, g['z1'] - 1.12, n='lion_head', ratio=.3, wall=True, far=False, s=(1.3, 1.3, 1.3))
 
     def tops(self, st, bid, centre, high):
