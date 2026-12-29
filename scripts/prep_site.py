@@ -223,7 +223,7 @@ for w in osm['ways']:
                 pass
         pl, pr = parking_extent(t, 'left'), parking_extent(t, 'right')
         L = LineString(pts)
-        roads.append({'line': L, 'hw': hw, 'lanes': lanes, 'lw': lw, 'oneway': oneway, 'pl': pl, 'pr': pr,
+        roads.append({'line': L, 'hw': hw, 'lanes': lanes, 'lw': lw, 'oneway': oneway, 'pl': pl, 'pr': pr, 'told': any(k.startswith('parking') for k in t),
                       'mark': t.get('lane_markings', 'yes') != 'no' and hw != 'service', 'nodes': w['nodes']})
         for nid in (w['nodes'][0], w['nodes'][-1]):
             node_use[nid] = node_use.get(nid, 0) + 1
@@ -264,8 +264,23 @@ def side_clearance(p, n, reach=25.0):
     return Point(p).distance(hit)
 
 
+def room_to_park(r):
+    """the map rarely says where cars park: in a style with cars they do along streets that are wide enough, on one side or both"""
+    m = r['line'].interpolate(.5, normalized=True)
+    if r['told'] or r['hw'].endswith('_link') or r['line'].length < 14 or not (ZN.street(m.x, m.y) if ZN else ST).get('cars'):
+        return
+    n = max(int(r['line'].length / 2), 4); d = [[], []]
+    for i in range(1, n):
+        a, b = (r['line'].interpolate((i + e) / n, normalized=True) for e in (-.2, .2)); l = a.distance(b) or 1; t = ((b.x - a.x) / l, (b.y - a.y) / l)
+        d[0].append(side_clearance(((a.x + b.x) / 2, (a.y + b.y) / 2), (-t[1], t[0]))); d[1].append(side_clearance(((a.x + b.x) / 2, (a.y + b.y) / 2), (t[1], -t[0])))
+    for k, q in zip(('pr', 'pl'), (sorted(d[1]), sorted(d[0]))):
+        if q[int(len(q) * .2)] > r['lanes'] * r['lw'] / 2 + 2.1 + SW_MIN:
+            r[k] = 2.1
+
+
 bufs = []
 for r in roads:
+    room_to_park(r)
     half = r['lanes'] * r['lw'] / 2
     want_l, want_r = half + r['pl'], half + r['pr']
     cs = list(r['line'].coords)
@@ -586,6 +601,8 @@ for f in osm.get('fences', []) + gardens[0]:
 plan['given'] = given
 props = Planner(plan).run()
 street = given + street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG).run()
+street += [{'k': 'street_light|' + json.dumps({'arm': p_['arm'], 'c': plan['seed'] % 2, 'h': p_['h']}), 'p': [p_['x'], p_['y'], p_['z']], 'yaw': p_['yaw'], 's': [1, 1, 1]} for p_ in props if p_['k'] == 13]
+props = [p_ for p_ in props if p_['k'] != 13]
 _kc = {}
 for p_ in props:
     _kc[p_['k']] = _kc.get(p_['k'], 0) + 1
@@ -594,7 +611,8 @@ out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
        'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
        'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
-       'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {})}
+       'axes': axes, 'points': pts, 'walls': walls, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {}),
+       'lanes': [{'pts': [[round(x, 3), round(y, 3)] for x, y in r['line'].coords], 'w': round(r['lanes'] * r['lw'], 3)} for r in roads]}      # stay empty (tests)
 json.dump(out, open(OUT, 'w'))
 print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),

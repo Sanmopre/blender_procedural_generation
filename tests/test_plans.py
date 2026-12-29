@@ -2,7 +2,7 @@
 import json, math, os, subprocess, sys
 
 import pytest
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 import hill
 
@@ -101,3 +101,22 @@ def test_the_same_input_gives_the_same_plan(tmp_path):
     a, b = tmp_path / 'a', tmp_path / 'b'
     a.mkdir(); b.mkdir()
     assert plan('andalusian', a) == plan('andalusian', b)
+
+
+def test_driving_lanes_are_empty(planned):
+    """the traffic belongs to whoever uses the town: vehicles stand beside the lanes, and so does everything on the ground"""
+    from street_life import CAR
+    _, _, site = planned
+    lanes = [LineString(r['pts']).buffer(r['w'] / 2 - .02) for r in site['lanes']]
+    for r in site['street']:
+        kit, _, args = r['k'].partition('|')
+        if kit in ('spot', 'bulbs', 'grate', 'cover'):              # flat on the ground, or high above it
+            continue
+        x, y = r['p'][:2]
+        shape = Point(x, y)
+        if kit == 'car':
+            l, w = CAR[json.loads(args).get('st', 'hatch')]
+            c, s = math.cos(r['yaw']), math.sin(r['yaw'])
+            shape = Polygon([(x + c * u * w / 2 - s * v * l / 2, y + s * u * w / 2 + c * v * l / 2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        assert not any(shape.intersects(a) for a in lanes), r
+    assert not any(a.contains(Point(p['x'], p['y'])) for p in site['props'] for a in lanes)

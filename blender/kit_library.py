@@ -4,15 +4,15 @@ Collection Info node with 'Pick Instance' finds kit i at index i in every collec
 """
 import json, math
 import bpy, mathutils
-import materials, meshkit, facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits
+import materials, meshkit, facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, people_kits
 from site_build import _import_model, _decimated
 
-KITS = {k: f for m in (facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits) for k, f in m.KITS.items()}
+KITS = {k: f for m in (facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, people_kits) for k, f in m.KITS.items()}
 _models = {}
 
 
-def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True):
-    """imported CC0 model. ratio: share of the triangles kept in the closest level; wall: back on y 0, facing +Y"""
+def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None):
+    """imported CC0 model. ratio: share of the triangles kept in the closest level (or tris: how many); wall: back on y 0, facing +Y"""
     tmp = bpy.context.scene.collection
     if n not in _models:
         ob = _import_model(n, tmp)
@@ -26,7 +26,7 @@ def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True):
     if lod == 2 and not far:
         return bpy.data.meshes.new('empty')
     ntri = sum(len(p.vertices) - 2 for p in src.data.polygons)
-    r = min(1.0, ratio * (1.0, .25, .05)[lod])
+    r = min(1.0, (tris / max(ntri, 1) if tris else ratio) * (1.0, .25, .05)[lod])
     r = min(1.0, max(r, 60 / max(ntri, 1)))
     ob = _decimated(src, 'tmp', r, tmp)
     me = ob.data

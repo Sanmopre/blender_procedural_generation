@@ -19,7 +19,7 @@ BIG = {'beige_wall_001', 'plastered_wall_02', 'large_red_bricks', 'brick_wall_02
 def _tex(tex, key):
     """path of a texture map honouring the budget"""
     full = os.path.join(TEX, f'{tex}_{key}.jpg')
-    if tex.startswith('pave_'):              # 8 m composed pavements (scripts/paving_textures.py): every map at 4k
+    if tex.startswith(('pave_', 'aged_', 'detail_')):      # composed pavements and walls (paving_textures.py, detail_textures.py): as made
         return full
     low = os.path.join(LOW, f'{tex}_{key}.jpg')
     if key == 'diff' and tex in BIG:
@@ -28,6 +28,7 @@ def _tex(tex, key):
 
 # meters covered by one UV unit, per material (used by the GN UV pass)
 UV_SCALE = {}
+AGED = {f[:-9] for f in (os.listdir(TEX) if os.path.isdir(TEX) else []) if f.startswith('aged_') and f.endswith('_diff.jpg')}
 CLASSIC = {}                                 # the ones used by the older node kits (props_kits.py)
 
 
@@ -39,18 +40,13 @@ def _img(path, non_color=False):
     return im
 
 
-def _brightened(path, tint):
-    """the picture times a tint with a part over 1, as a file. A glTF base colour factor ends at 1, and the exporter leaves out
-    the whole tint when a part of it is higher: such materials would come out darker and in another colour than in Blender"""
-    out = os.path.join(GEN, 'tinted', '{}_{}.jpg'.format(os.path.splitext(os.path.basename(path))[0], '_'.join(f'{round(t * 100)}' for t in tint)))
+def _changed(path, out, change):
+    """a picture with its pixels (n x 4, as in the file) changed in place, kept as a file"""
     if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(path):
         os.makedirs(os.path.dirname(out), exist_ok=True)
         im = bpy.data.images.load(path)
         px = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(px)      # sRGB values, as in the file
-        c = px.reshape(-1, 4)[:, :3]
-        lin = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4) * np.array(tint, np.float32)
-        lin = np.clip(lin, 0, 1)
-        px.reshape(-1, 4)[:, :3] = np.where(lin <= .0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - .055)
+        change(px.reshape(-1, 4))
         im.pixels.foreach_set(px)
         im.filepath_raw = out; im.file_format = 'JPEG'
         im.save(quality=95)
@@ -58,7 +54,29 @@ def _brightened(path, tint):
     return out
 
 
-def pbr(name, tex, tint=None, uv=2.0, rough_mul=None, metal=0.0):
+def _brightened(path, tint):
+    """the picture times a tint with a part over 1, as a file. A glTF base colour factor ends at 1, and the exporter leaves out
+    the whole tint when a part of it is higher: such materials would come out darker and in another colour than in Blender"""
+    out = os.path.join(GEN, 'tinted', '{}_{}.jpg'.format(os.path.splitext(os.path.basename(path))[0], '_'.join(f'{round(t * 100)}' for t in tint)))
+
+    def change(px):
+        c = px[:, :3]
+        lin = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4) * np.array(tint, np.float32)
+        lin = np.clip(lin, 0, 1)
+        px[:, :3] = np.where(lin <= .0031308, lin * 12.92, 1.055 * lin ** (1 / 2.4) - .055)
+    return _changed(path, out, change)
+
+
+def _roughened(path, rough):
+    """roughness of a detail surface, drawn around .5, moved to the one of the material"""
+    def change(px):
+        px[:, :3] = np.clip(rough + (px[:, :3] - .5) * min(1, 2.2 * min(rough, 1.05 - rough)), .02, 1)
+    return _changed(path, os.path.join(GEN, 'tinted', f'{os.path.splitext(os.path.basename(path))[0]}_{round(rough * 100)}.jpg'), change)
+
+
+def pbr(name, tex, tint=None, uv=2.0, rough=None, metal=0.0):
+    if f'aged_{tex}' in AGED:                # walls: a 3 x 3 picture of the scan with stains, repairs and cracks
+        tex, uv = f'aged_{tex}', uv * 3
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -80,6 +98,7 @@ def pbr(name, tex, tint=None, uv=2.0, rough_mul=None, metal=0.0):
     nt.links.new(col, bs.inputs['Base Color'])
     rp = _tex(tex, 'rough')
     if os.path.exists(rp):
+        rp = _roughened(rp, rough) if rough is not None else rp
         r = nt.nodes.new('ShaderNodeTexImage'); r.image = _img(rp, True); r.location = (-500, 0)
         nt.links.new(r.outputs['Color'], bs.inputs['Roughness'])
     np_ = _tex(tex, 'nor')
@@ -123,13 +142,15 @@ def cutout(name, path, rough=0.6, double=True, clip=True, spec=0.35, tint=None):
     return m
 
 
-def picture(name, path, rough=0.05, emit=0.0, spec=0.6):
+def picture(name, path, rough=0.05, emit=0.0, spec=0.6, light=None):
     """image shown once over a pane (uses the kit's own UVs, see 'kuv' in main_tree.uv_group): opaque, glossy
-    like the glass in front of it, optionally lit from inside"""
+    like the glass in front of it, optionally lit from inside (light: by another picture)"""
     m = cutout(name, path, rough=rough, double=True, clip=False, spec=spec)
     if emit:
         bs = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
         im = next(n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE')
+        if light:
+            im = m.node_tree.nodes.new('ShaderNodeTexImage'); im.image = _img(light); im.location = (-500, -100)
         m.node_tree.links.new(im.outputs['Color'], bs.inputs['Emission Color'])
         bs.inputs['Emission Strength'].default_value = emit
     return m
@@ -145,7 +166,25 @@ def decal(name, path, rough=0.9, tint=None):
     return m
 
 
-def flat(name, color, rough=0.5, metal=0.0, uv=1.0):
+# What the plain colours are made of (scripts/detail_textures.py): kind, metres per picture, beginnings of the names. The first that
+# fits wins. Glass, water, lamps and polished metal are not listed: they really are smooth.
+DETAIL = [('lacquer', 1.6, ('Car_',)), ('rubber', .8, ('Rubber',)), ('cloth', .8, ('Cloth_', 'Sail_', 'Trailer_', 'Wear_')), ('hair', 1.0, ('Hair_',)), ('road', 1.6, ('Road_Paint',)), ('clay', .7, ('Clay_Pot',)),
+          ('steel', .9, ('Galvanised', 'Zinc_', 'Water_Tank', 'Mullion_Silver', 'Sign_Back')),
+          ('iron', .8, ('Iron_', 'Cast_Iron', 'Bronze', 'Fountain_Green', 'Metal_Trim', 'AC_Grille', 'Container_B', 'Machine_')),
+          ('paint', .9, ('Frame_White', 'Frame_Green', 'Frame_Blue', 'Door_', 'Trim_White')),
+          ('plastic', .9, ('Frame_', 'Mullion_', 'Alu_', 'Blind_', 'AC_', 'Igloo_', 'Lid_', 'Label_', 'Junction_', 'Bin_', 'Plastic_', 'Parking_', 'Sign_', 'Gas_Pipe')),
+          ('render', 1.6, ('Eave_Soffit', 'Bark_Birch'))]
+LIT_SHARE = (.04, .14, .28, .46)              # see M['pane_lit']; how often each one is used: scripts/facade.py, LIT
+DETAIL_MEAN = .90                            # linear mean of every detail picture
+
+
+def flat(name, color, rough=0.5, metal=0.0, uv=1.0, plain=False):
+    """one colour, with the marks of what it is made of (plain: without)"""
+    for kind, size, words in () if plain else DETAIL:
+        if name.startswith(words):
+            m = pbr(name, f'detail_{kind}', tint=tuple(min(1.0, c / DETAIL_MEAN) for c in color), uv=size, rough=rough, metal=metal)
+            m.diffuse_color = (*color, 1.0)
+            return m
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     bs = m.node_tree.nodes.get('Principled BSDF')
@@ -222,12 +261,17 @@ def build():
                   flat('Blind_White', (0.86, 0.86, 0.84), 0.45),
                   flat('Blind_Green', (0.12, 0.28, 0.16), 0.5)]
     M['pane'] = [picture(f'Window_Interior_{i}', os.path.join(GEN, f'pane_{i}.jpg')) for i in range(8)]
+    # windows with somebody at home. LIT_SHARE: each pair of pictures goes dark when less than this share of a town's windows is
+    # lit (glTF extras.lit_share; Iris' NightLights drives them by the hour). By day the light is too weak to notice
+    M['pane_lit'] = [picture(f'Window_Interior_Lit_{i}', os.path.join(GEN, f'pane_{i}.jpg'), emit=.05, light=os.path.join(GEN, f'pane_{i}_lit.jpg')) for i in range(8)]
+    for i, m in enumerate(M['pane_lit']):
+        m['lit_share'] = LIT_SHARE[i // 2]
     M['display'] = [picture(f'Shop_Display_{i}', os.path.join(GEN, f'display_{i}.jpg'), emit=0.35) for i in range(6)]
     M['grime_sill'] = decal('Grime_Sill', os.path.join(GEN, 'grime_sill.png'))
     M['grime_base'] = decal('Grime_Base', os.path.join(GEN, 'grime_base.png'))
     M['geranium'] = cutout('Geranium', os.path.join(GEN, 'geranium.png'))
     M['clay'] = flat('Clay_Pot', (0.50, 0.20, 0.10), 0.8)
-    M['soil'] = flat('Soil', (0.05, 0.035, 0.025), 0.95)
+    M['soil'] = pbr('Soil', 'park_dirt', tint=(0.30, 0.24, 0.20), uv=1.0)
     M['brass'] = flat('Brass', (0.62, 0.42, 0.14), 0.3, 1.0)
     M['rail_glass'] = flat('Glass_Rail', (0.42, 0.55, 0.54), rough=0.04)
     M['rail_glass'].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = 0.32
@@ -236,6 +280,11 @@ def build():
     M['cloth'] = [flat('Cloth_White', (0.82, 0.82, 0.80), 0.9), flat('Cloth_Blue', (0.10, 0.20, 0.42), 0.9),
                   flat('Cloth_Red', (0.52, 0.07, 0.07), 0.9), flat('Cloth_Yellow', (0.80, 0.55, 0.08), 0.9),
                   flat('Cloth_Teal', (0.06, 0.32, 0.30), 0.9), flat('Cloth_Green', (0.02, 0.27, 0.10), 0.9)]
+    M['wear'] = {n: flat('Wear_' + n.title(), c, .9) for n, c in dict(white=(.78, .77, .74), sky=(.36, .48, .64), pink=(.62, .34, .34), denim=(.075, .13, .24), navy=(.02, .035, .09), black=(.018, .018, .02),
+                 anthracite=(.05, .053, .06), grey=(.26, .26, .27), sand=(.46, .36, .24), olive=(.10, .11, .05), brown=(.13, .07, .035), wine=(.20, .02, .035), red=(.48, .04, .035), teal=(.03, .19, .20), mustard=(.55, .32, .04)).items()}
+    M['wear'].update({'leather': flat('Rubber_Leather', (.10, .045, .02), .5), 'shoe_white': flat('Plastic_Sneaker', (.72, .72, .70), .6), 'sole_white': flat('Plastic_Sole', (.70, .69, .66), .7)})
+    M['wear'].update({f'{n}_hair': flat(f'Hair_{n.title()}', c, .5) for n, c in dict(black=(.012, .010, .010), brown=(.055, .028, .014), blond=(.36, .22, .09), auburn=(.13, .04, .015), grey=(.42, .41, .39)).items()})
+    M['skin'] = [cutout(f'Skin_{i}', os.path.join(ROOT, 'assets', 'people', f'skin_{i}.jpg'), rough=.5, double=False, clip=False) for i in range(8)]
     M['sail'] = [flat('Sail_Cream', (0.82, 0.76, 0.62), 0.9), flat('Sail_White', (0.86, 0.85, 0.82), 0.9),
                  flat('Sail_Ochre', (0.74, 0.46, 0.16), 0.9)]
     M['cross'] = flat('Pharmacy_Cross', (0.02, 0.5, 0.14), 0.3)
@@ -272,6 +321,7 @@ def build():
     M['slabs'] = pbr('Pave_Slabs', 'pave_slabs', uv=8.0)
     M['mosaic'] = pbr('Pave_Mosaic', 'pave_mosaic', uv=8.0)
     M['brickpave'] = pbr('Pave_Brick', 'pave_brick', uv=8.0)
+    M['weather'] = [decal(f'Grime_Weather_{i}', os.path.join(GEN, f'weather_{i}.png'), rough=.92) for i in range(8)]
     M['stain'] = [decal(f'Ground_Stain_{i}', os.path.join(GEN, f'stain_{i}.png'), rough=r) for i, r in enumerate((0.55, 0.8, 0.95))]
     M['leaves'] = cutout('Fallen_Leaves', os.path.join(GEN, 'leaves.png'), rough=0.85)
     M['bronze'] = flat('Bronze', (0.16, 0.12, 0.07), 0.42, 0.9)

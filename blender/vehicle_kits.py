@@ -36,9 +36,10 @@ def wheel(mk, M, x, y, r=.33, w=.22, s=1):
     """s: side the rim looks at"""
     sg = 22 if mk.lod == 0 else 12
     ring = lambda q, o: [(x + s * o, y + q * math.cos(k * math.tau / sg), r + q * math.sin(k * math.tau / sg)) for k in range(sg)]
-    loft(mk, [ring(r * .93, -w / 2), ring(r, -w * .3), ring(r, w * .3), ring(r * .93, w / 2), ring(r * .70, w / 2 + .004)], M['rubber'])
-    loft(mk, [ring(r * .70, w / 2 - .02), ring(r * .66, w / 2 - .03), ring(r * .62, w / 2 - .05)], M['steel'])
-    if mk.lod == 0:
+    loft(mk, [ring(r * .93, -w / 2), ring(r, -w * .3), ring(r, w * .3), ring(r * .93, w / 2), ring(r * .70, w / 2 + .004)], M['rubber'], caps=False)
+    d = ring(r * .72, w / 2 - .055); mk.add(d, [tuple(range(sg)), tuple(reversed(range(sg)))], M['plastic_dark'], closed=False)
+    loft(mk, [ring(r * .70, w / 2 - .02), ring(r * .66, w / 2 - .03), ring(r * .62, w / 2 - .05)], M['steel'], caps=False)
+    if mk.lod < 2:
         for k in range(5):
             a = k * math.tau / 5; c, q = math.cos(a), math.sin(a); t = .045
             P = [(y + c * .05 - q * t, r + q * .05 + c * t), (y + c * r * .64 - q * t * .7, r + q * r * .64 + c * t * .7), (y + c * r * .64 + q * t * .7, r + q * r * .64 - c * t * .7), (y + c * .05 + q * t, r + q * .05 - c * t)]
@@ -46,50 +47,102 @@ def wheel(mk, M, x, y, r=.33, w=.22, s=1):
 
 
 CAR = {  # length, width, height, y of: windscreen foot, roof front, roof back, back window foot; bonnet and boot heights
-    'hatch': (4.05, 1.74, 1.47, .95, .28, -1.38, -1.80, .93, 1.00), 'sedan': (4.65, 1.80, 1.44, 1.05, .32, -.95, -1.68, .90, 1.02), 'suv': (4.50, 1.86, 1.68, 1.10, .50, -1.60, -2.02, 1.08, 1.14),
-    'estate': (4.70, 1.80, 1.48, 1.05, .32, -1.78, -2.12, .90, 1.02), 'van': (5.10, 1.94, 2.08, 1.75, 1.20, -2.40, -2.50, 1.10, 1.16)}
+    'hatch': (4.05, 1.76, 1.47, 1.02, .22, -1.30, -1.86, .93, 1.00), 'sedan': (4.65, 1.82, 1.44, 1.08, .22, -.92, -1.72, .90, 1.02), 'suv': (4.50, 1.86, 1.68, 1.16, .44, -1.55, -2.06, 1.08, 1.14),
+    'estate': (4.70, 1.82, 1.48, 1.08, .24, -1.72, -2.18, .90, 1.02), 'van': (5.10, 1.94, 2.08, 1.82, 1.14, -2.36, -2.50, 1.10, 1.16)}
+
+
+class Shell:
+    """outer skin of a car: a side view (bonnet, roof, belt line), a top view and a cross-section that leans in above the belt"""
+    def __init__(self, st):
+        L, W, H, ya, yb, yc, yd, zb, zt = CAR[st]; self.k = CAR[st]; a, w = L / 2, W / 2; self.a, self.w, self.H = a, w, H
+        self.lean = .74 if st != 'van' else .88; self.clear = .17 if st not in ('suv', 'van') else .23; tail = min(yd, -a + .10)
+        self.top = self.curve([(-a, zt - .30), (-a + .03, zt - .10), (tail + .02, zt - .01), (yd + .06, zt + .02), (yc, H - .075), (yc + .30, H - .022), ((yb + yc) / 2 + .1, H), (yb + .02, H - .045), (ya, zb + .055), (ya + .25, zb + .02), (a - .32, zb - .075), (a - .10, zb - .15), (a, zb - .27)])
+        self.belt = self.curve([(-a, zt - .34), (-a + .04, zt - .14), (-a + .22, zt - .05), (yd + .3, zt - .035), (ya - .1, zb + .0), (ya + .3, zb - .035), (a - .32, zb - .13), (a - .10, zb - .21), (a, zb - .32)])
+        self.plan = self.curve([(-a, .84), (-a + .06, .92), (-a + .35, .985), (-a + .7, 1), (a - .8, 1), (a - .45, .975), (a - .16, .90), (a - .05, .82), (a, .74)])
+        self.foot = self.curve([(-a, .40), (-a + .12, self.clear + .06), (-a + .4, self.clear), (a - .5, self.clear), (a - .12, self.clear + .02), (a, .28)])
+
+    @staticmethod
+    def curve(pts):
+        """smooth, without overshoot (monotone cubic)"""
+        n = len(pts); X, Y = [p[0] for p in pts], [p[1] for p in pts]; d = [(Y[i + 1] - Y[i]) / (X[i + 1] - X[i]) for i in range(n - 1)]
+        m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in range(1, n - 1)] + [d[-1]]
+
+        def f(x):
+            x = min(max(x, X[0]), X[-1]); i = min(max(sum(q <= x for q in X) - 1, 0), n - 2); h = X[i + 1] - X[i]; t = (x - X[i]) / h
+            return Y[i] * (1 + 2 * t) * (1 - t) ** 2 + h * m[i] * t * (1 - t) ** 2 + Y[i + 1] * t * t * (3 - 2 * t) + h * m[i + 1] * t * t * (t - 1)
+        return f
+
+    def half(self, y, o=0.0):
+        """right half of the section, from the sill to the middle of the roof; o: pushed out"""
+        w, T, B, z0 = self.w * self.plan(y), self.top(y), self.belt(y), self.foot(y); hc = max(T - B, .01); up = min(1.0, hc / (self.H - B)); h = B - z0
+        xr = w * .95 + (self.w * self.lean - w * .95) * up; edge = min(.10, hc * .45)
+        return [(w * .88 + o, z0 - o), (w * .965 + o, z0 + .05), (w * .99 + o, z0 + h * .30), (w * 1.0 + o, z0 + h * .58), (w * .992 + o, z0 + h * .80), (w * .972 + o, B - .035), (w * .95 + o, B + o),
+                (xr + o, B + hc - edge + o * .3), (xr - .05 + o * .5, B + hc - edge * .32 + o), (xr * .55, T - .006 + o), (0, T + o)]
+
+    def ring(self, y): h = self.half(y); return [(x, y, z) for x, z in h] + [(-x, y, z) for x, z in h[-2::-1]]
 
 
 @kit
 def car(mk, M, st='hatch', c=0):
-    L, W, H, ya, yb, yc, yd, zb, zt = CAR[st]; P, G, D = M['paint_car'][c], M['car_glass'], M['plastic_dark']; a = L / 2; w = W / 2
-    clear, r = (.17, .32) if st not in ('suv', 'van') else (.22, .36); ax0, ax1 = a - .82, -a + .80
-    # lower body: sections along the length with a rounded shoulder
-    def sec(y, k, z0, z1):
-        x = w * k
-        return [(-x * .90, y, z0), (-x, y, z0 + .10), (-x * 1.0, y, z0 + (z1 - z0) * .62), (-x * .965, y, z1 - .05), (-x * .86, y, z1), (x * .86, y, z1), (x * .965, y, z1 - .05), (x, y, z0 + (z1 - z0) * .62), (x, y, z0 + .10), (x * .90, y, z0)]
-    ys = [(a, .80, .30, zb - .26), (a - .06, .90, clear + .02, zb - .20), (a - .30, .97, clear, zb - .12), (ax0, 1.0, clear, zb - .06), (ya, 1.0, clear, zb + .02), (0, 1.0, clear, zb + .05), (yd + .2, 1.0, clear, zt), (yd if yd > -a + .25 else -a + .25, .985, clear, zt), (-a + .10, .94, clear + .04, zt - .06), (-a, .86, .34, zt - .20)]
-    loft(mk, [sec(*q) for q in ys], P)
-    # cabin: glass below, roof on top
-    z0 = zb + .02; tx = .74 if st != 'van' else .88
-    ins = lambda y, k, z: [(-w * k, y, z), (w * k, y, z)]
-    f0, f1, b1, b0 = ins(ya + .02, .90, z0 - .03), ins(yb, tx, H - .05), ins(yc, tx, H - .06), ins(yd - .0, .90, zt - .03)
-    V = f0 + f1 + b1 + b0                                               # 0,1 foot of the screen, 2,3 roof front, 4,5 roof back, 6,7 back foot
-    side = G if st != 'van' else P
-    mk.add(V, [(0, 1, 3, 2), (6, 4, 5, 7)], G, closed=False)
-    mk.add(V, [(0, 2, 4, 6), (1, 7, 5, 3)], side, closed=False)
-    R = [[(-w * (tx + .015) * q, y, z) for q, z in ((1, H - .07), (.86, H - .01 + d), (0, H + .015 + d), (-.86, H - .01 + d), (-1, H - .07))] for y, d in ((yb + .06, -.035), (yb - .25, 0), ((yb + yc) / 2, .012), (yc + .2, -.005), (yc - .05, -.05))]
-    loft(mk, [q + [(w * tx * .9, q[0][1], H - .12), (-w * tx * .9, q[0][1], H - .12)] for q in R], P)
-    for s in (-1, 1):                                                   # pillars, door lines, mirrors, handles
-        lerp = lambda p, q, t: tuple(p[i] + (q[i] - p[i]) * t for i in range(3))
-        A0, A1, B1, B0 = V[0 if s < 0 else 1], V[2 if s < 0 else 3], V[4 if s < 0 else 5], V[6 if s < 0 else 7]
-        mk.tube([A0, A1], .036, P, 5); mk.tube([B0, B1], .055 if st != 'van' else .04, P, 5); mk.tube([A1, B1], .034, P, 5)
-        if mk.lod < 2:
-            for t in ((.46,) if st == 'hatch' else (.40, .80) if st in ('estate', 'suv') else (.46,)):
-                mk.tube([lerp(A0, B0, t), lerp(A1, B1, t)], .030, D, 4)
-            mk.box(s * (w + .02), s * (w + .20), ya - .32, ya - .20, zb + .06, zb + .20, P, .03)
-            mk.box(s * (w - .01), s * (w + .004), ax1 + .42, ax0 - .42, clear + .02, clear + .12, D)
-        if mk.lod == 0:
-            for y in (ya - .25, (ya + yd) / 2 - .05): mk.box(s * (w - .005), s * (w + .003), y - .006, y + .006, clear + .14, zb, D); mk.box(s * w, s * (w + .022), y - .30, y - .14, zb - .13, zb - .10, P, .006)
+    S = Shell(st); L, W, H, ya, yb, yc, yd, zb, zt = S.k; a, w = S.a, S.w; P, G, D = M['paint_car'][c], M['car_glass'], M['plastic_dark']
+    r = .32 if st not in ('suv', 'van') else .36; ax0, ax1 = a - .82, -a + .80; van = st == 'van'
+    doors = {'hatch': (-.26,), 'sedan': (-.10,), 'van': (.55,)}.get(st, (-.02,)); last = {'hatch': yc + .22, 'sedan': yc + .10, 'suv': yc + .55, 'estate': yc + .62}.get(st, 0)
+    marks = [-a, -a + .03, -a + .10, -a + .24, yd, yc, yb, ya, a - .24, a - .10, a - .03, a] + [q + e for q in doors for e in (-.05, .05)] + ([last - .05, last + .05] if last else [])
+    n = (46, 18, 9)[mk.lod]; ys = sorted(set(round(q, 3) for q in (marks if mk.lod < 2 else [-a, -a + .10, yd, yc, yb, ya, a - .10, a]) + [-a + L * i / n for i in range(n + 1)])); ys = [q for i, q in enumerate(ys) if i == 0 or q - ys[i - 1] > .012]
+    k = 11
+
+    def skin(i, j):
+        j = min(j, 2 * k - 2 - 1 - j) if j < 2 * k - 2 else -1; y = (ys[i] + ys[i + 1]) / 2
+        if j <= 0: return D
+        if j == 6:                                                      # side windows, with pillars
+            if S.top(y) - S.belt(y) < .16 or y > ya - .16 or y < yc - .28 or (van and y < doors[0]) or any(abs(y - q) < .05 for q in doors) or (last and abs(y - last) < .05): return P if not any(abs(y - q) < .05 for q in doors) else D
+            return G
+        if j in (8, 9): return G if yb + .02 < y < ya - .02 or (yd + .06 < y < yc - .02 and not van) else P
+        if j in (3, 4) and y > a - (.24 if j == 3 else .30): return M['lamp_white']
+        if j in (3, 4, 5) and y < -a + (.10 if j < 5 else .05): return M['lamp_red']
+        return P
+    loft(mk, [S.ring(y) for y in ys], skin, caps=False)
+    for y, sg in ((ys[0], -1), (ys[-1], 1)):                            # nose and tail
+        R = S.ring(y); mk.add(R, [tuple(range(len(R)))[::-sg]], P, closed=False)
+
+    def line(pts, t=.005):                                              # a joint in the bodywork: a narrow dark strip lying on the skin
+        for (y0, z0, x0), (y1, z1, x1) in zip(pts, pts[1:]):
+            dy, dz = y1 - y0, z1 - z0; l = math.hypot(dy, dz) or 1; u, v = -dz / l * t, dy / l * t
+            for s in (-1, 1): q = [(s * x0, y0 - u, z0 - v), (s * x1, y1 - u, z1 - v), (s * x1, y1 + u, z1 + v), (s * x0, y0 + u, z0 + v)]; mk.add(q, [(0, 1, 2, 3), (3, 2, 1, 0)], D, closed=False)
+    at = lambda y, j: (y, S.half(y, .003)[j][1], S.half(y, .003)[j][0])
+    if mk.lod == 0:
+        front, back = ya - .22, {'hatch': last, 'sedan': yc - .15, 'van': doors[0] - .02}.get(st, last)
+        for y in (front, doors[0], back): line([at(y, j) for j in range(1, 7)])
+        line([at(front + (back - front) * t / 8, 1) for t in range(9)])
+        line([at(ya + .12 + (a - .34 - ya - .12) * t / 6, 5) for t in range(7)])                                   # bonnet
+        for y in (front - .72, back + .16) if not van else (doors[0] + .14,):                               # handles
+            q = S.half(y)[4]; [mk.box(s * (q[0] - .005), s * (q[0] + .022), y, y + .17, q[1] - .012, q[1] + .014, P, .008) for s in (-1, 1)]
+        for x in (-.10, .42): mk.tube([(x, ya + .02, S.top(ya) + .012), (x - .44, ya - .20, S.top(ya - .20) + .018)], .007, D, 4)      # wipers
+        mk.tube([(0, yc + .16, H - .03), (0, yc + .02, H + .13)], .006, D, 4)
+        if st in ('estate', 'suv'):
+            for s in (-1, 1): mk.tube([(s * w * S.lean * .93, yb - .10, H - .045), (s * w * S.lean * .93, yb - .22, H + .025), (s * w * S.lean * .93, yc + .22, H + .02), (s * w * S.lean * .93, yc + .10, H - .05)], .014, M['steel'], 6)
+        mk.tube([(-w * .55, -a + .1, .24), (-w * .55, -a - .015, .24)], .028, M['steel'], 8)
+    for s in (-1, 1):
+        if mk.lod < 2:                                                  # mirrors
+            q = S.half(ya - .30)[6]; y = ya - .30; X = lambda u: s * (q[0] + u)
+            loft(mk, [[(X(u), y + dy * e, q[1] + .10 + dz * e) for dy, dz in ((-.05, -.055), (.03, -.065), (.075, -.02), (.06, .045), (-.02, .065), (-.05, .055))] for u, e in ((.03, .55), (.06, .95), (.15, 1.0), (.205, .72))], P)
+            mk.box(X(-.02), X(.06), y - .02, y + .03, q[1] + .02, q[1] + .07, D); mk.box(X(.065), X(.185), y - .054, y - .046, q[1] + .055, q[1] + .148, M['chrome'])
         for y in (ax0, ax1):
-            sg = 14 if mk.lod == 0 else 8; q = r + .055                 # dark wheel arch, wheel
-            mk.add([(s * (w + .004), y + q * math.cos(t * math.pi / sg), r + q * math.sin(t * math.pi / sg)) for t in range(sg + 1)], [tuple(range(sg + 1)), tuple(reversed(range(sg + 1)))], D, closed=False)
-            mk.box(s * (w + .004), s * (w - .25), y - q * .98, y + q * .98, clear - .02, r, D)
+            sg = (18, 10, 6)[mk.lod]; q = r + .055; x = w * S.plan(y) + .004      # dark wheel arch with its lip, wheel
+            arc = [(s * x, y + q * math.cos(t * math.pi / sg), r + q * math.sin(t * math.pi / sg)) for t in range(sg + 1)]
+            mk.add(arc + [(s * x, y - q, S.clear - .01), (s * x, y + q, S.clear - .01)], [tuple(range(sg + 3)), tuple(reversed(range(sg + 3)))], D, closed=False)
+            if mk.lod == 0: mk.tube(arc, .016, D if st in ('suv', 'van') else P, 6)
             wheel(mk, M, s * (w - .085), y, r, .21, s)
-        mk.box(s * w * .50, s * w * .86, a - .10, a + .012, zb - .36, zb - .22, M['lamp_white'], .02); mk.box(s * w * .56, s * w * .84, -a + .02, -a - .012, zt - .36, zt - .20, M['lamp_red'], .02)
-    mk.box(-w * .44, w * .44, a - .05, a + .012, zb - .36, zb - .25, D, .01); mk.box(-w * .82, w * .82, a - .10, a + .02, .24, .40, D, .02); mk.box(-w * .80, w * .80, -a - .02, -a + .08, .26, .42, D, .02)
+    f = lambda z: a + .006                                              # face: grille, intake, badge, plates
+    mk.box(-w * .40, w * .40, a - .05, f(0), zb - .40, zb - .335, D, .008); mk.box(-w * .62, w * .62, a - .08, f(0), .30, .42, D, .015)
+    if mk.lod == 0:
+        for z in (zb - .385, zb - .367, zb - .350): mk.box(-w * .38, w * .38, a, a + .010, z - .003, z + .003, M['chrome'])
+        mk.lathe([(.001, 0), (.045, .0), (.045, .008), (.001, .010)], 0, a + .006, M['chrome'], 14, z=zb - .367, axis='y'); mk.lathe([(.001, -.010), (.042, -.008), (.042, 0), (.001, 0)], 0, -a, M['chrome'], 14, z=zt - .36, axis='y')
+        for s in (-1, 1): mk.box(s * w * .50, s * w * .62, a - .02, a + .008, .33, .39, M['lamp_white'], .004)
     if mk.lod < 2:
-        mk.box(-.26, .26, a + .012, a + .024, .43, .54, M['letters'], .003); mk.box(-.26, .26, -a - .026, -a - .012, .55, .66, M['letters'], .003)
+        mk.box(-w * .70, w * .70, -a - .012, -a + .05, .28, .40, D, .01)
+        mk.box(-.26, .26, a + .008, a + .018, .44, .55, M['letters'], .003); mk.box(-.26, .26, -a - .018, -a - .004, .55, .66, M['letters'], .003)
+        if not van: mk.box(-w * .50, w * .50, yc - .02, yc + .10, H - .062, H - .040, D if st == 'sedan' else P, .008)
 
 
 @kit

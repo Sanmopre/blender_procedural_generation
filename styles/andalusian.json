@@ -12,6 +12,7 @@
   "streets": ["C/ MARINA", "C/ PUERTO", "C/ RÁBIDA", "C/ PALOS"]
  },
  "street": {
+  "people": 1.4,
   "life": ["shop_fronts", "overhead", "wall_side", "ground"],
   "skip": [7, 8, 9, 12]
  },
