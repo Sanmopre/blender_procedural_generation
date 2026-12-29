@@ -14,7 +14,14 @@ const SIZE = at >= 0 ? +args.splice(at, 2)[1] : 1024;
 const [src, dst] = args;
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
-const doc = await io.read(src);
+const file = await io.readAsJSON(src);
+// (Blender writes the shine of some downloaded models as a texture without a picture, which the reader cannot take)
+const empty = (t) => t && !('source' in file.json.textures[t.index]) && !file.json.textures[t.index].extensions?.EXT_texture_webp;
+for (const m of file.json.materials ?? []) {
+  const shine = m.extensions?.KHR_materials_specular ?? {};
+  for (const k of ['specularTexture', 'specularColorTexture']) if (empty(shine[k])) delete shine[k];
+}
+const doc = await io.readJSON(file);
 const root = doc.getRoot();
 sharp.concurrency(4);
 

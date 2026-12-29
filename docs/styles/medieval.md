@@ -24,10 +24,10 @@ Half-timbered gabled houses shoulder to shoulder around a market square with a f
 |---|---:|
 | Buildings | 10 |
 | Windows, doors and shopfronts cut into the walls | 244 |
-| Pieces on the façades and roofs | 1,995 |
-| Different kinds of piece | 248 |
-| Triangles in the web model | 905,297 |
-| Download size of the web model | 25.8 MB |
+| Pieces on the façades and roofs | 2,016 |
+| Different kinds of piece | 289 |
+| Triangles in the web model | 930,072 |
+| Download size of the web model | 28.9 MB |
 
 ## Build it
 

@@ -2,7 +2,7 @@
 (what the 3D viewer reads).   usage: python scripts/make_docs.py [style ...]     (all styles without arguments)
 Styles that were not generated on this computer keep the numbers and photos of the last time.
 """
-import json, math, os, sys
+import json, math, os, shutil, sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -87,6 +87,8 @@ def main():
                 f.write(page(e))
     with open(os.path.join(DOCS, 'assets', 'styles.json'), 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
+    os.makedirs(os.path.join(DOCS, 'assets/fonts'), exist_ok=True)       # (the credits link to it)
+    shutil.copy(os.path.join(ROOT, 'assets/fonts/LICENSES.txt'), os.path.join(DOCS, 'assets/fonts/LICENSES.txt'))
     with open(os.path.join(ROOT, 'CREDITS.md'), encoding='utf-8') as f, open(os.path.join(DOCS, 'credits.md'), 'w', encoding='utf-8') as g:
         g.write(f.read().replace('](LICENSES/', '](https://github.com/Sanmopre/blender_procedural_generation/blob/main/LICENSES/'))
     print('documentation pages:', ', '.join(todo))
