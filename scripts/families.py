@@ -461,7 +461,7 @@ def shed(F, g, st):
     if low:
         F.strip('concrete', -.05, L + .05, -.12, .05, -1.2, .9)
     F.strip(acc, -.03, L + .03, -.1, .035, z1 - .95, z1 - .45)
-    k = max(1, round(L / 3)); q = L / k
+    k = max(1, round(L / 3)); q = L / k; sign = 0
     if front == 1 and low:
         for b in range(k):
             u = (b + .5) * q
@@ -475,6 +475,7 @@ def shed(F, g, st):
                 F.cut(u, 0, w=1.0, h=2.1, z=0.0, arch='flat', rec=.12); F.put('steel_door', u, 0, w=1.0, h=2.1, c=st.get('accent', 0))
             F.put('wall_lamp', u, 4.6, out=0)
         if st.get('sign') and L > 14:
+            sign = min(L * .7, 1.5 * .82 * len(st['sign'])) / 2 + .3
             F.put('wall_sign', L / 2, z1 - 2.4, out=.03, text=st['sign'], h=1.5, w=round(L * .7, 1))
     else:
         for b in range(k):
@@ -483,6 +484,8 @@ def shed(F, g, st):
             if b % 3 == 1 and low:
                 F.put('wall_fan', u, 3.2)
     for b in range(0, k + 1, 4):
+        if abs(b * q - L / 2) < sign:                                    # (no pipe through the company name)
+            continue
         F.put('downpipe', min(max(b * q, .3), L - .3), .02, h=round(z1 - .3, 2), bands=1)
 
 

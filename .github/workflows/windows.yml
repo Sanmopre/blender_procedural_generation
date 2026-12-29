@@ -3,7 +3,7 @@
 # Blender, for a few buildings of La Latina in Madrid. That repository is public and cannot read this one, so the run is here;
 # it builds the tiler and the workspace (artifacts of its workflow "checks"), which saves this repository's minutes: Windows
 # counts double. By hand (Actions > windows > Run workflow), or when this file changes. A branch runs with the branch of the
-# same name there, if there is one (a change of the contract is made in both), else with main.
+# same name there, if there is one with work not yet in main (a change of the contract is made in both), else with main.
 name: windows
 
 on:
@@ -38,12 +38,19 @@ jobs:
         id: pipeline
         env:
           ASKED: ${{ inputs.pipeline }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           $b = $env:ASKED
           if (-not $b) {
               $same = git ls-remote --heads "https://github.com/$env:PIPELINE" "refs/heads/$env:GITHUB_REF_NAME"
               if ($LASTEXITCODE -ne 0) { throw "cannot list the branches of $env:PIPELINE" }
-              $b = if ($same) { $env:GITHUB_REF_NAME } else { "main" }
+              $b = "main"
+              if ($same) {
+                  # (one that was merged and left behind has an old tiler: then main)
+                  $ahead = gh api "repos/$env:PIPELINE/compare/main...$env:GITHUB_REF_NAME" --jq .ahead_by
+                  if ($LASTEXITCODE -ne 0) { throw "cannot compare the branch of $env:PIPELINE with main" }
+                  if ([int]$ahead -gt 0) { $b = $env:GITHUB_REF_NAME }
+              }
           }
           "$env:PIPELINE, branch $b" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
           "branch=$b" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
