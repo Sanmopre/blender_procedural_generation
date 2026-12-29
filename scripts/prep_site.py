@@ -218,7 +218,7 @@ if CUR:
             roads.append({'line': L, 'hw': q['highway'], 'lanes': q['lanes'], 'lw': q['lane_width'], 'oneway': q['oneway'], 'pl': pl, 'pr': pr, 'told': bool(pl or pr),
                           'margin': max((q['width'] - pl - pr - q['lanes'] * q['lane_width']) / 2, 0), 'mark': q['highway'] != 'service', 'nodes': []})
     paved = [Polygon(j['rings'][0], j['rings'][1:]).buffer(0) for j in CUR['junctions'] if j['highway'] in CAR and not j.get('bridge')]
-    islands = unary_union([Polygon(j['rings'][0], j['rings'][1:]).buffer(-.2) for j in CUR['islands']]).intersection(BIG)
+    islands = unary_union([Polygon(j['rings'][0], j['rings'][1:]).buffer(-1.1 if j.get('kind') == 'median' else -.2) for j in CUR['islands']]).intersection(BIG)
     green_areas.append(islands)
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 # ------------------------------------------------------------------ areas

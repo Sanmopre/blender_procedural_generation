@@ -28,7 +28,7 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
                 streets [{id, pts (the middle between the kerbs), highway, oneway, lanes, lane_width, width (kerb to kerb), park [left, right],
                 bridge, tunnel}], junctions [{id, kind, highway, xy, rings, bridge}] (the paved area, where the streets end),
                 marks [{kind (lane, centre, edge, stop, yield, zebra), pts, width, dash}] (stop, yield and zebra: across the street),
-                islands [{id, rings}] (of roundabouts)
+                islands [{id, kind, rings}] (roundabout; median: paved round the edge)
   credits     lines about where the data comes from; optional
 
 The package folder gets
