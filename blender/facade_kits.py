@@ -2,7 +2,8 @@
 own parameters; the planner refers to a piece by name + parameters, so only the variants in use are built.
 
 Local frame: origin on the wall plane at floor level, centred on the opening; +X along the wall (to the LEFT when
-looking at the facade), +Y outward, +Z up. mk.lod: 0 close, 1 mid (lighter), 2 far (flat shapes on the wall).
+looking at the facade), +Y outward, +Z up. mk.lod: 0 close, 1 lighter, 2 flat shapes on the
+wall; mk.mid marks the richer version of 2, for middle distances: frames, surrounds, sills and hoods without depth in the wall.
 """
 import math, random
 
@@ -33,6 +34,12 @@ def P3(pts, y):
     return [(x, y, z) for x, z in pts]
 
 
+def band(mk, inner, outer, y, m):
+    """flat strip between two outlines with the same number of points"""
+    n = len(inner)
+    mk.add(P3(inner, y) + P3(outer, y), [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], m, closed=False)
+
+
 def cutter(mk, M, w, h, z=0.0, arch='flat', rec=R):
     mk.prism(outline(w, h, z, arch), -rec, 0.6, None)
 
@@ -47,9 +54,23 @@ def pane(mk, M, w, h, z=0.0, arch='flat', i=0, rec=R, disp=False, lit=False):
 
 
 def frame(mk, M, w, h, z=0.0, arch='flat', leaves=2, bars=0, vbars=0, transom=0.0, panel=0.0, fr=0, rec=R, th=.055, handle=True):
-    if mk.lod == 2:
-        return
     m = M['frame'][fr]
+    if mk.lod == 2:
+        if mk.mid:
+            t = th + .03                                                # (a little wider: the reveal is missing)
+            band(mk, outline(w, h, z, arch, -t, 6), outline(w, h, z, arch, 0, 6), .03, m)
+            put = lambda x0, x1, z0, z1: mk.add(P3([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], .03), [(3, 2, 1, 0)], m, closed=False)
+            put(-w / 2 + t, w / 2 - t, z, z + t)
+            spring = z + h - (w / 2 if arch == 'round' else w * .13 if arch == 'segment' else 0)
+            top = spring if arch == 'round' else z + h - max(transom, t)
+            if transom or arch == 'round':
+                put(-w / 2 + t, w / 2 - t, top - .03, top + .03)
+            for k in range(1, leaves):
+                x = -w / 2 + w * k / leaves
+                put(x - .05, x + .05, z + t, top)
+            if panel:
+                put(-w / 2 + t, w / 2 - t, z + t, z + t + panel)
+        return
     y0, y1 = -rec, -rec + .08
     o = outline(w, h, z, arch, seg=14 if mk.lod == 0 else 8)
     mk.sweep(P3(o, y0), [(0, 0), (-th, 0), (-th, .065), (-th * .55, .08), (0, .08)] if mk.lod == 0 else [(0, 0), (-th, 0), (-th, .08), (0, .08)], m)
@@ -93,10 +114,12 @@ def frame(mk, M, w, h, z=0.0, arch='flat', leaves=2, bars=0, vbars=0, transom=0.
 
 
 def sill(mk, M, w, z, stone=True, grime=True):
-    if mk.lod == 2:
-        return
     m = M['stone'] if stone else M['dado'][5]
     a = w / 2 + .1
+    if mk.lod == 2:
+        if mk.mid:
+            mk.box(-a, a, 0, .085, z - .07, z + .006, m)
+        return
     prof = [(-R, -.07), (.045, -.07), (.045, -.055), (.085, -.045), (.085, -.005), (.07, .006), (-R, .022)]
     mk.prism([(y, z + q) for y, q in prof], -a, a, m, 'yz')
     if grime and mk.lod == 0:
@@ -104,11 +127,15 @@ def sill(mk, M, w, z, stone=True, grime=True):
 
 
 def surround(mk, M, w, h, z=0.0, arch='flat', st='mould', mat='cornice'):
-    if mk.lod == 2:
-        return
     m = M[mat]
     if st == 'azul':
         m = M['dado'][1 + (int(w * 10) % 3)]
+    if mk.lod == 2:
+        if mk.mid and st == 'brick':
+            mk.box(-w / 2 - .12, w / 2 + .12, 0, .022, z + h, z + h + .24, M['wall'][10])
+        elif mk.mid:
+            band(mk, outline(w, h, z, arch, 0, 6), outline(w, h, z, arch, {'quoin': .24, 'flat': .13, 'azul': .16}.get(st, .17), 6), .045, m)
+        return
     seg = 14 if mk.lod == 0 else 8
     o = outline(w, h, z, arch, seg=seg)
     if st == 'quoin':                                                   # long and short stones up the jambs, voussoirs above
@@ -158,10 +185,16 @@ def surround(mk, M, w, h, z=0.0, arch='flat', st='mould', mat='cornice'):
 
 def hood(mk, M, w, z, st='cornice', mat='cornice'):
     """moulded cornice / pediment over an opening; z = top of the surround"""
-    if mk.lod == 2:
-        return
     m = M[mat]
     a = w / 2 + .26
+    if mk.lod == 2:
+        if mk.mid:
+            mk.box(-a, a, 0, .16, z + .02, z + .15, m)
+            if st == 'pediment':
+                mk.prism([(-a, z + .15), (a, z + .15), (0, z + .2 + w * .20)], 0, .09, m)
+            elif st == 'arc':
+                mk.prism([(a * math.cos(math.pi * i / 6), z + .15 + w * .22 * math.sin(math.pi * i / 6)) for i in range(7)], 0, .09, m)
+        return
     prof = [(0, 0), (.05, 0), (.06, .03), (.10, .045), (.13, .08), (.17, .09), (.17, .125), (.03, .15), (0, .15)]
     if mk.lod:
         prof = [(0, 0), (.06, 0), (.17, .09), (.17, .125), (0, .15)]
@@ -261,6 +294,8 @@ def balcony(mk, M, w, st='classic', d=.62, box=None):
         mk.box(-a, a, 0, d, -.16, 0, stone)
         mk.box(-a, a, d - .06, d - .03, 0, 1.0, M['rail_glass'] if st == 'glass' else stone if st == 'stone' else iron) if st in ('glass', 'stone') else \
             mk.box(-a, a, d - .05, d - .03, .92, 1.0, iron)
+        if mk.mid:
+            rail_boxes(mk, M, w, st, d - .06, box)
         return
     y = d - .06
     path = [(a - .05, 0), (a - .05, y), (-a + .05, y), (-a + .05, 0)]
@@ -309,21 +344,27 @@ def balcony(mk, M, w, st='classic', d=.62, box=None):
             mk.tube([(s * x, y, 0), (s * x, y, 1.0)], .014, m, 6)
             if mk.lod == 0 and st != 'bars':
                 mk.lathe([(.008, 0), (.03, .02), (.036, .045), (.03, .07), (.008, .09)], s * x, y, M['brass'], 10, z=.995)
-    if box is not None:
-        rnd = random.Random(box)
-        n = max(1, int((w - .3) / .75))
-        for i in range(n):
-            if rnd.random() < .8:
-                flowerbox(mk, M, .6, -a + .15 + (w - .3) * (i + .5) / n, y + (.17 if st == 'belly' else .13), .72, rnd)
+    rail_boxes(mk, M, w, st, d - .06, box)
+
+
+def rail_boxes(mk, M, w, st, y, box):
+    """flower boxes on the rail of a balcony"""
+    if box is None:
+        return
+    rnd = random.Random(box); a = w / 2
+    n = max(1, int((w - .3) / .75))
+    for i in range(n):
+        if rnd.random() < .8:
+            flowerbox(mk, M, .6, -a + .15 + (w - .3) * (i + .5) / n, y + (.17 if st == 'belly' else .13), .72, rnd)
 
 
 def flowerbox(mk, M, w, x, y, z, rnd):
     """window box with geraniums spilling over the front"""
     a = w / 2
     mk.prism([(y - .07, z), (y + .07, z), (y + .09, z + .16), (y - .09, z + .16)], x - a, x + a, M['clay'], 'yz')
-    n = max(3, int(w / (.10 if mk.lod == 0 else .22)))
+    n = max(3, int(w / (.10 if mk.lod == 0 else .30 if mk.mid else .22)))
     for i in range(n):
-        for layer in range(3 if mk.lod == 0 else 2):
+        for layer in range(3 if mk.lod == 0 else 1 if mk.mid else 2):
             c = rnd.randrange(4); u, v = (c % 2) * .5, (c // 2) * .5
             s = rnd.uniform(.26, .38); px = x - a + w * (i + rnd.random()) / n; yaw = rnd.uniform(-.35, .35)
             dx, dy = math.cos(yaw) * s / 2, math.sin(yaw) * s / 2          # (nearly parallel to the rail: never through it)
@@ -586,6 +627,8 @@ def shop(mk, M, w, h, st='alu', name='BAR', c=0, disp=0, closed=0.0, rec=.22, si
     """shop front with a lit display, a door, a sign and (st 'wood') a panelled timber front with pilasters"""
     if mk.lod == 2:
         mk.box(-w / 2 - .1, w / 2 + .1, 0, .06, h + .05, h + .5, M['sign'][min(sign, 2)])
+        if closed > 0:                                                  # the roller shutter, in front of the lit picture
+            mk.box(-w / 2, w / 2, 0, .035, (h - .3) * (1 - closed), h, M['shutter'])
         return
     y = -rec
     wood = st == 'wood'
@@ -676,27 +719,29 @@ def blade_sign(mk, M, name='BAR', sign=0, st='box'):
 # ======================================================================== small stuff on walls
 def laundry(mk, M, w, seed=0):
     """lines under a window with clothes pegged on them"""
-    if mk.lod == 2:
+    if mk.lod == 2 and not mk.mid:
         return
     rnd = random.Random(seed); a = w / 2
-    for s in (-1, 1):
-        mk.tube([(s * a, 0, 0), (s * a, .48, .03)], .008, M['steel'], 5)
     ys = (.18, .32, .46)
-    for y in ys:
-        mk.tube([(-a, y, .02), (0, y, -.01), (a, y, .02)], .003, M['letters'], 4)
+    if not mk.mid:                                                      # (from far only the clothes)
+        for s in (-1, 1):
+            mk.tube([(s * a, 0, 0), (s * a, .48, .03)], .008, M['steel'], 5)
+        for y in ys:
+            mk.tube([(-a, y, .02), (0, y, -.01), (a, y, .02)], .003, M['letters'], 4)
     for y in ys:
         x = -a + .05
         while x < a - .25:
             l, h = rnd.uniform(.22, .5), rnd.uniform(.35, .75)
             if x + l > a: break
             if rnd.random() < .75:
-                m = M['cloth'][rnd.randrange(5)]; n = 6 if mk.lod == 0 else 2; ph = rnd.uniform(0, 6)
+                m = M['cloth'][rnd.randrange(5)]; n = 6 if mk.lod == 0 else 1 if mk.mid else 2; ph = rnd.uniform(0, 6)
                 P = lambda u, v: (x + l * u * (1 - .06 * v), y + .035 * v * math.sin(u * 9 + ph), .0 - h * v)
                 shirt = rnd.random() < .4 and h < .6
-                vs = [P(i / n, j / 3) for j in range(4) for i in range(n + 1)]
-                fs = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(3) for i in range(n)]
+                k = 1 if mk.mid else 3
+                vs = [P(i / n, j / k) for j in range(k + 1) for i in range(n + 1)]
+                fs = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(k) for i in range(n)]
                 mk.add(vs, fs + [tuple(reversed(f)) for f in fs], m, smooth=True, closed=False)
-                if shirt:
+                if shirt and not mk.mid:
                     for s in (0, 1):
                         q = P(s, 0); e = (q[0] + (.13 if s else -.13), q[1], q[2] - .22)
                         tri = [q, e, (e[0] - (.09 if s else -.09), e[1], e[2] - .06), P(s, .33)]
@@ -705,7 +750,7 @@ def laundry(mk, M, w, seed=0):
 
 
 def box_flowers(mk, M, w, seed=0):
-    if mk.lod < 2:
+    if mk.lod < 2 or mk.mid:
         flowerbox(mk, M, w, 0, .12, .0, random.Random(seed))
 
 
@@ -830,13 +875,16 @@ def grime(mk, M, L):
 
 def weather(mk, M, i=0):
     """a stain 1 x 1 m, bottom left corner on the origin's height: 0-2 runs below a ledge, 3-4 rising damp, 5-7 fallen plaster"""
-    if mk.lod < 2:
-        mk.card((.5, 0, 0), (-.5, 0, 0), (-.5, 0, 1), (.5, 0, 1), M['weather'][i])
+    if mk.lod < 2 or mk.mid:
+        y = .02 if mk.mid else 0                                        # (further off the wall, or the two flicker at that distance)
+        mk.card((.5, y, 0), (-.5, y, 0), (-.5, y, 1), (.5, y, 1), M['weather'][i])
 
 
 def aircon(mk, M, seed=0):
     """outdoor unit of an air conditioner on its brackets, .80 x .55 m: louvred case, fan behind a wire guard, pipes into the wall"""
     if mk.lod == 2:
+        if mk.mid:
+            mk.box(-.40, .40, .12, .40, .02, .55, M['ac'])
         return
     w, d0, d1, h = .40, .12, .40, .55; m, dk = M['ac'], M['ac_dark']; near = mk.lod == 0; fx = -.10
     mk.box(-w, w, d0, d1, .02, h, m, .012)
@@ -914,6 +962,8 @@ def quoins(mk, M, n, mat='stone', side=1):
 def eave(mk, M, L, st='rafter', tile='roof_tile'):
     """under and over a tiled eave (overhang 0.45, pitch 24 deg): rafter tails or corbelled brick, first row of tiles"""
     if mk.lod == 2:
+        if mk.mid:
+            mk.box(-L / 2, L / 2, 0, .30, -.36, -.21, M['rafter'] if st == 'rafter' else M['cornice'] if st == 'mould' else M['wall'][10])
         return
     n = max(1, round(L / .48))
     if st == 'rafter':
@@ -974,12 +1024,12 @@ def pergola(mk, M, w=3.4, d=2.6, seed=0):
 
 
 def clothesline(mk, M, w=3.2, seed=0):
-    if mk.lod == 2:
+    if mk.lod == 2 and not mk.mid:
         return
-    for s in (-1, 1):
+    for s in (-1, 1) if not mk.mid else ():
         mk.tube([(s * w / 2, 0, 0), (s * w / 2, 0, 1.95)], .022, M['steel'], 6)
         mk.tube([(s * w / 2, -.45, 1.9), (s * w / 2, .45, 1.9)], .018, M['steel'], 6)
-    t = type(mk)(mk.lod); laundry(t, M, w, seed)
+    t = type(mk)(mk.lod, mk.mid); laundry(t, M, w, seed)
     mk.merge(t, (0, -.32, 1.9))
 
 

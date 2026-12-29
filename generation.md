@@ -327,7 +327,7 @@ One node group per category and LOD (`SB_Props_<Cat>_L<n>`) instances the kit of
 Non-foliage kits get smooth shading with sharp edges > 35°.
 
 ### Level of detail
-* Distances in `blender/lod.py` (metres): Buildings 0–70 / 70–260 / 260–4000, Trees 0–45 /
+* Distances in `blender/lod.py` (metres): Buildings 0–70 / 70–180 / 180–500 / 500–4000 (three levels until revision 13), Trees 0–45 /
   45–170 / 170–900, Lamps 0–35 / 35–140 / 140–450, Medium props 0–35 / 35–110 / 110–300,
   Small props 0–25 / 25–70 (then culled).
 * Buildings: empty `B_<ref>` (catastro extras) with `B_<ref>_LOD0/1/2` children, same GN tree
@@ -616,7 +616,26 @@ Real places only had simple roofs, one floor level per building and no public bu
 * Every part and every moulding is now cut only by the openings near it, not by all of the building: 52 s became 3 s for a palace
   with 470 windows. A building with lost walls is first tried whole with the other solvers, then part by part.
 
-## Revision 13: trees that look like trees
+## Revision 13: whole cities in blocks, and a fourth level for buildings
+
+* Until now `scripts/district.py` built a place as one model: at most about 110 m around a point (200 buildings), and two
+  neighbouring places would both have built the houses on their shared edge. Now the place is **planned once** (`prep.py --block`,
+  `prep_site.py`) and the plan is cut in blocks of about 100 m (`scripts/blocks.py`):
+  * a building belongs to the block its centre lies in, a prop to the block it stands in; the ground is clipped at the border, on
+    the same terrain grid, so there is no seam. Road markings come in 5 m pieces that keep their phase (`u0`) and may reach over
+    the border (`SB_Margin` is the ground they lie on there);
+  * what stands within 5 m of a block comes along as `halo`: it takes part in the collision test and is dropped before anything is built;
+  * every block is a Blender run of its own, a few minutes and 3 to 6.5 GB, several at a time. A finished block keeps a stamp (its plan
+    and the code), so the same request again builds only what is missing or has changed.
+* The loops over all pairs in `prep.py` use grids now (`scripts/near.py`), so the time grows with the size of the place and not with its square.
+  The plan of a place without blocks is the same as before, number by number.
+* `middle` in the request: a ring of blocks without LOD0 (`closest` 1) around the detailed ones.
+* Buildings have **four levels**: 0-70, 70-180, 180-500 and 500-4000 m. The new third one is the old far level (no booleans, windows
+  as pictures) plus flat window frames, surrounds, sills, hoods, eaves, ridges, chimneys, laundry and flowers (`mk.mid` in the kits).
+  Before, everything but the window pictures disappeared at once at 260 m.
+* The request and the package have the contract number 2: `footprints` (rings) instead of `footprint`, `blocks` with `id`, `box`, `closest`.
+
+## Revision 14: trees that look like trees
 
 The trees had 4,500 triangles, three species in the streets and one spray of leaves used at twice its real size.
 
@@ -637,6 +656,7 @@ The trees had 4,500 triangles, three species in the streets and one spray of lea
 * Trees are street pieces like all others (`street_tree`, `tree`), so `collisions.py` keeps balconies, awnings and lamps out of
   the crowns with a hull of trunk and crown. They shrink down to 80 % before they are left out.
 * `tree_table.fit` picks the form by the room to the facade and to the lanes. Mapped trees keep their species (`GENUS` in `prep_site.py`).
+
 
 ## How to run
 ```powershell

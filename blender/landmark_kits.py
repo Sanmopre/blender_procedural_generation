@@ -42,6 +42,8 @@ def dormer(mk, M, p=.445, fr=0, slate=0, w=1.3):
         mk.prism([(0, -.25), (0, h), (back(h), h), (-.02, -.25)], s * a - .06, s * a + .06, wall, 'yz')
     if mk.lod == 2:
         mk.box(-a, a, -.3, .0, -.2, h, wall)
+        if mk.mid:
+            mk.box(-a + .16, a - .16, 0, .03, .12, h - .16, M['glass'])
     else:
         mk.box(-a, a, -.14, 0, -.25, .12, wall); mk.box(-a, a, -.14, 0, h - .16, h, wall)
         for s in (-1, 1):
@@ -68,7 +70,7 @@ def dormer(mk, M, p=.445, fr=0, slate=0, w=1.3):
 @kit
 def velux(mk, M, p=.445, w=.94, l=1.4):
     """roof window lying in the slope; z 0 = roof surface at its middle"""
-    if mk.lod == 2:
+    if mk.lod == 2 and not mk.mid:
         return
     k = math.sqrt(1 + p * p)
 

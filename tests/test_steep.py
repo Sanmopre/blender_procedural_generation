@@ -4,7 +4,7 @@ import os
 import sys
 
 import pytest
-from shapely.geometry import LineString, Polygon, box
+from shapely.geometry import GeometryCollection, LineString, Polygon, box
 from shapely.ops import unary_union
 
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
@@ -89,6 +89,7 @@ def test_a_wall_holds_the_higher_garden():
     ground = lambda x, y: min(max(y, 0), 6) * .5
     grid = {'x0': -30, 'y0': -10, 'step': 1.0, 'h': [[ground(x, y) for x in range(-30, 31)] for y in range(-10, 21)]}
     W = works.Works()
+    yard = GeometryCollection([yard, LineString([(-30, 25), (-20, 25)])])   # as a difference of areas may leave it
     lines = works.retaining(W, yard, street, box(100, 100, 101, 101), Polygon(), box(-30, -10, 30, 20), ground, grid, Polygon())
     assert sum(l.length for l in lines) > 50
     assert grid['h'][12][30] > ground(0, 2) + .3 and grid['h'][10][30] == ground(0, 0)     # a terrace behind, the street as it was
