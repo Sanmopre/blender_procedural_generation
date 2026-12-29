@@ -175,8 +175,9 @@ class Clutter:
                 s = 6.0
                 while w and s < L.length - 6:
                     a, b = L.interpolate(s - .5), L.interpolate(s + .5); t = math.atan2(b.y - a.y, b.x - a.x); o = sg * (half + w / 2 + .05); slots.append(((a.x + b.x) / 2 - math.sin(t) * o, (a.y + b.y) / 2 + math.cos(t) * o, t)); s += 1.5
+        slots = [q for q in slots if self.box_p.contains(Point(q[:2]))]
         self.rnd.shuffle(slots); slots.sort(key=lambda q: round(min([math.dist(q[:2], p) for p in self.sites] + [80]) / 12))
-        n, want = 0, max(1, round(sum(self.how('works', *q[:2]) for q in slots) * 1.5 / 650))
+        n, want = 0, max(1, round(sum(self.how('works', *q[:2]) for q in slots) * 1.5 / 500))
         for x, y, t in slots:
             if n >= want: break
             if not self.how('works', x, y): continue
@@ -196,7 +197,8 @@ class Clutter:
             for i in range(n):
                 p, r = l.interpolate((i + .5) * 3), l.interpolate((i + .5) * 3 + .4); t = math.atan2(r.y - p.y, r.x - p.x)
                 for s in (-1, 1): cand.append((p.x - math.sin(t) * s * 1.9, p.y + math.cos(t) * s * 1.9, t))
-        self.rnd.shuffle(cand); done = []; want = max(1, round(sum(self.how('works', c[0], c[1]) for c in cand) / 330))
+        cand = [q for q in cand if self.box_p.contains(Point(q[:2]))]
+        self.rnd.shuffle(cand); done = []; want = max(1, round(sum(self.how('works', c[0], c[1]) for c in cand) / 230))
         for x, y, t in cand:
             if len(done) >= want: break
             if not self.how('works', x, y) or any(math.dist((x, y), p) < 55 for p in done): continue
@@ -235,10 +237,10 @@ class Clutter:
                 s = r.uniform(8, 26)
                 while w and s < L.length - 8:
                     a, b = L.interpolate(s - .5), L.interpolate(s + .5); t = math.atan2(b.y - a.y, b.x - a.x); o = sg * (half + 1.17); x, y = (a.x + b.x) / 2, (a.y + b.y) / 2; n = 0
-                    if r.random() < .55 * self.how('mopeds', x, y):
+                    if r.random() < .8 * self.how('mopeds', x, y):
                         for i in range(r.randint(2, 5)):
-                            u = i * .98; px, py = x + math.cos(t) * u - math.sin(t) * o, y + math.sin(t) * u + math.cos(t) * o; q = t + sg * math.pi / 2 + (math.pi if r.random() < .3 else 0); shape = box_at(px, py, q, 1.98, .74, 0)
-                            if self.ok(shape, area, .1): self.moped(px, py, q + r.uniform(-.05, .05)); self.claim(shape); n += 1
+                            u = i * .98; px, py = x + math.cos(t) * u - math.sin(t) * o, y + math.sin(t) * u + math.cos(t) * o; q = t + sg * math.pi / 2 + (math.pi if r.random() < .3 else 0); shape = box_at(px, py, q, 1.98, .74, 0); kerb = Point(px - math.sin(t) * sg * 1.45, py + math.cos(t) * sg * 1.45)
+                            if self.c['curb'].distance(kerb) < .6 and all(math.dist((px, py), j) > 11 for j in self.c['junctions']) and self.ok(shape, area, .1): self.moped(px, py, q + r.uniform(-.05, .05)); self.claim(shape); n += 1
                     s += r.uniform(24, 46) if n else 8
 
     def moped(self, x, y, yaw):
@@ -345,10 +347,10 @@ class Clutter:
         r, done = self.rnd, []; walls = [w for w in self.walls if w.g['z1'] > 5.6]; tree = STRtree([w.line for w in walls]) if walls else None
         trees = unary_union([Point(p['x'], p['y']).buffer(2.6 * p['s']) for p in self.life.props if p['k'] in (0, 11)] + [Point(1e6, 0).buffer(1)])
         for w in self.fronts():
-            some = r.random() < .75 * self.how('cables', *w.at(w.L / 2))
+            some = r.random() < .9 * self.how('cables', *w.at(w.L / 2))
             for _ in range(int(w.L * 2) if some else 0):
                 u = r.uniform(.4, max(.4, w.L - .4)); a = w.at(u)
-                if any(math.dist(a, p) < 9 for p in done): continue
+                if any(math.dist(a, p) < 7 for p in done): continue
                 t = r.uniform(-.38, .38); n = (-w.dy * math.cos(t) + w.dx * math.sin(t), w.dx * math.cos(t) + w.dy * math.sin(t)); ray = LineString([(a[0] + n[0] * .05, a[1] + n[1] * .05), (a[0] + n[0] * 22, a[1] + n[1] * 22)]); hit = None
                 for i in tree.query(ray):
                     o = walls[i]; p = ray.intersection(o.line)
