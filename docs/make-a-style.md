@@ -13,10 +13,26 @@ python scripts/generate.py my_town --draft
 | `title`, `about` | The words on these pages. |
 | `seed` | Another number gives another town of the same kind. |
 | `buildings` | Which families of building are used and how often, wall and roof materials, shop language, street names. |
-| `street` | Pavement width, parked cars (`cars`: the share of the parking spaces that is taken; the driving lanes always stay empty, for traffic of your own), people (`people`: how many walk or stand per 100 m² of pavement; 1 when left out, 0 for none), traffic lights, tall road lights along roads with at least 5 m of lanes and parking (`skip` 13 leaves them out), café tables, awnings, which street furniture is left out. |
+| `street` | Pavement width, parked cars (`cars`: the share of the parking spaces that is taken; the driving lanes always stay empty, for traffic of your own), people (`people`: how many walk or stand per 100 m² of pavement; 1 when left out, 0 for none), traffic lights, tall road lights along roads with at least 5 m of lanes and parking (`skip` 13 leaves them out), café tables, awnings, which street furniture is left out, and the [trees](#trees). |
 | `look` | Another surface for a class of ground, such as cobbles in place of asphalt. |
 | `layout` | The two streets, and what stands on each of the four corners. |
 | `shots` | Camera, target and lens of the photos and of the camera buttons in the viewer. |
+
+## Trees
+
+`street.trees` lists the species along the pavements and `street.square_trees` the ones on paved squares. A species that is
+named twice is planted twice as often, and each street keeps to one of them. Without a list the generator plants plane, hackberry,
+pagoda tree and lime. Yards have their own list (`street.yard.species`), and so has every group of trees in a layout.
+
+| Where | Species |
+|---|---|
+| Streets, squares, gardens | `plane`, `lime`, `hackberry`, `sophora`, `jacaranda`, `orange`, `privet` |
+| Parks, gardens and countryside | `oak`, `holm`, `birch`, `fruit`, `olive`, `pine`, `fir`, `cypress` |
+| Sea front | `palm` |
+
+The first row also has narrow forms with a high crown, as the pruned trees of real streets. The generator takes the form that has
+room between the facade and the road: no crown grows into a wall, and one that reaches over a lane starts at 3.4 m or higher.
+Another species is one line in `scripts/tree_table.py` and a leaf in `scripts/foliage.py`.
 
 ## Building families
 

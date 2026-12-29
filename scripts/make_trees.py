@@ -210,7 +210,7 @@ def broad(sp, S, form, rng):
     ends = np.nonzero((a <= (5 if big else 6)) & (N[:, 2] > base * .8))[0]; w = 1 / a[ends]; n0 = int(S['sprays'] * (R / S['forms'][0][2]) ** 1.5 * (H - base) / (S['forms'][0][1] - S['forms'][0][3]))
     pick = np.concatenate([ends[a[ends] == 1], rng.choice(ends, max(0, n0 - int((a[ends] == 1).sum())), p=w / w.sum())])[:max(n0, 1)]
     X = N[pick] - T[pick] * rng.uniform(0, step, len(pick))[:, None]
-    hang = {'weep': -.75, 'column': .30, 'parasol': .8, 'vase': .15}.get(kind, .12)
+    hang = {'weep': -1.05, 'column': .30, 'parasol': .8, 'vase': .15}.get(kind, .12)
     if sp == 'olive': hang = -.05
     D = T[pick] * .55 + unit(X - c) * .60 + rng.normal(0, .42, (len(pick), 3)) + UP * hang
     size = spr * rng.uniform(.74, 1.26, len(pick))

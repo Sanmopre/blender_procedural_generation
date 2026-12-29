@@ -17,7 +17,7 @@ SPECIES = {
     'privet':    dict(leaf='privet', spray=.48, bark='privet', sprays=1900, forms=[('egg', 5.6, 1.9, 1.9, .11), ('egg', 5.2, 1.75, 1.8, .10), ('ball', 5.0, 1.35, 2.3, .09), ('ball', 4.7, 1.25, 2.2, .085)]),
     'oak':       dict(leaf='oak', spray=.74, bark='oak', sprays=3000, forms=[('dome', 10.4, 4.4, 2.4, .30), ('dome', 9.4, 4.0, 2.2, .27)]),
     'holm':      dict(leaf='holm', spray=.50, bark='holm', sprays=3600, forms=[('dome', 7.2, 3.5, 1.9, .26), ('dome', 6.6, 3.2, 1.8, .24)]),
-    'birch':     dict(leaf='birch', spray=.54, bark='birch', sprays=2500, forms=[('weep', 11.0, 2.7, 2.0, .12), ('weep', 10.0, 2.45, 1.9, .11)]),
+    'birch':     dict(leaf='birch', spray=.43, bark='birch', sprays=4000, forms=[('weep', 11.0, 2.7, 2.0, .12), ('weep', 10.0, 2.45, 1.9, .11)]),
     'fruit':     dict(leaf='fruit', spray=.58, bark='fruit', sprays=1500, forms=[('dome', 5.0, 2.2, 1.3, .12), ('dome', 4.6, 2.0, 1.2, .11)]),
     'olive':     dict(leaf='olive', spray=.48, bark='olive', sprays=2200, forms=[('dome', 4.8, 2.1, 1.3, .24), ('dome', 4.4, 1.9, 1.2, .22)]),
     'pine':      dict(leaf='pine', spray=.62, bark='pine', sprays=2300, forms=[('parasol', 10.5, 4.0, 6.4, .23), ('parasol', 9.4, 3.6, 5.6, .21)]),
@@ -38,8 +38,12 @@ def fit(sp, room, lane, rnd, lo=.78, hi=1.06):
     """a model of the species for a place with `room` metres to the next wall and `lane` metres to the road -> (v, scale) or None"""
     out = []
     for v, (_, h, r, base, _) in enumerate(SPECIES[sp]['forms']):
-        top = min(hi, room / r)
-        low = max(lo, HEIGHT_CLEAR / base) if r * lo > lane else lo          # over the road only with a high crown
+        top, low = min(hi, room / r), lo
+        if r * top > lane:                                                   # over the road only with a high crown, or a smaller tree
+            if top * base >= HEIGHT_CLEAR:
+                low = max(lo, HEIGHT_CLEAR / base)
+            else:
+                top = lane / r
         if top >= low:
             out.append((v, low, top))
     if not out:

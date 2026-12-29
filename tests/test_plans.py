@@ -3,6 +3,7 @@ import json, math, os, subprocess, sys
 
 import pytest
 from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 
 import hill
 
@@ -120,3 +121,70 @@ def test_driving_lanes_are_empty(planned):
             shape = Polygon([(x + c * u * w / 2 - s * v * l / 2, y + s * u * w / 2 + c * v * l / 2) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
         assert not any(shape.intersects(a) for a in lanes), r
     assert not any(a.contains(Point(p['x'], p['y'])) for p in site['props'] for a in lanes)
+
+
+# ======================================================================== trees
+def test_every_tree_is_complete():
+    """each species has its picture and its bark, and those of the street a form for narrow pavements"""
+    import tree_table as T
+    files = [open(os.path.join(ROOT, *p), encoding='utf-8').read() for p in (('scripts', 'foliage.py'), ('blender', 'world_materials.py'))]
+    for sp, S in T.SPECIES.items():
+        assert all(f"'{S['leaf']}'" in f or f"{S['leaf']}=" in f for f in files), sp
+        for kind, h, r, base, trunk in S['forms']:
+            assert 0 < base < h and 0 < trunk < r, sp
+    for sp in T.STREET:
+        forms = T.SPECIES[sp]['forms']
+        assert len(forms) == 4 and all(b[2] < a[2] for a in forms[:2] for b in forms[2:]), sp
+
+
+@pytest.mark.parametrize('room,lane', [(1.2, .8), (2.2, .8), (3.0, 1.2), (5.0, 9.0), (.5, .5)])
+def test_a_street_tree_fits_its_place(room, lane):
+    import random
+    import tree_table as T
+    for sp in T.SPECIES:
+        for seed in range(20):
+            m = T.fit(sp, room, lane, random.Random(seed))
+            if m:
+                _, h, r, base, _ = T.form(sp, m[0])
+                assert r * m[1] <= room + 1e-3
+                assert r * m[1] <= lane + 1e-3 or base * m[1] >= T.HEIGHT_CLEAR - 3e-3
+
+
+def test_trees_stay_off_walls_and_traffic(planned):
+    """no crown in a facade; over the lanes only one that a lorry can pass under"""
+    import tree_table as T
+    _, town, site = planned
+    walls = unary_union([Polygon(p['poly']) for p in town['parts'] if p['height'] > 3])
+    lanes = unary_union([LineString(r['pts']).buffer(r['w'] / 2) for r in site['lanes']])
+    for r in site['street']:
+        kit, _, args = r['k'].partition('|')
+        if kit not in ('tree', 'street_tree'):
+            continue
+        a = json.loads(args); s = r['s'][0]; p = Point(r['p'][:2]); _, h, radius, base, trunk = T.form(a['sp'], a['v'])
+        if s <= .45:                                                 # as small as they get; collisions.py leaves it out if it still touches
+            continue
+        assert walls.distance(p) >= radius * s - .05, r
+        assert lanes.is_empty or lanes.distance(p) >= radius * s * .9 or base * s >= T.HEIGHT_CLEAR - .05, r
+
+
+def test_a_tree_grows_the_same_way_and_simpler_with_distance(tmp_path, monkeypatch):
+    import numpy as np
+    import make_trees, tree_table as T
+    sizes = []
+    for run_ in (0, 1):
+        monkeypatch.setattr(make_trees, 'OUT', str(tmp_path))
+        make_trees.one(('orange', 3))
+        d = np.load(tmp_path / 'orange_3.npz')
+        sizes.append([len(d[f'q_{i}']) for i in range(3)] + [float(d['v_0'].sum())])
+        _, h, r, base, _ = T.form('orange', 3)
+        v = d['v_0']
+        assert v[:, 2].min() > -.6 and v[:, 2].max() < h * 1.12 and np.percentile(np.hypot(v[:, 0], v[:, 1]), 95) < r * 1.1
+    assert sizes[0] == sizes[1] and sizes[0][0] > 3 * sizes[0][1] > 6 * sizes[0][2]
+
+
+def test_a_corner_with_two_points_stays_a_corner():
+    """the tower of a palace became a triangle: both points at its corner went, each because of the other"""
+    import roofs
+    assert len(roofs.clean([(0, 0), (6, 0), (6, 6), (6, 6.05), (0, 6)])) == 4
+    assert len(roofs.clean([(0, 0), (6, 0), (6.05, 0), (6, 6), (0, 6)])) == 4
+    assert len(roofs.clean([(6.05, 0), (6, 6), (0, 6), (0, 0), (6, 0)])) == 4

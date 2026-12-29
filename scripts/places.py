@@ -179,7 +179,7 @@ def house(L, F, w=11.0, d=8.5, side=1, setback=8.5, lot=(24.0, 31.0), k=0, garag
         L.put(g, *F.at(-side * 1.2 + i * 5.2, (back - 3.6 + end) / 2 - .3), yaw=F.yaw)
     hw = lot_w / 2 - .25
     L.put('garden_shed', *F.at(side * (hw - 1.9), end + 2.1), yaw=F.yaw, c=k % 3)
-    for q in (-.36, .10):
+    for q in (-.38 * side, .06 * side):                                  # behind, away from the shed
         L.put('tree', *F.at(q * lot_w, end + 2.4), yaw=rnd.uniform(0, 6), s=round(rnd.uniform(.65, .85), 2), sp=trees[(k + (q > 0) + 1) % len(trees)], v=rnd.randrange(2))
     # tall boards behind, pickets or a hedge in front
     L.fence('board_fence', [F.at(-hw, d / 2 - 2), F.at(-hw, end + .3), F.at(hw, end + .3), F.at(hw, d / 2 - 2)], 2.0, c=k % 3)
