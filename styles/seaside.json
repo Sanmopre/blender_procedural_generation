@@ -10,6 +10,7 @@
    {"families": {"medit": 1}, "height": [2, 4], "any": {"shops": [0, 0, 1]}}
   ],
   "lang": "es",
+  "trades": {"gelato": 8, "souvenirs": 8, "fishmonger": 4, "restaurant": 10, "hardware": 1, "antiques": 1},
   "streets": ["PASEO MARÍTIMO", "C/ DEL MAR"]
  },
  "street": {

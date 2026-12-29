@@ -4,9 +4,11 @@ Geometry Nodes trees only instance them.
 
 Faces without explicit UVs get box-projected ones at the metre scale of their material, like SB_PlanarUV.
 """
-import math
+import math, os
 import bpy
 import numpy as np
+
+FONTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'fonts')
 
 
 def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -162,9 +164,11 @@ class Mesh:
         u0, v0, u1, v1 = uv
         self.add([p0, p1, p2, p3], [(0, 1, 2, 3)], mat, uvs=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)], closed=False, normals=n)
 
-    def text(self, s, size, mat, x=0.0, y=0.0, z=0.0, depth=0.02, maxw=None):
-        """raised lettering on a wall, centred at (x, z), readable from +Y (outside)"""
+    def text(self, s, size, mat, x=0.0, y=0.0, z=0.0, depth=0.02, maxw=None, font=None, space=1.0):
+        """raised lettering on a wall, centred at (x, z), readable from +Y (outside). font: a file of assets/fonts"""
         cu = bpy.data.curves.new('t', 'FONT')
+        if font:
+            cu.font = bpy.data.fonts.load(os.path.join(FONTS, font + '.ttf'), check_existing=True); cu.space_character = space
         cu.body = s; cu.size = size; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
         cu.extrude = depth / 2 if self.lod == 0 else 0
         cu.resolution_u = 3 if self.lod == 0 else 1

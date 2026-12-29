@@ -10,6 +10,7 @@
    {"families": {"regional": 1}, "height": [1, 2]}
   ],
   "lang": "en",
+  "trades": {"electronics": 0, "laundry": 0, "minimarket": 0, "estate": 0.5, "pub": 10, "furniture": 0, "grocery": 7},
   "streets": ["CHURCH LANE", "MILL LANE"]
  },
  "street": {

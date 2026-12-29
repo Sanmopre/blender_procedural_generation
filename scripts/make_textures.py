@@ -361,11 +361,12 @@ if __name__ == '__main__':
         make_awnings()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import decor_textures, paving_textures
-    import world_textures, detail_textures
+    import world_textures, detail_textures, shop_textures
     if FORCE or not os.path.exists(os.path.join(GEN, 'pane_7_lit.jpg')):
         decor_textures.make_all(ROOT)
     if FORCE or not os.path.exists(os.path.join(GEN, 'stain_2.png')):
         paving_textures.make_all(ROOT)
     world_textures.make_all(ROOT, twig_cluster, sprites, bleed, FORCE)
     detail_textures.make_all(ROOT, FORCE)
+    shop_textures.make_all()
     make_low()

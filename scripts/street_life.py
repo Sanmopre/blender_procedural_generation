@@ -113,53 +113,65 @@ class StreetLife:
                 self.put(kit, x, y, yaw=self.ang + self.rnd.randrange(4) * math.pi / 2, **kw); self.take(x, y, r); n -= 1
 
     # ------------------------------------------------------------ in front of the shops
+    # what a shop puts out: (piece of blender/shop_kits.py, its width) or an imported model
+    PUTS = {'florist': ['flowers', 'pots', 'flowers'], 'greengrocer': ['fruit', 'fruit'], 'grocery': ['fruit', 'bench'], 'minimarket': ['fruit', 'freezer'], 'bookshop': ['books', 'cards'], 'news': ['mags', 'cards'], 'souvenirs': ['cards', 'table'],
+            'clothes': ['clothes', 'topiary'], 'shoes': ['shoes'], 'hardware': ['tools'], 'antiques': ['old', 'old'], 'toys': ['toys'], 'gelato': ['cone', 'bench', 'board'], 'bakery': ['bench', 'board'], 'pastry': ['topiary', 'board'], 'cafe': ['board', 'topiary', 'bench'],
+            'bar': ['barrel', 'board', 'menu'], 'pub': ['barrel', 'bench', 'board'], 'wine': ['barrel', 'board'], 'restaurant': ['menu', 'topiary', 'board'], 'butcher': ['board'], 'deli': ['board', 'barrel'], 'fishmonger': ['board'], 'hairdresser': ['board', 'topiary'], 'barber': ['board', 'bench'],
+            'jeweller': ['topiary'], 'furniture': ['old', 'topiary'], 'spices': ['table', 'board'], 'music': ['board', 'cards'], 'haberdashery': ['table'], 'estate': ['board'], 'optician': ['topiary'], 'laundry': ['bench'], 'pharmacy': ['topiary'], 'tobacco': ['cards'], 'electronics': ['board']}
+    WIDE = {'flowers': (1.5, .86), 'pots': (1.4, .64), 'fruit': (1.7, 1.0), 'books': (1.2, .58), 'cards': (.62, .64), 'mags': (1.0, .46), 'table': (1.4, .66), 'clothes': (1.3, .56), 'shoes': (1.2, .66), 'tools': (1.8, .66), 'old': (1.8, .92), 'toys': (1.2, .64), 'cone': (.56, .64), 'bench': (1.5, .52),
+            'board': (.50, .92), 'topiary': (.46, .56), 'barrel': (1.95, 1.05), 'menu': (.44, .48), 'freezer': (1.2, .74)}
+    TERRACE = {'bar': .8, 'pub': .7, 'cafe': .95, 'restaurant': .85, 'gelato': .8, 'bakery': .35, 'pastry': .5, 'wine': .5, 'deli': .2}
+    SEATS = {'bar': ['plastic', 'wood', 'bistro', 'barrel', 'metal'], 'pub': ['wood', 'barrel', 'dark'], 'cafe': ['bistro', 'metal', 'wood', 'dark'], 'restaurant': ['dark', 'wood', 'bistro'], 'gelato': ['metal', 'plastic'], 'bakery': ['bistro', 'metal'], 'pastry': ['bistro'], 'wine': ['barrel', 'dark'], 'deli': ['barrel', 'wood']}
+
     def shop_fronts(self):
         for sh in self.shops:
-            c, s = math.cos(sh['yaw']), math.sin(sh['yaw'])
-            at = lambda u, o: (sh['x'] + c * u - s * o, sh['y'] + s * u + c * o)
             if not sh['open']:
                 continue
-            t = sh['trade']
-            if t in ('BAR', 'CAFETERÍA', 'HELADERÍA', 'BODEGA', 'PANADERÍA'):
-                self.terrace(at, sh)
-                x, y = at(sh['w'] / 2 + .35, .75)
-                if self.free(x, y, .4):
-                    self.model('standing_chalkboard_01', x, y, yaw=sh['yaw'] + math.pi + self.rnd.uniform(-.4, .4), s=.72); self.take(x, y, .35)
-            if t in ('BAR', 'BODEGA', 'ULTRAMARINOS'):
-                for u in (-sh['w'] / 2 - .15, -sh['w'] / 2 - 1.0):
-                    x, y = at(u, .55)
-                    if self.free(x, y, .38):
-                        self.model('wine_barrel_01', x, y, yaw=self.rnd.uniform(0, 6)); self.take(x, y, .38)
-            elif t in ('FRUTERÍA', 'ULTRAMARINOS', 'FLORISTERÍA'):
-                x, y = at(-.35, .5)
-                if t != 'FLORISTERÍA':
-                    self.put('crates', *at(-.4, .12), yaw=sh['yaw'], seed=self.rnd.randrange(4)); self.take(x, y, .9)
-                else:
-                    for u in (-1.4, -.9, -.4, .1):
-                        self.model(self.rnd.choice(['planter_box_01', 'potted_plant_01', 'potted_plant_02']), *at(u, .45), yaw=self.rnd.uniform(0, 6), tris=4500)
-            elif self.rnd.random() < .55:
-                for u in (-sh['w'] / 2 - .28, sh['w'] / 2 + .28):
-                    x, y = at(u, .42)
-                    if self.free(x, y, .3):
-                        self.model('potted_plant_01', x, y, yaw=self.rnd.uniform(0, 6), tris=4500, s=.95); self.take(x, y, .3)
+            c, s = math.cos(sh['yaw']), math.sin(sh['yaw']); t = sh['trade']; rnd = random.Random(sh['seed'])
+            at = lambda u, o: (sh['x'] + c * u - s * o, sh['y'] + s * u + c * o)
+            if rnd.random() < self.TERRACE.get(t, 0):
+                self.terrace(at, sh, rnd)
+            puts = list(self.PUTS.get(t, [])); rnd.shuffle(puts); puts.sort(key=lambda k: k in ('board', 'topiary', 'menu')); a, door = sh['w'] / 2, sh['door']
+            # along the wall, clear of the door and of the way to it
+            spots = [(-a - .35, a + .35)] if not door else [q for q in ((-a - .35, door[0] - .12), (door[1] + .12, a + .35)) if q[1] - q[0] > .5]
+            for lo, hi in spots:
+                n = 0
+                for k in puts[:3]:
+                    w, d = self.WIDE[k]; w = min(w, round(hi - lo, 1)) if k in ('flowers', 'pots', 'fruit', 'books', 'table', 'clothes', 'shoes', 'mags', 'toys', 'bench', 'old') else w
+                    if rnd.random() < (.35 if n else 0) + (.3 if k in ('board', 'topiary') else 0) or w < min(self.WIDE[k][0], .9) or hi - lo < w: continue
+                    if self.stand(at, sh, k, lo + w / 2, w, d, rnd):
+                        lo += w + .12; n += 1; puts.remove(k)
 
-    def terrace(self, at, sh):
+    def stand(self, at, sh, k, u, w, d, rnd):
+        """one thing in front of a shop: its whole footprint has to be free pavement"""
+        foot = Polygon([at(u - w / 2, .13), at(u + w / 2, .13), at(u + w / 2, .13 + d), at(u - w / 2, .13 + d)])
+        if not self.walk_p.contains(foot.buffer(-.04)) or self.lane_p.intersects(foot) or any(foot.distance(Point(a, b)) < r for a, b, r in self.solid):
+            return False
+        x, y = at(u, .13); n = max(1, math.ceil(w / d))
+        self.put('shop_stand', x, y, yaw=sh['yaw'], kind=k, seed=rnd.randrange(24), lang=sh['lang'], **({'w': round(w, 1)} if w != 1.4 else {}))
+        for i in range(n): self.take(*at(u - w / 2 + w * (i + .5) / n, .13 + d / 2), min(d, w / n) / 2 + .05)
+        return True
+
+    def terrace(self, at, sh, rnd):
         x, y = at(0, 3.4)
-        if any(math.dist((x, y), q) < 15 for q in self.terraces):        # leave open street between two terraces
+        if any(math.dist((x, y), q) < 13 for q in self.terraces):        # leave open street between two terraces
             return
-        self.terraces.append((x, y))
-        c, m = self.rnd.randrange(8), 0
+        self.terraces.append((x, y)); look = rnd.choice(self.SEATS.get(sh['trade'], ['metal'])), rnd.choice([2, 2, 3, 4]), rnd.randrange(12)
+        c, m = rnd.randrange(8), 0; shade = rnd.random() < .75
         for row in (3.4, 6.3):
             for u in (0, 2.9, -2.9, 5.8):
                 x, y = at(u, row)
                 if m < 5 and self.free(x, y, 1.15, self.ped_p) and self.edge.distance(Point(x, y)) > 2.2 and not (row < 6 and self.lane_p.contains(Point(x, y)) and self.edge.distance(Point(x, y)) < 3.4):
-                    self.set(x, y, sh['yaw'], c, row < 6 or self.rnd.random() < .5); m += 1
+                    self.set(x, y, sh['yaw'], c, shade and (row < 6 or rnd.random() < .5), look); m += 1
 
-    def set(self, x, y, line, c, parasol=True):
-        """table, chairs and a parasol; line: direction of the row (the parasols of a terrace stay parallel)"""
-        yaw = line + math.pi / 2 + self.rnd.uniform(-.12, .12)
-        self.model('outdoor_table_chair_set_01', x, y, yaw=yaw, ratio=.45)
-        self.tables.append((x, y, yaw))
+    def set(self, x, y, line, c, parasol=True, look=('metal', 2, 0)):
+        """table, chairs and a parasol; line: direction of the row (the parasols of a terrace stay parallel). look: kind of furniture, chairs, seed"""
+        yaw = line + math.pi / 2 + self.rnd.uniform(-.12, .12); kind, n, seed = look
+        if kind == 'metal':
+            self.model('outdoor_table_chair_set_01', x, y, yaw=yaw, ratio=.45)
+        else:
+            self.put('cafe_set', x, y, yaw=yaw, st=kind, n=n, seed=(seed + len(self.rows)) % 5 + seed)
+        if kind != 'barrel': self.tables.append((x, y, yaw))
         self.take(x, y, 1.15)
         if parasol:
             self.put('parasol', x - .80 * math.sin(line), y + .80 * math.cos(line), yaw=line, c=c, r=1.35)
@@ -168,7 +180,7 @@ class StreetLife:
         """terraces that belong to nobody in particular, in the squares"""
         for pz in sorted(self.plazas, key=lambda g: -g.area)[:4]:
             in_ = prep(pz.buffer(-2.4))
-            x0, y0, x1, y1 = pz.bounds; c = self.rnd.randrange(8); n = 0
+            x0, y0, x1, y1 = pz.bounds; c = self.rnd.randrange(8); n = 0; look = self.rnd.choice(['metal', 'wood', 'bistro', 'plastic', 'dark']), self.rnd.choice([2, 4]), self.rnd.randrange(12)
             for _ in range(60):
                 x, y = self.rnd.uniform(x0, x1), self.rnd.uniform(y0, y1)
                 if n >= 2 or not in_.contains(Point(x, y)) or any(math.dist((x, y), q) < 13 for q in self.terraces):
@@ -179,9 +191,9 @@ class StreetLife:
                         a, b = (i - 1) * 2.9, (j - .5) * 2.9
                         q = self.ang; px, py = x + a * math.cos(q) - b * math.sin(q), y + a * math.sin(q) + b * math.cos(q)
                         if in_.contains(Point(px, py)) and self.free(px, py, 1.15, self.ped_p):
-                            self.set(px, py, q, c); got += 1
+                            self.set(px, py, q, c, True, look); got += 1
                 if got >= 3:
-                    n += 1; self.terraces.append((x, y)); c = self.rnd.randrange(8)
+                    n += 1; self.terraces.append((x, y)); c = self.rnd.randrange(8); look = self.rnd.choice(['metal', 'wood', 'bistro', 'plastic', 'dark']), self.rnd.choice([2, 4]), self.rnd.randrange(12)
 
     # ------------------------------------------------------------ across the pedestrian streets
     def overhead(self):
