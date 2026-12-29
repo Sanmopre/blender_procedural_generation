@@ -172,6 +172,7 @@ def interior(R, trade, w, d, h, door, v):
     R.tiled(-a, a, -d + .012, 0, 0, h, wall, 'back', .9, level=1); R.tiled(0, a, -d, -.02, 0, h, wall, 'left', .9, level=2); R.tiled(-a, 0, -d, -.02, 0, h, wall, 'right', .9, level=2)
     R.quad((a, -d, h), (-a, -d, h), (-a, -.02, h), (a, -.02, h), 'c_white', level=1)
     lamps(R, -a, a, d, h, S['lamp'], door)
+    y = -.75 if d > 1.5 else -d * .8; R.mk.box(-.1, .1, y - .1, y + .1, h - .012, h - .004, R.M['shop_bulb'])      # (the lamp that lights the pavement at night in Iris; the others only glow)
     # the window keeps clear of the door, everything else of the way in
     side = [(-a + .02, a - .02)] if not door else [q for q in ((-a + .02, door[0] - .04), (door[1] + .04, a - .02)) if q[1] - q[0] > .32]
     deep = max([window(R, S['window'][0], S['window'][1], x0, x1, d, h, S) for x0, x1 in side] or [.2]) if not (S['window'][0] in ('old', 'lounge') and d < 1.1) else 0

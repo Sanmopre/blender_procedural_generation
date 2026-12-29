@@ -144,6 +144,9 @@ def shop_front(mk, M, w, h, st='timber', c='bottle', door=None, leaves=1, glazed
 
 
 # ------------------------------------------------------------------------ signs
+SCRIPT = ('lobster', 'pacifico', 'great-vibes', 'yellowtail')
+
+
 def ink(M, c): return M['neon'][c[5:]] if c.startswith('neon_') else M['gilt'] if c == 'gold' else M['letters'] if c == 'white' else M['steel'] if c == 'steel' else M['front'][c]
 
 
@@ -170,7 +173,7 @@ def shop_sign(mk, M, w, h, fh=.6, st='board', text='BAR', sub=None, font='playfa
         if near: q = .035; mk.tube([(x - a + q, y + .02, z0 + q), (x + a - q, y + .02, z0 + q), (x + a - q, y + .02, z1 - q), (x - a + q, y + .02, z1 - q)], .010, ink(M, tc), 5, closed=True)
     else: y = .03 if st == 'letters' else .0                            # straight on the wall
     zm = (z0 + z1) / 2; m = ink(M, tc); dep = {'painted': .006, 'letters': .035, 'neon': .02, 'tile': .004, 'light': .012, 'slab': .008}.get(st, .022)
-    script = font in ('lobster', 'pacifico', 'great-vibes', 'yellowtail'); big = min(.62, F * (.60 if sub else .74)) * (1.12 if script else 1)
+    script = font in SCRIPT; big = min(.62, F * (.60 if sub else .74)) * (1.12 if script else 1)
     mk.text(text, big, m, x, y, zm + (F * .15 if sub else 0), dep, 2 * a * .88, font, space)
     if sub and near: mk.text(sub, F * .20, m if st != 'neon' else M['letters'], x, y, zm - F * .31, min(dep, .010), 2 * a * .82, font2, 1.08)
     if near and st == 'letters':
@@ -182,7 +185,7 @@ def shop_sign(mk, M, w, h, fh=.6, st='board', text='BAR', sub=None, font='playfa
             if lamp == 'swan':
                 mk.tube([(q, 0, z), (q, .16, z + .13), (q, .32, z + .14), (q, .42, z + .04)], .010, M['iron'], 6); mk.lathe([(.075, -.05), (.05, .0), (.02, .03), (.012, .05)], q, .43, M['iron'], 10, z=z); mk.lathe([(.02, -.07), (.032, -.045), (.02, -.02)], q, .43, M['bulb'], 8, z=z)
             elif lamp == 'spot': mk.box(q - .012, q + .012, 0, .34, z - .01, z + .014, M['alu_dark']); mk.box(q - .06, q + .06, .30, .38, z - .05, z + .014, M['alu_dark'], .008); mk.box(q - .05, q + .05, .31, .37, z - .054, z - .05, M['bulb'])
-        if lamp == 'strip': z = h + fh + .03; mk.box(x - a * .9, x + a * .9, .16, .20, z, z + .035, M['alu_dark']); mk.box(x - a * .89, x + a * .89, .165, .195, z - .006, z, M['neon']['warm']); mk.box(x - .1, x + .1, .16, .20, z - .010, z - .007, M['bulb']); [mk.box(x + s * a * .8 - .01, x + s * a * .8 + .01, 0, .17, z + .01, z + .03, M['alu_dark']) for s in (-1, 1)]
+        if lamp == 'strip': z = h + fh + .03; mk.box(x - a * .9, x + a * .9, .16, .20, z, z + .035, M['alu_dark']); mk.box(x - a * .89, x + a * .89, .165, .195, z - .006, z, M['neon']['warm']); mk.box(x - .1, x + .1, .16, .20, z - .010, z - .007, M['shop_bulb']); [mk.box(x + s * a * .8 - .01, x + s * a * .8 + .01, 0, .17, z + .01, z + .03, M['alu_dark']) for s in (-1, 1)]
 
 
 def _ring(cx, cz, r, n=12, a0=0.0, a1=math.tau, sx=1.0): return [(cx + r * sx * math.cos(a0 + (a1 - a0) * i / n), cz + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + (a1 - a0 < math.tau - .01))]
@@ -291,7 +294,7 @@ def shop_awning(mk, M, w, d=1.2, drop=.55, st='slope', c='green', c2=None, text=
         for s in (-1, 1): x = s * (a - .08); mk.tube([(x, .05, -.08), (x - s * .12, (d + .05) / 2, -drop * .5 - .16), (x, d - .02, -drop - .02)], .013, M['alu_dark'], 6)
         mk.box(-a - .03, a + .03, 0, .11, -.02, .10, M['ac'], .02)
     mk.box(-a - .01, a + .01, d - .028, d - .004, -drop - .025, -drop + .005, M['alu_dark'])
-    if text and near: mk.text(text, .13, M['letters'] if c not in ('white', 'cream', 'sand', 'yellow') else M['front']['navy'], 0, d + .010, -drop - .095, .004, w * .8, font, 1.1)
+    if text and near: mk.text(text, .15, M['letters'] if c not in ('white', 'cream', 'sand', 'yellow') else M['front']['navy'], 0, d + .010, -drop - .095, .004, w * .8, 'montserrat' if font in SCRIPT else font, 1.1)      # (thin joined letters break up at this size)
 
 
 def hanging_basket(mk, M, seed=0):

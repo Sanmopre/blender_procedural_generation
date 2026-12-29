@@ -10,7 +10,7 @@ RULES = [
     ('concrete', ('_pot', 'planter', 'concrete', 'roof_flat', 'spandrel')),
     ('vegetation', ('foliage', 'leaves', 'geranium', 'potted_plant', 'hedge', 'bush', 'ivy', 'petal', 'stem', 'straw', 'thatch', 'bark_palm')),
     ('grass', ('grass', 'lawn')),
-    ('plastic', ('store_goods', 'store_light', 'neon_')),
+    ('plastic', ('store_goods', 'store_glow', 'neon_')),
     ('vegetation', ('store_flowers',)),
     ('wood', ('shopfront_', 'wood', 'bark', 'rafter', 'timber', 'barrel', 'chair', 'table', 'chalkboard', 'deck', 'fence', 'door_', 'siding')),
     ('asphalt', ('asphalt', 'ground_road', 'road_patch', 'bitumen', 'shingle', 'ground_drive')),

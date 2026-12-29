@@ -274,8 +274,10 @@ def build():
     nt = M['shop_cut'][0].node_tree; _e = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
     nt.links.new(next(n for n in nt.nodes if n.type == 'TEX_IMAGE').outputs['Color'], _e.inputs['Emission Color']); _e.inputs['Emission Strength'].default_value = .40
     M['shop_view'] = picture('Shop_Display', os.path.join(ROOT, 'assets', 'shops', 'views.jpg'), emit=.42)
-    M['shop_lamp'] = flat('Store_Light', (1.0, .95, .85), .3); _e = M['shop_lamp'].node_tree.nodes['Principled BSDF']
+    M['shop_lamp'] = flat('Store_Glow', (1.0, .95, .85), .3); _e = M['shop_lamp'].node_tree.nodes['Principled BSDF']
     _e.inputs['Emission Color'].default_value = (1.0, .90, .74, 1.0); _e.inputs['Emission Strength'].default_value = 2.0
+    M['shop_bulb'] = flat('Shop_Lamp_Bulb', (1.0, .95, .85), .3); _e = M['shop_bulb'].node_tree.nodes['Principled BSDF']
+    _e.inputs['Emission Color'].default_value = (1.0, .90, .74, 1.0); _e.inputs['Emission Strength'].default_value = 2.0      # Iris hangs a light on this one: one for each room
     M['shop_pane'] = flat('Glass_Shopfront', (.05, .06, .06), rough=.03); M['shop_pane'].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .16
     M['shop_pane'].surface_render_method = 'BLENDED'
     M['front'] = {n: flat('Shopfront_' + n.title(), c, .42) for n, c in dict(black=(.018, .018, .02), white=(.78, .77, .72), cream=(.68, .58, .40), bottle=(.018, .075, .045), green=(.05, .20, .09), sage=(.27, .34, .25), navy=(.015, .03, .085), blue=(.03, .13, .34),
