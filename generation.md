@@ -663,7 +663,7 @@ The trees had 4,500 triangles, three species in the streets and one spray of lea
 * `tree_table.fit` picks the form by the room to the facade and to the lanes. Mapped trees keep their species (`GENUS` in `prep_site.py`).
 
 
-## Revision 14: everyday clutter
+## Revision 15: everyday clutter
 What makes a street look used: bicycles, mopeds, shared electric scooters, deliveries, roadworks, scaffolding, overhead wires,
 graffiti and posters. All of it is modelled or drawn here (`blender/clutter_kits.py`, `scripts/clutter_textures.py`: every name,
 slogan and tag is invented), apart from a hand truck and a generator from Poly Haven.
@@ -682,24 +682,6 @@ slogan and tag is invented), apart from a hand truck and a generator from Poly H
 * The lanes of a road that runs over a paved square, and trees that the map puts into a road, are now kept or taken out of the
   lanes too: real districts had both.
 * Limits: the posters are in Spanish and English whatever the town; wires do not move in the wind.
-
-## Revision 13: worn and uneven ground
-
-* **Nothing is flat** (`wear.Relief`): the road falls 3 cm to its gutters and is hollow under the wheels, paving has sunk in places,
-  a pedestrian street falls to its drain, and the pavement comes down to the road at crossings. The road and the paving are two
-  surfaces now (`terrain.road` and `terrain.h`, both every 0.5 m). At walls and at the edge of the place all of it fades to
-  nothing, so buildings and neighbouring tiles still fit. **A driving lane stays within 4.5 cm of the terrain** (`wear.LANE`), so
-  traffic of your own needs no change.
-* **Wear is planned, not scattered** (`wear.Wear`): tyre marks follow each lane and turn, oil lies where cars stop and park,
-  brake marks lie before crossings, trenches run between covers, the marking paint is thin where wheels cross it, water stains run
-  down the gutter, leaves gather against the kerb, gum lies where people walk, dirt lies at the foot of walls, weeds grow from joints.
-  Every item is one row with a material, a height in millimetres and four corners.
-* **Pictures** (`scripts/wear_textures.py`) are drawn, with alpha. The road itself is a mix of 8 m of asphalt without a visible repeat.
-* `blender/ground_wear.py` cuts each picture by the triangles of the ground below it and lifts it a few millimetres, so it follows
-  every dip and never cuts into it. Tyre marks, patches, paint and gutters are always there (`Site_Wear`); small things (gum, cracks,
-  drips, leaves) are in cells of 16 m that disappear with distance (`Ground_*`).
-* **Kerbs** are single stones with their own small tilt, rounded edges, and chips.
-* Style key `street.wear`: 0 is new, 1 an ordinary town (default), 1.5 neglected.
 
 ## Revision 16: every shop its own
 
@@ -720,7 +702,25 @@ Until now 18 trades took turns, with one front in two materials, white capitals 
 * Glass has to stay a separate, very smooth pane (`Glass_Shopfront`) and the pictures have to keep the name `Shop_Display`: Iris finds reflecting glass by them.
 * `street_life.py` puts things out in front of a shop with their whole footprint checked: on the pavement, off the walking lane, never in front of the door.
 
-## Revision 14: curated streets
+## Revision 17: worn and uneven ground
+
+* **Nothing is flat** (`wear.Relief`): the road falls 3 cm to its gutters and is hollow under the wheels, paving has sunk in places,
+  a pedestrian street falls to its drain, and the pavement comes down to the road at crossings. The road and the paving are two
+  surfaces now (`terrain.road` and `terrain.h`, both every 0.5 m). At walls and at the edge of the place all of it fades to
+  nothing, so buildings and neighbouring tiles still fit. **A driving lane stays within 4.5 cm of the terrain** (`wear.LANE`), so
+  traffic of your own needs no change.
+* **Wear is planned, not scattered** (`wear.Wear`): tyre marks follow each lane and turn, oil lies where cars stop and park,
+  brake marks lie before crossings, trenches run between covers, the marking paint is thin where wheels cross it, water stains run
+  down the gutter, leaves gather against the kerb, gum lies where people walk, dirt lies at the foot of walls, weeds grow from joints.
+  Every item is one row with a material, a height in millimetres and four corners.
+* **Pictures** (`scripts/wear_textures.py`) are drawn, with alpha. The road itself is a mix of 8 m of asphalt without a visible repeat.
+* `blender/ground_wear.py` cuts each picture by the triangles of the ground below it and lifts it a few millimetres, so it follows
+  every dip and never cuts into it. Tyre marks, patches, paint and gutters are always there (`Site_Wear`); small things (gum, cracks,
+  drips, leaves) are in cells of 16 m that disappear with distance (`Ground_*`).
+* **Kerbs** are single stones with their own small tilt, rounded edges, and chips.
+* Style key `street.wear`: 0 is new, 1 an ordinary town (default), 1.5 neglected.
+
+## Revision 18: curated streets
 A request may bring `roads` (scripts/district.py): the streets as one network, with the paved area of every junction, the lanes, the paint and
 the islands of the roundabouts. The tileset pipeline makes it (its build step `roadnet`) and exports the same network as XML and for SUMO, so the
 vehicles of a simulation drive on the lanes of the model. Then `prep_site.py`
