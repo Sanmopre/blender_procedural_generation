@@ -627,6 +627,8 @@ def shop(mk, M, w, h, st='alu', name='BAR', c=0, disp=0, closed=0.0, rec=.22, si
     """shop front with a lit display, a door, a sign and (st 'wood') a panelled timber front with pilasters"""
     if mk.lod == 2:
         mk.box(-w / 2 - .1, w / 2 + .1, 0, .06, h + .05, h + .5, M['sign'][min(sign, 2)])
+        if closed > 0:                                                  # the roller shutter, in front of the lit picture
+            mk.box(-w / 2, w / 2, 0, .035, (h - .3) * (1 - closed), h, M['shutter'])
         return
     y = -rec
     wood = st == 'wood'
