@@ -135,7 +135,7 @@ def make_all(root, sprites=None):
     save('gutter', col, np.maximum(np.maximum(a, grit * .85), butts[..., 3]))
 
     reach = .42 + .5 * noise(1, W, 1, 12, 20)
-    a = stretch(1 - v / reach, 0, 1) ** 1.5 * (.35 + .5 * noise(H, W, 9, 60, 21)) * (.7 + .5 * speck)
+    a = stretch(1 - v / reach, 0, 1) ** 1.2 * (.50 + .6 * noise(H, W, 9, 60, 21)) * (.7 + .5 * speck)
     save('foot', np.array([.085, .076, .064]) * (.8 + .5 * mott)[..., None], np.clip(a, 0, .72))
 
     H, W = 128, 2048                                                    # 4 m by .25 m

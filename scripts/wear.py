@@ -300,13 +300,28 @@ class Wear:
         for L in self.c.get('drains', []):
             for l in self.along(L, 5):
                 m = l.interpolate(.5, normalized=True)
+                van = self.yes(.55, m.x, m.y)                           # one that delivers, a tractor
                 for side in (1, -1):
-                    if self.yes(.6, m.x, m.y):
-                        self.put('gutter', 'w', 'dirt', strip(l.offset_curve(side * .40), .52, 4.0, rnd.random(), flip=side > 0))
+                    if self.yes(.5, m.x, m.y):
+                        a = rnd.uniform(0, l.length * .4); self.put('foot', 'w', 'dirt', strip(substring(l, a, a + rnd.uniform(3, 12)).offset_curve(side * .30), .34, 4.0, rnd.random(), flip=side > 0))
+                    if van:
+                        self.put('track', 'w', 'track', strip(l.offset_curve(side * .80), .62, 8.0, rnd.random()))
                     if self.yes(.4, m.x, m.y):
                         a = rnd.uniform(0, l.length * .6); self.put('moss', 'w', 'crack', strip(substring(l, a, a + rnd.uniform(.8, 2.5)).offset_curve(side * .16), .11, 4.0, rnd.random()))
                     if self.yes(.12, m.x, m.y):
                         a = rnd.uniform(0, l.length * .5); self.put('drift', 'w', 'leaf', strip(substring(l, a, a + rnd.uniform(1.5, 4)).offset_curve(side * .36), .5, 4.0, rnd.random(), flip=side > 0))
+
+    def border(self):
+        """where paving ends in grass or earth: moss creeps in, tufts grow over the edge"""
+        rnd = self.rnd; self.edge = []
+        hard = unary_union([self.c['BUILD'], self.c['carr'], self.c['curb']]).buffer(.3)
+        for l in self.along(self.c['ped'].buffer(.02).buffer(-.02).simplify(.05).boundary.difference(hard), 1.0):
+            s = 0.0
+            while s < l.length - .8:
+                g = substring(l, s, min(s + rnd.uniform(1.2, 5), l.length)); s += g.length + rnd.uniform(0, 2); m = g.interpolate(.5, normalized=True)
+                if self.yes(.75, m.x, m.y):
+                    self.put('moss', 'w', 'crack', strip(g, rnd.uniform(.25, .55), 4.0, rnd.random()))
+                    self.edge += [g.interpolate(rnd.random(), normalized=True).coords[0][:2] for _ in range(round(g.length / .7))]
 
     def stones(self):
         rnd = self.rnd
@@ -372,6 +387,8 @@ class Wear:
                 self.put('gum', 'w', 'spot', [sheet(x, y, 1.0, 1.0, rnd.uniform(0, 6.28))])
             elif r < .42 and self.yes(.7, x, y):
                 q = rnd.uniform(.45, 1.0); self.put(f'chip_{rnd.randrange(3)}', 'w', 'crack', [sheet(x, y, q, q, rnd.uniform(0, 6.28))])
+            elif .47 < r < .72 and self.yes(.6, x, y):                  # something was spilt
+                q = rnd.uniform(.45, 1.3); self.put(f'stain_{rnd.randrange(3)}', 'w', 'spot', [sheet(x, y, q, q, rnd.uniform(0, 6.28))])
             elif r < .47 and self.yes(.7, x, y):                        # opened for a pipe and closed with whatever was there
                 k = 'curb_lines'; near = min((LineString(l) for l in self.c[k]), key=lambda l: l.distance(p), default=None)
                 t = ang
@@ -404,6 +421,7 @@ class Wear:
         """tufts in the joints: at the foot of walls and behind the kerb. put: StreetLife.put"""
         rnd = self.rnd
         spots = [(a[0] + (b[0] - a[0]) * t + o[0] * .05, a[1] + (b[1] - a[1]) * t + o[1] * .05) for a, b, o in self.foot for _ in range(max(1, round(math.dist(a, b) / 2.6))) for t in [rnd.random()]]
+        spots += [(x + rnd.uniform(-.12, .12), y + rnd.uniform(-.12, .12)) for x, y in self.edge]
         for k in self.kerbs:
             if rnd.random() < .16:
                 e = k['a']; spots.append((e[0] + e[2] * (KERB + .015), e[1] + e[3] * (KERB + .015)))
@@ -416,7 +434,7 @@ class Wear:
         """life: the StreetLife of this place, after its run; the weeds go to its pieces"""
         trees = [(p['x'], p['y']) for p in life.props if p['k'] in (0, 11)] + [r['p'][:2] for r in life.c.get('given', []) if r['k'].startswith('tree|')]
         busy = [(s['x'], s['y']) for s in life.shops if 'x' in s] + [(p['x'], p['y']) for p in life.props if p['k'] == 1] + [e for c in self.c['crossings'] for e in (c['a'], c['b'])]
-        self.paint(); self.wheels(); self.mended(); self.parked(); self.gutter(trees); self.channel(); self.stones()
+        self.paint(); self.wheels(); self.mended(); self.parked(); self.gutter(trees); self.channel(); self.border(); self.stones()
         self.paving(life.spots, busy)
         self.yards()
         life.doing = None
