@@ -664,6 +664,23 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 * `*_overview.png`, `*_top_ne.png`, `*_street_N.png` – Cycles previews; `glbcheck_*.png` –
   renders of the re-imported GLB.
 
+## Airports (2026-12-29)
+
+`scripts/airport.py` (stable way in, contract 1) -> `scripts/airport_plan.py` (the plan, no Blender) -> one Blender per block of 130 m
+(`blender/airport_build.py`) -> the same package as `scripts/district.py`. For the user: docs/airports.md.
+
+* Files: `airport_textures.py` (pictures), `airport_materials.py` (`extend(M, code)`), `aircraft_kits.py`, `airport_kits.py` (machines, bridge,
+  masts, signs), `airport_halls.py` (buildings on any outline: `house(spec, M, lod)`). Nothing in the files of the towns changed.
+* Footprints follow the aprons and the grounds of the buildings; runways and the taxiways between them belong to the tiler.
+* `Plan` takes ground with `Taken` (20 m grid); a piece is only put where `free()` says so. Lanes are cut into the apron, stands must reach one.
+* Long terminals and garages are cut in stretches along their axis (`sections`), so that a block stays under a few million triangles. The cut
+  faces are not drawn. Interiors: one level simpler than the walls beyond 7 m from the glass, and none after the second level.
+* Fronts of hangars over 95 m have several doors. From the third level on a dark plane stands behind an open door: the hall is not there.
+* Lamps carry the labels of the tileset (`light_group` "airport/<code>/apron", "obstruction/airport", `light_hours`, `light_beam`).
+* Lessons: mitred buffers of large unions can hang for minutes, close gaps locally; names of materials starting with "Machine_" get chipped
+  paint; two-sided faces in one plane render black.
+* Seville: 59 buildings, 68 stands, 99 blocks, 4 minutes on 4 cores.
+
 ## Godot notes
 * glTF is Y-up, metres. Local origin = region centre; each object carries
   `origin_utm_epsg25830` (and `catastro_ref/year/use`) in glTF *extras* → in Godot they

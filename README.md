@@ -23,6 +23,7 @@ Its colours, font and glass are [talos-style](https://github.com/Sanmopre/talos-
 version of it once a day. What only this site has, such as the 3D viewer, is in `docs/assets/site.css` and uses the variables of the style.
 
 - Styles: `styles/*.json`, explained in `docs/make-a-style.md`
+- Airports of real places: `docs/airports.md`
 - Several styles in one place, with transitions between them: `docs/area-types.md`
 - Checks, and pictures before and after a change: `python -m pytest tests`, `python tests/looks.py`, explained in `docs/how-it-works.md`
 - How it works: `docs/how-it-works.md`; design notes of every revision: `generation.md`
