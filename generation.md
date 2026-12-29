@@ -664,6 +664,26 @@ The trees had 4,500 triangles, three species in the streets and one spray of lea
 * `tree_table.fit` picks the form by the room to the facade and to the lanes. Mapped trees keep their species (`GENUS` in `prep_site.py`).
 
 
+## Revision 14: everyday clutter
+What makes a street look used: bicycles, mopeds, shared electric scooters, deliveries, roadworks, scaffolding, overhead wires,
+graffiti and posters. All of it is modelled or drawn here (`blender/clutter_kits.py`, `scripts/clutter_textures.py`: every name,
+slogan and tag is invented), apart from a hand truck and a generator from Poly Haven.
+
+* **Where** (`scripts/clutter.py`, run by `street_life.py`): the big things first (roadworks, scaffolding, skips, rows of mopeds
+  across the parking lane), then the furniture and the terraces, then the small ones, then the people, who walk around them. Every
+  thing has a rectangle as its footprint: inside the pavement or the parking lane, never in a driving lane, on a zebra crossing, in
+  front of a door, or where less than 1.2 m would be left to pass. `blender/collisions.py` then tests the real meshes.
+* **Roadworks** are a real hole: the pit is cut out of the paving (`life.holes` in `prep_site.py`) and has its own walls and floor.
+* **Wires** look for a bare piece of wall on both sides. Their lowest point is 6.2 m above a lane and 4.6 m above a pavement.
+  A row of poles takes the side of the road with fewer trees; the closest house gets a wire. Lengths are whole metres,
+  stretched to fit, so that few different meshes are needed.
+* **Graffiti and posters** (`Facade.marks`) keep clear of windows, pipes, lamps and half-covered mouldings; closed roller shutters
+  are painted first. Churches, palaces and houses are spared.
+* How much of each: `street.clutter` of a style, see `docs/make-a-style.md`.
+* The lanes of a road that runs over a paved square, and trees that the map puts into a road, are now kept or taken out of the
+  lanes too: real districts had both.
+* Limits: the posters are in Spanish and English whatever the town; wires do not move in the wind.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)
@@ -744,7 +764,7 @@ First time: `python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 * Use `cat_dwellings` / `cat_units` to estimate bay widths and number of doors.
 * Read OSM `building:levels`, `roof:shape`, shop tags (OSM shop names → sign text).
 * Corner chamfers (chaflanes) in Ensanche-style blocks,
-  roof terraces with pergolas, graffiti decals on medianeras.
+  roof terraces with pergolas.
 * Straight-skeleton roofs for concave footprints (bpypolyskel-like) instead of the flat
   fallback.
 * Run per catastro tile in batch to fill the whole Barajas tileset database.

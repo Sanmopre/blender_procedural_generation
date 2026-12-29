@@ -14,6 +14,7 @@
  },
  "street": {
   "trees": ["lime", "plane", "hackberry"],
+  "clutter": {"scooters": 1.6, "mopeds": 0.6, "graffiti": 0.1, "bills": 0.2},
   "yard": {"cls": "plaza"},
   "cars": 0.5,
   "lights": true,

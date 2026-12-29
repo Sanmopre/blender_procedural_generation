@@ -2,6 +2,7 @@
 materials.json; build.py writes them into the glTF materials as extras.surface_material. The first rule that fits wins."""
 import re
 RULES = [
+    ('generic', ('poster', 'cardboard')),
     ('glass', ('window_interior', 'glass', 'shop_display', 'mirror', 'windscreen')),
     ('light', ('bulb', 'pharmacy_cross', 'lamp_white', 'lamp_red', 'signal_')),
     ('steel', ('manhole', 'water_tank')),

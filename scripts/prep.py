@@ -28,7 +28,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import facade, landmarks, near, roofs
+import clutter, facade, landmarks, near, roofs
 from roofs import clean
 
 ARGS = [a for a in sys.argv[1:]]
@@ -263,6 +263,8 @@ for bi, b in sorted(sel.items(), key=lambda kv: kv[1]['ref']):
     if 'zone' in look:
         st['zone'] = look['zone']
     st.update(year=year, use=b['use'] or '', ref=b['ref'])
+    street = (PRESETS.get(look['zone'], {}) if ZONES and 'zone' in look else PRESET).get('street', {})
+    st.update({k: clutter.amount(street, k) for k in ('graffiti', 'bills')})
     st.setdefault('ground_h', GROUND_H_SHOP if st['shops'] or st['family'] in ('eclectic', 'civic') else GROUND_H_RES)
     styles[bi] = st
 

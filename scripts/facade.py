@@ -18,6 +18,7 @@ More families (lofts, towers, houses, cottages, sheds...) live in families.py.
 """
 import json, math, random
 import families
+import clutter_atlas as atlas
 
 NAMES = ['FARMACIA', 'PANADERÍA', 'BAR', 'FRUTERÍA', 'CAFETERÍA', 'PELUQUERÍA', 'FERRETERÍA', 'ESTANCO', 'MERCERÍA',
          'CARNICERÍA', 'LIBRERÍA', 'ULTRAMARINOS', 'HELADERÍA', 'FLORISTERÍA', 'ZAPATERÍA', 'BODEGA', 'JOYERÍA', 'MODAS LOLA']
@@ -361,15 +362,78 @@ class Facades:
                 if rnd.random() < .5 * wear and free(u - q / 2, u + q / 2, z, z + q * .8):
                     self.put('weather', u, z, out=.010, s=(q, 1, q * .8), i=rnd.choice((5, 6, 7)))
 
+    # ------------------------------------------------------------ graffiti, posters, notices
+    SPARED = {'church': 0, 'iglesia': 0, 'tower': 0, 'palace': 0, 'townhall': 0, 'house': 0, 'cottage': 0, 'civic': .25, 'timber': .5, 'barn': .2, 'loft': 1.3, 'factory': 1.4}
+
+    def marks(self, g, st):
+        """on the bare wall at arm's height, away from windows, pipes and lamps, and on closed roller shutters. st['graffiti'], st['bills']: how much"""
+        k = self.SPARED.get(st['family'], 1); spray, bills = st.get('graffiti', 0) * k, st.get('bills', 0) * k
+        if g['z0'] > .01 or not g['street'] or not spray + bills:
+            return
+        rnd = random.Random(st['seed'] * 19 + g['seg']); L = g['L']; pieces = []
+        for d in self.decor[self.first:]:                               # what hangs or stands on this wall: middle, half width, from, to
+            kit, _, js = d['k'].partition('|')
+            if kit not in ('weather', 'grime', 'pane', 'sill', 'eave', 'gutter'):
+                kw = json.loads(js); u = (d['p'][0] - g['sx']) * g['dx'] + (d['p'][1] - g['sy']) * g['dy']      # (.55: the bells beside a door)
+                z = d['p'][2] + (kw.get('z') or 0); h = kw.get('h', .9)
+                pieces.append((u, (kw.get('w') or .4) / 2 + (.55 if kit.endswith('door') else .10), z - .5, z + (h if isinstance(h, (int, float)) else .9) + .1))
+        mould = [((t['c'][0] - g['sx']) * g['dx'] + (t['c'][1] - g['sy']) * g['dy'], t['s'][0] / 2, t['c'][2] - t['s'][2] / 2, t['c'][2] + t['s'][2] / 2, (t['c'][1] - g['sy']) * g['dx'] - (t['c'][0] - g['sx']) * g['dy'] + t['s'][1] / 2) for t in self.trims[self.first_trim:]]
+
+        def spot(w, h, lo, hi, tries=30):
+            """(u, z, how far out): a place for something w x h with its foot between lo and hi"""
+            for _ in range(tries):
+                if L < w + .3:
+                    return None
+                u, z = rnd.uniform(w / 2 + .12, L - w / 2 - .12), rnd.uniform(lo, hi); d = self.shift(u, z); a, b, p, q = u - w / 2 - .04, u + w / 2 + .04, z + d, z + d + h
+                if q > g['z1'] - .3 or any(a < f and b > e and p < t and q > s for e, f, s, t in self.holes) or any(a < c + r and b > c - r and p < t and q > s for c, r, s, t in pieces):
+                    continue
+                out, on = 0.0, True
+                for c, r, s, t, o in mould:
+                    if a < c + r and b > c - r and p < t and q > s and o > .002:
+                        on = on and a >= c - r and b <= c + r and p >= s and q <= t; out = max(out, o)
+                if on:
+                    pieces.append((u, w / 2 + .05, p, q))
+                    return u, z, out
+            return None
+
+        def paint(names, lo, hi, s=1.0):
+            n = rnd.choice(names); w, h = atlas.size(n); q = spot(w * s, h * s, lo, hi)
+            if q:
+                self.put('graffito', q[0], q[1], out=q[2] + .014, n=n, s=(s, 1, s))
+        for u, w, h in self.rolled:                                     # shutters are the first to be painted
+            if rnd.random() < min(.95, .75 * spray):
+                n = rnd.choice(atlas.THROWS + atlas.TAGS + atlas.PIECES[:1] * (w > 2.4)); a, b = atlas.size(n); s = round(min((w - .2) / a, (h - .9) / b, 1.35), 2)
+                self.put('graffito', u, .35, out=-.074, n=n, s=(s, 1, s))
+        if not g['win'] and L > 4.2 and rnd.random() < .6 * spray:
+            paint(atlas.PIECES, .15, .35)
+        for _ in range(int(L * .035 * spray + rnd.random())):
+            paint(atlas.THROWS, .35, .9, rnd.choice((.8, 1.0)))
+        for _ in range(int(L * .12 * spray + rnd.random())):
+            paint(rnd.choice((atlas.TAGS, atlas.TAGS, atlas.STENCILS, atlas.SCRAWLS)), .9, 1.6, rnd.choice((.6, .8, 1.0)))
+        for _ in range(1 + int(L / 12)):                                # posters in rows, pasted by the same firm
+            if rnd.random() > .65 * bills:
+                continue
+            for cols, rows in ((rnd.randint(2, 5), rnd.choice((1, 1, 2))), (2, 1), (1, 1)):
+                w, h = atlas.size('poster_0'); q = spot(cols * w + .1, rows * h + .08, .85, 1.35)
+                if q:
+                    self.put('bills', q[0], q[1], out=q[2] + .012, seed=rnd.randrange(12), cols=cols, rows=rows)
+                    break
+        if bills and g['floors'] > 1 and rnd.random() < .045:
+            q = spot(.72, .72, st['ground_h'] * .75, st['ground_h'] + 1.6)
+            if q:
+                self.put('notice', q[0], q[1], out=q[2] + .012, n=rnd.choice(atlas.NOTICES.get(st.get('lang'), atlas.NOTICES['en'])))
+
     # ------------------------------------------------------------ one run of facade
     def run(self, g, st, street_name):
         """g: segment with sx, sy, dx, dy, yaw, L, z0, z1, floors, ff, win, street, bid, roof, gz"""
         self.holes, self.piers, self.first, self.feet = [], [], len(self.decor), []
+        self.first_trim, self.rolled = len(self.trims), []
         self.dress(g, st, street_name)
         self.lower_windows()
         if st.get('centre'):
             families.landmarks.centrepiece(self, g, st)
         self.age(g, st)
+        self.marks(g, st)
 
     def dress(self, g, st, street_name):
         self.g, self.st, self.bid = g, st, g['bid']
@@ -531,6 +595,8 @@ class Facades:
         name = SHOP_NAMES.get(self.st.get('lang'), NAMES)[i]
         wood = fam in ('eclectic', 'andaluz', 'regional') and rnd.random() < .7
         closed = 0.0 if wood else rnd.choice([0, 0, 0, .25, 1.0])
+        if closed == 1.0:
+            self.rolled.append((u, w, h))
         c = rnd.choice([1, 2, 4, 3]); sign = rnd.randrange(4); side = rnd.choice([-1, 1])
         self.cut(u, 0, w=w, h=h, z=0.0, arch='flat', rec=.22)
         self.put('pane', u, 0, w=w, h=h, z=0.0, i=DISPLAY[i], disp=True, rec=.20)
