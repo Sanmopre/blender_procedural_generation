@@ -127,9 +127,10 @@ def test_driving_lanes_are_empty(planned):
 def test_every_tree_is_complete():
     """each species has its picture and its bark, and those of the street a form for narrow pavements"""
     import tree_table as T
-    files = [open(os.path.join(ROOT, *p), encoding='utf-8').read() for p in (('scripts', 'foliage.py'), ('blender', 'world_materials.py'))]
+    with open(os.path.join(ROOT, 'scripts', 'foliage.py'), encoding='utf-8') as f:
+        drawn = f.read()
     for sp, S in T.SPECIES.items():
-        assert all(f"'{S['leaf']}'" in f or f"{S['leaf']}=" in f for f in files), sp
+        assert S['leaf'] in T.LEAF and S['bark'] in T.BARK and (f"'{S['leaf']}'" in drawn or f"{S['leaf']}=" in drawn), sp
         for kind, h, r, base, trunk in S['forms']:
             assert 0 < base < h and 0 < trunk < r, sp
     for sp in T.STREET:
@@ -175,11 +176,36 @@ def test_a_tree_grows_the_same_way_and_simpler_with_distance(tmp_path, monkeypat
         monkeypatch.setattr(make_trees, 'OUT', str(tmp_path))
         make_trees.one(('orange', 3))
         d = np.load(tmp_path / 'orange_3.npz')
-        sizes.append([len(d[f'q_{i}']) for i in range(3)] + [float(d['v_0'].sum())])
+        sizes.append([len(d[f'q_{i}']) for i in range(2)] + [float(d['v_0'].sum())])
         _, h, r, base, _ = T.form('orange', 3)
         v = d['v_0']
         assert v[:, 2].min() > -.6 and v[:, 2].max() < h * 1.12 and np.percentile(np.hypot(v[:, 0], v[:, 1]), 95) < r * 1.1
-    assert sizes[0] == sizes[1] and sizes[0][0] > 3 * sizes[0][1] > 6 * sizes[0][2]
+    assert sizes[0] == sizes[1] and sizes[0][0] > 3 * sizes[0][1]
+
+
+def test_trees_far_away_are_pictures_on_cards():
+    """every tree has its own three places in the picture, and its cards are as large as the tree"""
+    import numpy as np
+    import tree_pictures as P
+    used = np.zeros((P.SIZE[1], P.SIZE[0]), int)
+    for i in range(len(P.ORDER)):
+        for view in range(3):
+            x, y, w, h = P.cell(i, view)
+            assert x + w <= P.SIZE[0] and y + h <= P.SIZE[1]
+            used[y:y + h, x:x + w] += 1
+    assert used.max() == 1
+    # a trunk and one spray of leaves, 5 m tall
+    V = np.array([[-.1, 0, -.2], [.1, 0, -.2], [.1, 0, 3], [-.1, 0, 3], [-2, -1, 3], [2, -1, 3], [2, 1, 5], [-2, 1, 5]], np.float32)
+    D = dict(v_0=V, q_0=np.array([[0, 1, 2, 3], [4, 5, 6, 7]]), mat_0=np.array([0, 1]), uv_0=np.array([[[0, 0], [1, 0], [1, 1], [0, 1]]] * 2, np.float32), no_0=np.tile(np.float32([0, 0, 1]), (2, 4, 1)))
+    v, q, uv = P.cards(0, D)
+    assert len(q) == 5 and len(np.unique(q)) == 20 and v.min(0).tolist() == [-2, -1, 0] and v.max(0).tolist() == [2, 1, 5]
+    n = np.cross(v[q[:, 1]] - v[q[:, 0]], v[q[:, 2]] - v[q[:, 0]])
+    assert (np.sign(n).round() == [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1]]).all()       # both sides, and up
+    leaf = np.ones((8, 8, 4), np.float32); leaf[:, 4:, 3] = 0                    # the right half of the spray is empty
+    colour, cover, normals = P.take(D, [np.ones((2, 2, 4), np.float32), leaf], 0)
+    h, w = cover.shape
+    assert cover[: h // 4, : w // 2 - 2].min() > .7 and cover[: h // 4, w // 2 + 2:].max() == 0
+    assert np.allclose(normals[h // 8, w // 4], [0, 1, 0])                       # up in the world is up in the picture
 
 
 def test_a_corner_with_two_points_stays_a_corner():

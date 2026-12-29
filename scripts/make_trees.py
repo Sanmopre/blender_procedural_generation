@@ -1,5 +1,5 @@
-"""Grows the trees of scripts/tree_table.py: textures/generated/trees/<species>_<v>.npz, three levels of detail each, read by
-blender/tree_kits.py. Called by scripts/make_textures.py; by hand: python scripts/make_trees.py [species ...]
+"""Grows the trees of scripts/tree_table.py: textures/generated/trees/<species>_<v>.npz, two levels of detail each, read by
+blender/tree_kits.py (the third is a picture of the first: scripts/tree_pictures.py). Called by scripts/make_textures.py; by hand: python scripts/make_trees.py [species ...]
 
 Broad-leaved trees and pines: the crown is filled with points, and the branches grow towards the ones next to them until all are
 reached (space colonisation, Runions et al. 2007). So the branches share out the room as real ones do, fork unevenly and end
@@ -148,14 +148,14 @@ def tube(Q, P, r, sides, rng, root=False, tile=1.0):
 
 
 def branches(Q, N, r, strands, lod, rng, tile=1.0):
-    thin = (.0, .017, .045)[lod]
+    thin = (.0, .017)[lod]
     for k, s in enumerate(strands):
         s = np.array(s); R = r[s].copy()
         if k: R[0] = min(R[0], R[1] * 1.25)                 # a bough does not start as thick as what bears it
         if R.max() < thin or len(s) < 2: continue
         m = R >= thin * .6; s, R = s[m], R[m]
-        big = R.max(); sides = ((18 if k == 0 else 14, 9, 5) if big > .07 else (8, 5, 3) if big > .025 else (5, 3, 3) if big > .010 else (3, 3, 3))[lod]
-        P = N[s]; every = (1 if big > .05 else 2, 3, 6)[lod]
+        big = R.max(); sides = ((18 if k == 0 else 14, 9) if big > .07 else (8, 5) if big > .025 else (5, 3) if big > .010 else (3, 3))[lod]
+        P = N[s]; every = (1 if big > .05 else 2, 3)[lod]
         if len(s) > every + 1:
             keep = np.unique(np.r_[np.arange(0, len(s) - 1, every), len(s) - 1]); P, R = P[keep], R[keep]
         if len(P) < 2: continue
@@ -171,7 +171,7 @@ def sprays(Q, X, D, S, cell, dark, centre, lod, rng, droop=.25, vol=.70):
     n = len(X); D = unit(D); side = unit(np.cross(D, rng.normal(0, 1, (n, 3)))); F = np.cross(side, D)
     out = unit(X + D * S[:, None] * .5 - centre)
     flip = np.sign((F * (out + UP * .25)).sum(1)); flip[flip == 0] = 1; F *= flip[:, None]; side *= flip[:, None]     # its face looks out of the crown
-    nv, nu = ((3, 3), (2, 2), (2, 2))[lod]; t = np.linspace(0, 1, nv); u = np.linspace(-.5, .5, nu)
+    nv, nu = ((3, 3), (2, 2))[lod]; t = np.linspace(0, 1, nv); u = np.linspace(-.5, .5, nu)
     bend = rng.uniform(.4, 1.3, n) * droop; cup = rng.uniform(-.10, .28, n)
     P, UV, NO = [], [], []
     u0, v0 = (cell % 2) * .5, (cell // 2) * .5
@@ -224,13 +224,13 @@ def broad(sp, S, form, rng):
     if sp == 'jacaranda':                                   # in flower at the tips, one tree more than the other
         cell = np.where((sh < .60) & (rng.random(len(X)) < .85) & (X[:, 2] > base + .38 * (H - base)), 2, 0) + rng.integers(0, 2, len(X)); size = np.where(cell > 1, size * .72, size)
     levels = []
-    for lod in range(3):
+    for lod in range(2):
         Q = Quads(); branches(Q, N, r, strands, lod, rng, tile=1.0)
-        m = len(X) if lod == 0 else int(len(X) * (.34, .075)[lod - 1]); g = (1, 1.55, 3.0)[lod]
+        m = len(X) if lod == 0 else int(len(X) * .34); g = (1, 1.55)[lod]
         order = np.argsort(sh + rng.normal(0, .35, len(X)))[:m] if lod else np.arange(m)
         d = unit(D[order]); s = size[order]
         sprays(Q, X[order] - d * (s * (g - 1) * .5)[:, None], d, s * g, cell[order], dark[order], centre[order], lod, rng, droop=.45 if kind == 'weep' else .25)
-        if S.get('fruit') and lod < 2:
+        if S.get('fruit'):
             f = rng.choice(np.nonzero(sh < .5)[0], S['fruit'] if lod == 0 else S['fruit'] // 2, replace=False)
             for x in X[f] + unit(X[f] - c) * spr * .62 - UP * .05: ball(Q, x, .040 if lod == 0 else .045, (8, 5) if lod == 0 else (4, 3))
         levels.append(Q.arrays())
@@ -245,9 +245,9 @@ def spindle(S, form, rng):
     d = np.stack([np.cos(a), np.sin(a), 0 * a], 1); size = S['spray'] * rng.uniform(.8, 1.25, len(t)) * (1 - .35 * t); X = d * rr[:, None] + UP * (base + t * (H - base - S['spray'] * .8))[:, None] - UP * (size * .25)[:, None]
     X[:, 2] = np.maximum(X[:, 2], base * .6); D = d * rng.uniform(.05, .40, len(t))[:, None] + UP + rng.normal(0, .12, X.shape); dark = q < .42; C = np.stack([X[:, 0] * .1, X[:, 1] * .1, X[:, 2] - .25], 1); cell = rng.integers(0, 4, len(t)); levels = []
     zz = np.linspace(-.15, H * .9, 14); stem = np.stack([0 * zz, 0 * zz, zz], 1)
-    for lod in range(3):
-        Q = Quads(); k = slice(None, None, (1, 2, 4)[lod]); tube(Q, stem[k], (r0 * np.clip(1 - zz / H, .1, 1))[k], (12, 7, 4)[lod], rng, root=lod < 2)
-        o = np.arange(len(t)) if lod == 0 else np.argsort(-q + rng.normal(0, .3, len(q)))[:int(len(t) * (.30, .075)[lod - 1])]; g = (1, 1.6, 2.7)[lod]; e = unit(D[o])
+    for lod in range(2):
+        Q = Quads(); k = slice(None, None, (1, 2)[lod]); tube(Q, stem[k], (r0 * np.clip(1 - zz / H, .1, 1))[k], (12, 7)[lod], rng, root=True)
+        o = np.arange(len(t)) if lod == 0 else np.argsort(-q + rng.normal(0, .3, len(q)))[:int(len(t) * .30)]; g = (1, 1.6)[lod]; e = unit(D[o])
         sprays(Q, X[o] - e * (size[o] * (g - 1) * .5)[:, None], e, size[o] * g, cell[o], dark[o], C[o], lod, rng, droop=.05, vol=.6); levels.append(Q.arrays())
     return levels
 
@@ -279,11 +279,10 @@ def fir(S, form, rng):
         X.append([0, 0, H - .75 + .05 * i]); a = i * 1.3; D.append([.25 * math.cos(a), .25 * math.sin(a), 1]); L.append(.72); dk.append(False); C.append([0, 0, H - 2])
     X, D, L, dk, C = np.array(X, float), np.array(D, float), np.array(L), np.array(dk), np.array(C, float); cell = rng.integers(0, 4, len(X)); levels = []
     zz = np.linspace(-.15, H, 16); stem = np.stack([.03 * np.sin(zz * .9), .03 * np.cos(zz * .7) - .03, zz], 1)
-    for lod in range(3):
-        Q = Quads(); tube(Q, stem[::(1, 2, 5)[lod]], (r0 * np.clip(1 - zz / H, .04, 1) ** .9)[::(1, 2, 5)[lod]], (14, 8, 4)[lod], rng, root=lod < 2)
-        if lod < 2:
-            for p, r in boughs[::lod + 1]: tube(Q, p[::1 + 2 * lod], r[::1 + 2 * lod], 4 if lod == 0 else 3, rng)
-        o = np.arange(len(X)) if lod == 0 else np.sort(rng.choice(len(X), int(len(X) * (.40, .13)[lod - 1]), replace=False)); g = (1, 1.5, 2.3)[lod]; d = unit(D[o])
+    for lod in range(2):
+        Q = Quads(); tube(Q, stem[::(1, 2)[lod]], (r0 * np.clip(1 - zz / H, .04, 1) ** .9)[::(1, 2)[lod]], (14, 8)[lod], rng, root=True)
+        for p, r in boughs[::lod + 1]: tube(Q, p[::1 + 2 * lod], r[::1 + 2 * lod], 4 if lod == 0 else 3, rng)
+        o = np.arange(len(X)) if lod == 0 else np.sort(rng.choice(len(X), int(len(X) * .40), replace=False)); g = (1, 1.5)[lod]; d = unit(D[o])
         sprays(Q, X[o] - d * (L[o] * (g - 1) * .4)[:, None], d, L[o] * g, cell[o], dk[o], C[o], lod, rng, droop=.30, vol=.55); levels.append(Q.arrays())
     return levels
 
@@ -292,19 +291,19 @@ def palm(S, form, rng):
     """date: feather leaves, every leaflet a blade of its own close by; fan: round pleated leaves over a skirt of dead ones"""
     kind, H, R, base, r0 = form; levels = []; b = rng.uniform(-.25, .25); top = base
     zz = np.linspace(-.15, top, 26); stem = np.stack([b * np.clip(zz / top, 0, 1) ** 2, 0 * zz, zz], 1); seed = rng.integers(1 << 30)
-    for lod in range(3):
-        rng = np.random.default_rng(seed); Q = Quads(); every = (1, 3, 8)[lod]; k = np.unique(np.r_[np.arange(0, 26, every), 25])
+    for lod in range(2):
+        rng = np.random.default_rng(seed); Q = Quads(); every = (1, 3)[lod]; k = np.unique(np.r_[np.arange(0, 26, every), 25])
         r = r0 * (1 + .25 * np.exp(-np.maximum(zz, 0) * 2.5) + .10 * (zz / top) ** 4) * (1 + .025 * np.sin(zz * 9))
-        tube(Q, stem[k], r[k], (20, 10, 5)[lod], rng, tile=1.0)
-        c = stem[-1]; zb = np.array([-.45, -.1, .25, .5, .62]); tube(Q, c + UP * zb[:, None], r0 * np.array([1.05, 1.45, 1.35, .7, .05]) if kind == 'date' else r0 * np.array([1.0, 1.3, 1.2, .6, .05]), (16, 8, 5)[lod], rng, tile=.6)
-        n = ({'date': 74, 'fan': 60}[kind] * (1, .75, .42)[lod]); n = int(n)
+        tube(Q, stem[k], r[k], (20, 10)[lod], rng, tile=1.0)
+        c = stem[-1]; zb = np.array([-.45, -.1, .25, .5, .62]); tube(Q, c + UP * zb[:, None], r0 * np.array([1.05, 1.45, 1.35, .7, .05]) if kind == 'date' else r0 * np.array([1.0, 1.3, 1.2, .6, .05]), (16, 8)[lod], rng, tile=.6)
+        n = ({'date': 74, 'fan': 60}[kind] * (1, .75)[lod]); n = int(n)
         for i in range(n):
             f = (i + .5) / n; a = i * 2.39996 + rng.normal(0, .08); e = 1.42 - (1.95 if kind == 'date' else 2.35) * f ** .85 + rng.normal(0, .06); d = np.array([math.cos(a), math.sin(a), 0]); sd = np.array([-math.sin(a), math.cos(a), 0])
             if kind == 'date':
-                l = R * rng.uniform(.98, 1.18); m = (15, 7, 4)[lod]; t = np.linspace(0, 1, m); el = e - 1.15 * t ** 1.5 * (.75 + .35 * f)
+                l = R * rng.uniform(.98, 1.18); m = (15, 7)[lod]; t = np.linspace(0, 1, m); el = e - 1.15 * t ** 1.5 * (.75 + .35 * f)
                 x = np.r_[0, np.cumsum(np.cos((el[1:] + el[:-1]) / 2)) * l / (m - 1)]; z = np.r_[0, np.cumsum(np.sin((el[1:] + el[:-1]) / 2)) * l / (m - 1)]
                 p = c + UP * .22 + d * (x + r0 * .7)[:, None] + UP * z[:, None]; up = d * -np.sin(el)[:, None] + UP * np.cos(el)[:, None]; tw = rng.normal(0, .25)
-                if lod < 2: tube(Q, p, .030 * (1 - .9 * t) + .003, 4 if lod == 0 else 3, rng, tile=.6)
+                tube(Q, p, .030 * (1 - .9 * t) + .003, 4 if lod == 0 else 3, rng, tile=.6)
                 if lod == 0:
                     g = 52; ff = np.repeat(np.linspace(.13, .995, g), 2); sg = np.tile([-1., 1.], g); ff = np.clip(ff + rng.normal(0, .003, 2 * g), 0, 1)
                     at = lambda A: np.stack([np.interp(ff, t, A[:, q]) for q in range(3)], 1)
@@ -324,8 +323,8 @@ def palm(S, form, rng):
                         UV = np.stack([np.tile([.56, .56 + sg * .43], m), np.repeat(t, 2)], 1); Q.add(A, q, UV, np.repeat(up * .7 + unit(p - c + UP) * .3, 2, 0), np.full(m - 1, 2 if f > .74 else 1))
             else:
                 dead = f > .74; l = R * (.50 if not dead else .42) * rng.uniform(.9, 1.1); st = l * (1.0 if not dead else .5); dd = d * math.cos(e) + UP * math.sin(e); o = c + UP * (.15 - (1.0 * (f - .74) / .26 if dead else 0)) + d * r0 * .8; h = o + dd * st
-                if lod < 2: tube(Q, np.stack([o, (o + h) / 2 + UP * .02, h]), np.array([.014, .010, .007]), 3, rng, tile=.6)
-                g = (22, 11, 6)[lod]; wd = unit(np.cross(dd, UP + d * .01)); nn = np.cross(wd, dd); aa = np.linspace(-1.95, 1.95, g + 1)
+                tube(Q, np.stack([o, (o + h) / 2 + UP * .02, h]), np.array([.014, .010, .007]), 3, rng, tile=.6)
+                g = (22, 11)[lod]; wd = unit(np.cross(dd, UP + d * .01)); nn = np.cross(wd, dd); aa = np.linspace(-1.95, 1.95, g + 1)
                 for j in range(g):
                     q0, q1 = aa[j], aa[j + 1]; mid = (q0 + q1) / 2; r1 = l * (.62 + .05 * (j % 2)); r2 = l * rng.uniform(.92, 1.08); ray = lambda q, r, u=0: h + (dd * math.cos(q) + wd * math.sin(q)) * r + nn * u - UP * (r * r / l * (.28 if not dead else .75))
                     pl = .05 * l * (1 if j % 2 else -1); P = np.array([h, ray(q0, r1, -pl * .3), ray(mid, r2 if lod == 0 else r1 * 1.4, 0), ray(q1, r1, pl * .3)]); q = np.array([[0, 1, 2, 3]]); fn = np.cross(P[1] - P[0], P[2] - P[0]); nn1 = nn + wd * (.35 if j % 2 else -.35)

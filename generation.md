@@ -644,10 +644,16 @@ The trees had 4,500 triangles, three species in the streets and one spray of lea
 * `scripts/foliage.py`: four sprays of leaves for each of 16 species, 2048 pixels, with a normal map. Leaves have their real size:
   a cell of the picture covers 0.4 to 0.95 m (`spray` in `scripts/tree_table.py`).
 * `scripts/make_trees.py`: space colonisation. Points fill the crown, the boughs grow towards the free ones, and the thickness of
-  each bough follows from the twigs it carries. 44 trees, 10,000 to 50,000 triangles close by, 1,000 to 7,000 and 150 to 1,900 further away.
+  each bough follows from the twigs it carries. 48 trees, 4,500 to 54,000 triangles close by, 1,300 to 7,400 from 45 m on.
   Same number, same tree, so nothing has to be stored in the repository.
 * **Depth of the crown**: leaves deep inside use a second, darker material on the same picture (`Foliage_X_Inside`). Vertex colours
   would be simpler, but the tiler and the glTF export drop them.
+* **From 170 m on a tree is a picture** (`scripts/tree_pictures.py`): side, front and top of the closest level, on two upright cards
+  that cross and one that lies where the crown is widest, ten triangles. All 48 trees share one colour picture and one picture of normals,
+  2048 x 1536, so all far trees of a tile are one draw call. The normals make sun and shade fall as on the real crown. The
+  pictures hold the shade between the leaves, which the flat cards cannot cast. Trees are drawn up to 12 km away.
+* **Shadows**: the tiler puts the 45 m level next to the closest one, for the shadow maps only (`extras.shadow_only`); Iris draws
+  every tree up to four more times for them.
 * The normals of the leaves lie between the ones of the crown, of the bough and of the leaf itself. Only the crown: a smooth
   ball. Only the leaf: noise.
 * The photos (`materials.lit_through`) let light through the leaves. glTF has no such thing for cut-out materials; Iris lights

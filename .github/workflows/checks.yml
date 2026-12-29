@@ -53,7 +53,7 @@ jobs:
           path: |
             textures
             models
-          key: textures-${{ hashFiles('assets/manifest.json', 'scripts/assets.py', 'scripts/*_textures.py', 'scripts/foliage.py', 'scripts/make_trees.py', 'scripts/tree_table.py', 'scripts/district.py') }}
+          key: textures-${{ hashFiles('assets/manifest.json', 'scripts/assets.py', 'scripts/*_textures.py', 'scripts/foliage.py', 'scripts/make_trees.py', 'scripts/tree_pictures.py', 'scripts/tree_table.py', 'scripts/district.py') }}
       - name: Textures and models
         run: python -c "import sys; sys.path.insert(0, 'scripts'); import district; district.textures(sys.executable)"
       - name: Build and compare

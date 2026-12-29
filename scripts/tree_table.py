@@ -25,6 +25,16 @@ SPECIES = {
     'cypress':   dict(leaf='cypress', spray=.55, bark='cypress', sprays=2300, forms=[('spindle', 9.5, .75, .35, .14), ('spindle', 8.4, .68, .3, .13)]),
     'palm':      dict(leaf='palm', bark='palm', forms=[('date', 8.6, 3.6, 7.0, .27), ('date', 7.4, 3.5, 5.8, .30), ('fan', 10.5, 2.0, 8.6, .17), ('fan', 9.4, 1.9, 7.6, .17)]),
 }
+# the leaves: deep = brightness of those inside the crown, rough and spec of the surface. Seen from below, a glossy leaf mirrors the
+# sky at its edge and turns grey (Iris)
+LEAF = {'plane': {}, 'lime': {}, 'hackberry': {}, 'oak': {}, 'holm': dict(rough=.85), 'birch': {}, 'fruit': {}, 'orange': dict(rough=.78, spec=.5), 'privet': dict(rough=.8, spec=.45),
+        'olive': {}, 'jacaranda': {}, 'sophora': {}, 'pine': dict(deep=.5), 'cypress': dict(deep=.45), 'fir': dict(deep=.5), 'palm': {}}
+# the bark: scan and tint
+BARK = {'plane': ('bark_platanus', (1.30, 1.28, 1.12)), 'lime': ('japanese_zelkova_bark', (.92, .90, .86)), 'hackberry': ('chinese_hackberry_bark', None), 'sophora': ('tree_bark_03', (.85, .82, .78)),
+        'jacaranda': ('chinese_hackberry_bark', (.82, .76, .68)), 'orange': ('japanese_zelkova_bark', (.52, .50, .42)), 'privet': ('chinese_hackberry_bark', (.92, .92, .88)), 'oak': ('jolcham_oak_bark_01', None),
+        'holm': ('bark_willow_02', (.62, .60, .56)), 'birch': ('birch_bark', None), 'fruit': ('sakura_bark', None), 'olive': ('bark_willow_02', (.92, .92, .88)), 'pine': ('pine_bark', None),
+        'cypress': ('japanese_cedar_bark', None), 'palm': ('palm_tree_bark', (.66, .57, .46))}
+FRUIT = (.88, .30, .02)
 STREET = ('plane', 'lime', 'hackberry', 'sophora', 'jacaranda', 'orange', 'privet')       # have forms for narrow pavements
 HEIGHT_CLEAR = 3.4                                                                        # of a crown over a lane or a parked van
 

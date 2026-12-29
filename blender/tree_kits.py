@@ -1,5 +1,6 @@
 """The trees that scripts/make_trees.py has grown (textures/generated/trees/), as meshes for the kit library: tree|{"sp": "plane", "v": 0}.
-Origin at the foot of the stem, on the ground. Species, sizes and room needed: scripts/tree_table.py."""
+Origin at the foot of the stem, on the ground. From 170 m on they
+are pictures on cards (scripts/tree_pictures.py). Species, sizes and room needed: scripts/tree_table.py."""
 import os, sys
 from pathlib import Path
 import bpy
@@ -8,6 +9,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 DIR = ROOT / 'textures' / 'generated' / 'trees'
 sys.path.insert(0, str(ROOT / 'scripts'))
+from tree_pictures import ORDER, cards  # noqa: E402
 from tree_table import SPECIES  # noqa: E402
 
 
@@ -18,7 +20,9 @@ def slots(M, sp):
 
 
 def tree(M, lod, sp='oak', v=0):
-    z = np.load(DIR / f"{sp}_{v % len(SPECIES[sp]['forms'])}.npz"); V, F, uv, no, mat = (z[f'{k}_{lod}'] for k in ('v', 'q', 'uv', 'no', 'mat'))
+    v %= len(SPECIES[sp]['forms']); z = np.load(DIR / f"{sp}_{v}.npz")
+    if lod == 2: return far(M, z, sp, v)
+    V, F, uv, no, mat = (z[f'{k}_{lod}'] for k in ('v', 'q', 'uv', 'no', 'mat'))
     me = bpy.data.meshes.new(f'tree_{sp}'); n = len(F)
     me.vertices.add(len(V)); me.vertices.foreach_set('co', V.ravel())
     me.loops.add(n * 4); me.loops.foreach_set('vertex_index', F.ravel())
@@ -28,6 +32,13 @@ def tree(M, lod, sp='oak', v=0):
     me.polygons.foreach_set('material_index', np.searchsorted(used, mat).astype(np.int32)); me.polygons.foreach_set('use_smooth', np.ones(n, bool))
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.ravel())
     me.update(calc_edges=True); me.normals_split_custom_set(no.reshape(-1, 3))
+    return me
+
+
+def far(M, z, sp, v):
+    """ten triangles with a picture of the tree. The picture of the normals counts from the plain ones of the cards"""
+    V, F, uv = cards(ORDER.index((sp, v)), z); me = bpy.data.meshes.new(f'tree_{sp}_far'); me.from_pydata(V.tolist(), [], F.tolist())
+    me.materials.append(M['tree_far']); me.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.ravel()); me.update()
     return me
 
 
