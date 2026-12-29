@@ -24,10 +24,10 @@ Pedestrian streets with fan-laid setts, lime-washed and brick houses from 1900 t
 |---|---:|
 | Buildings | 7 |
 | Windows, doors and shopfronts cut into the walls | 279 |
-| Pieces on the façades and roofs | 2,006 |
-| Different kinds of piece | 347 |
-| Triangles in the web model | 1,058,310 |
-| Download size of the web model | 29.0 MB |
+| Pieces on the façades and roofs | 2,041 |
+| Different kinds of piece | 380 |
+| Triangles in the web model | 1,373,524 |
+| Download size of the web model | 39.0 MB |
 
 ## Build it
 

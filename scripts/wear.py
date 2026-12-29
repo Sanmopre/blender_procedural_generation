@@ -301,6 +301,10 @@ class Wear:
             for l in self.along(L, 5):
                 m = l.interpolate(.5, normalized=True)
                 van = self.yes(.55, m.x, m.y)                           # one that delivers, a tractor
+                if 'ground' not in self.st(m.x, m.y).get('life', ('ground',)):        # no grating there (street_life.py): nothing gathers along it
+                    for side in (1, -1) if van else ():
+                        self.put('track', 'w', 'track', strip(l.offset_curve(side * .80), .62, 8.0, rnd.random()))
+                    continue
                 for side in (1, -1):
                     if self.yes(.5, m.x, m.y):
                         a = rnd.uniform(0, l.length * .4); self.put('foot', 'w', 'dirt', strip(substring(l, a, a + rnd.uniform(3, 12)).offset_curve(side * .30), .34, 4.0, rnd.random(), flip=side > 0))

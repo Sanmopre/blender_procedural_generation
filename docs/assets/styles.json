@@ -3,8 +3,8 @@
   "facts": {
    "buildings": 7,
    "openings": 279,
-   "pieces": 2006,
-   "kinds": 347
+   "pieces": 2041,
+   "kinds": 380
   },
   "name": "andalusian",
   "title": "Andalusian city centre",
@@ -25,8 +25,8 @@
    ],
    "street": [
     [
-     -24,
-     -0.6,
+     -21.3,
+     -0.9,
      1.75
     ],
     [
@@ -51,15 +51,15 @@
    ]
   },
   "sun": -86,
-  "bytes": 28962884,
-  "triangles": 1058310
+  "bytes": 38954864,
+  "triangles": 1373524
  },
  {
   "facts": {
    "buildings": 4,
    "openings": 416,
-   "pieces": 1976,
-   "kinds": 235
+   "pieces": 2014,
+   "kinds": 283
   },
   "name": "urban",
   "title": "Urban area",
@@ -106,8 +106,8 @@
    ]
   },
   "sun": -85,
-  "bytes": 27020004,
-  "triangles": 940706
+  "bytes": 41701600,
+  "triangles": 1591579
  },
  {
   "facts": {
@@ -160,8 +160,8 @@
     17
    ]
   },
-  "bytes": 18006312,
-  "triangles": 757509,
+  "bytes": 28437104,
+  "triangles": 1984085,
   "sun": -77
  },
  {
@@ -215,16 +215,16 @@
     22
    ]
   },
-  "bytes": 12831752,
-  "triangles": 200646,
+  "bytes": 23013060,
+  "triangles": 591692,
   "sun": -75
  },
  {
   "facts": {
    "buildings": 6,
    "openings": 78,
-   "pieces": 532,
-   "kinds": 141
+   "pieces": 533,
+   "kinds": 142
   },
   "name": "village",
   "title": "Village",
@@ -271,15 +271,15 @@
    ]
   },
   "sun": -29,
-  "bytes": 17844612,
-  "triangles": 342702
+  "bytes": 25392156,
+  "triangles": 1024002
  },
  {
   "facts": {
    "buildings": 10,
    "openings": 244,
-   "pieces": 1995,
-   "kinds": 248
+   "pieces": 2016,
+   "kinds": 289
   },
   "name": "medieval",
   "title": "Medieval old town",
@@ -326,15 +326,15 @@
    ]
   },
   "sun": -82,
-  "bytes": 25801188,
-  "triangles": 905297
+  "bytes": 28870636,
+  "triangles": 930072
  },
  {
   "facts": {
    "buildings": 3,
    "openings": 83,
-   "pieces": 536,
-   "kinds": 74
+   "pieces": 541,
+   "kinds": 79
   },
   "name": "industrial",
   "title": "Industrial estate",
@@ -381,15 +381,15 @@
    ]
   },
   "sun": -44,
-  "bytes": 13811816,
-  "triangles": 356175
+  "bytes": 23319416,
+  "triangles": 754246
  },
  {
   "facts": {
    "buildings": 5,
    "openings": 165,
-   "pieces": 946,
-   "kinds": 191
+   "pieces": 962,
+   "kinds": 217
   },
   "name": "seaside",
   "title": "Seaside promenade",
@@ -436,7 +436,7 @@
    ]
   },
   "sun": -83,
-  "bytes": 24802240,
-  "triangles": 680325
+  "bytes": 34824868,
+  "triangles": 1528642
  }
 ]
