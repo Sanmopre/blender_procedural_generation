@@ -338,10 +338,10 @@ class Planner:
             every = TREE_EVERY + (1.5 if Wm >= 5.2 else 0.0)
             need = (CURB_W + 0.72, CURB_W + 0.72 + 0.68 + CLEAR)
             for q in self.sweep(line, every, self.rnd.uniform(2, every), lambda q: self.street_ok(q, need)):
-                x, y = self.at(q, need[0])
-                if self.near_junction(x, y, 6.0):
-                    continue
-                self.plant(0, x, y, l)
+                for ds in (0, 1, -1, 2, -2, 3, -3):                 # a lamp or a bench may be in the way: next to it
+                    q2 = self.sample_at(line, q['s'] + ds); x, y = self.at(q2, need[0])
+                    if self.street_ok(q2, need) and not self.near_junction(x, y, 6.0) and self.plant(0, x, y, l):
+                        break
 
     def bins(self):
         """papeleras: next to a crossing end first, then every ~45 m"""
