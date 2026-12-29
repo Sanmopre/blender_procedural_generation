@@ -19,7 +19,8 @@ ORDER = [(s, v) for s, S in SPECIES.items() for v in range(len(S['forms']))]
 # a view: the axes of the picture (right, up) and the one towards the eye
 VIEWS = (np.array([[1., 0, 0], [0, 0, 1], [0, -1, 0]]), np.array([[0, 1., 0], [0, 0, 1], [1, 0, 0]]), np.array([[1., 0, 0], [0, 1, 0], [0, 0, 1]]))
 FINE = 4                                                    # points per pixel and direction
-SHADE = .45                                                 # how much light is lost deep in the crown
+SHADE = .30                                                 # how much light is lost deep in the crown
+LIGHT = 1.15                                                # so that the crown is as bright as the leaves in front of it (compared in Iris)
 
 
 def cell(i, view):
@@ -135,7 +136,7 @@ def make(force=False):
         for i, views in ex.map(one, range(len(ORDER))):
             for k, (c, a, n) in enumerate(views):
                 x, y, w, h = cell(i, k); m = MARGIN; c, a, n = np.pad(c, ((m, m), (m, m), (0, 0))), np.pad(a, m), np.pad(n, ((m, m), (m, m), (0, 0)))
-                rgba[y:y + h, x:x + w, :3] = srgb(spread(c / np.maximum(a, 1e-3)[..., None], a)); rgba[y:y + h, x:x + w, 3] = np.clip(a * 1.35, 0, 1)
+                rgba[y:y + h, x:x + w, :3] = srgb(spread(c / np.maximum(a, 1e-3)[..., None], a) * LIGHT); rgba[y:y + h, x:x + w, 3] = np.clip(a * 1.35, 0, 1)
                 n = spread(n / np.maximum(a, 1e-3)[..., None], a); n[..., 2] = np.maximum(n[..., 2], .15); nor[y:y + h, x:x + w] = n / np.linalg.norm(n, axis=2, keepdims=True)
     for a, o, how in ((rgba, out[0], {}), (nor * .5 + .5, out[1], dict(quality=95, subsampling=0))):
         t = os.path.splitext(o); Image.fromarray((a * 255 + .5).astype(np.uint8)).save(t[0] + '.tmp' + t[1], **how); os.replace(t[0] + '.tmp' + t[1], o)
