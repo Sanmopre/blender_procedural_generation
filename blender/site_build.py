@@ -131,7 +131,7 @@ def build_props(coll):
 
 
 def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=None, shape_of=None, closest=0):
-    import props_kits, props_tree, lod
+    import props_kits, props_tree, lod, ground_wear
     K = props_kits.build_all(M, uv_tree)
     models, manhole = build_props(c_in)
     tree = site_tree.build(M, uv_tree, MATS, present={k for k, v in site['areas'].items() if v['polys']}, angle=site.get('angle', 0.0), look=site.get('look'))
@@ -139,24 +139,12 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     # terrain grid
     T = site['terrain']
     nx, ny, st, x0, y0 = T['nx'], T['ny'], T['step'], T['x0'], T['y0']
-    verts = [(x0 + i * st, y0 + j * st, T['h'][j][i]) for j in range(ny) for i in range(nx)]
     faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(ny - 1) for i in range(nx - 1)]
-    me = bpy.data.meshes.new('SB_Terrain'); me.from_pydata(verts, [], faces)
-    terrain = _obj('SB_Terrain', me, c_in)
-    # the ground of the blocks next to this one (scripts/blocks.py): markings that reach over the border lie on it
-    G, v, f = site.get('margin'), [], []
-    if G:
-        nx, st = G['nx'], G['step']
-        inside = lambda b, x, y: b[0] < x < b[2] and b[1] < y < b[3]
-        v = [(G['x0'] + i * st, G['y0'] + j * st, G['h'][j][i]) for j in range(G['ny']) for i in range(nx)]
-        for j in range(G['ny'] - 1):
-            for i in range(nx - 1):
-                x, y = G['x0'] + (i + .5) * st, G['y0'] + (j + .5) * st
-                if not inside(site['box'], x, y) and any(inside(b, x, y) for b in G['boxes']):
-                    f.append((j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i))
-    me = bpy.data.meshes.new('SB_Margin'); me.from_pydata(v if f else [], [], f)
-    margin = _obj('SB_Margin', me, c_in)
-
+    def grid(name, h):
+        me = bpy.data.meshes.new(name)
+        me.from_pydata([(x0 + i * st, y0 + j * st, h[j][i]) for j in range(ny) for i in range(nx)], [], faces)
+        return _obj(name, me, c_in)
+    terrain, road = grid('SB_Terrain', T['h']), grid('SB_Road', T['road'])
     # area loops
     loops, cls = [], []
     for ci, (name, dz, mk) in enumerate(site_tree.classes(k for k, v in site['areas'].items() if v['polys'])):
@@ -164,9 +152,6 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
             for ring in poly:
                 loops.append(ring); cls.append(ci)
     areas = _polylines('SB_Areas', loops, {'cls': cls}, c_in, closed=True)
-    L = site['lines']
-    lines = _polylines('SB_Lines', [l['pts'] for l in L],
-                       {'kind': [l['kind'] for l in L], 'w': [l['w'] for l in L], 'side': [l.get('side', 0) for l in L], 'u0': [l.get('u0', 0) for l in L]}, c_in)
     C = site['crossings']
     crossings = _polylines('SB_Crossings', [[c['a'], c['b']] for c in C], {'w': [c['w'] for c in C]}, c_in)
     curbs = _polylines('SB_Curbs', site['curb_lines'], {}, c_in)
@@ -204,7 +189,7 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
     for key in ('k', 'v', 'yaw', 's'):
         _add_attr(me, key, 'POINT', [float(p[key]) for p in P])
     props = _obj('SB_Props', me, c_in)
-    log('site inputs: terrain', nx, 'x', ny, 'loops', len(loops), 'lines', len(L), 'crossings', len(C),
+    log('site inputs: terrain', nx, 'x', ny, 'loops', len(loops), 'crossings', len(C),
         'context', len(site['context']), 'props', len(P))
 
     objs = []
@@ -215,11 +200,17 @@ def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=No
         mod.node_group = tree
         ids = {s.name: s.identifier for s in tree.interface.items_tree if getattr(s, 'in_out', None) == 'INPUT'}
         mi = mod.properties.inputs
-        for k, o in (('Terrain', terrain), ('Areas', areas), ('Lines', lines), ('Crossings', crossings),
-                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls), ('Margin', margin), ('Works', works)):
+        for k, o in (('Terrain', terrain), ('Road', road), ('Areas', areas), ('Crossings', crossings),
+                     ('Curbs', curbs), ('Axes', axes), ('Context', context), ('Manhole', manhole), ('Walls', walls), ('Works', works)):
             getattr(mi, ids[k]).value = o
         getattr(mi, ids['Layer']).value = layer
         objs.append(ob)
+    look, open_ = site.get('look', {}), {'r': set(), 'w': set()}
+    for name, _, mk in site_tree.classes(k for k, v in site['areas'].items() if v['polys']):
+        c = name.split('@')[0]
+        if c != 'curb':
+            open_['r' if c in site_tree.ROAD else 'w'].add(M[look.get(name, mk)].name)
+    objs += ground_wear.build(site, objs[0], M, open_['r'], open_['w'] - open_['r'], M[look.get('curb', 'road_curb')], c_out, log, closest)
 
     # street props: one object per category and level of detail, output = instances
     for cat in props_kits.CATEGORIES:

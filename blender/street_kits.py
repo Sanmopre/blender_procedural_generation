@@ -190,12 +190,39 @@ def cover(mk, M, st=0):
 
 
 @kit
-def spot(mk, M, k=0, r=.8, h=0):
-    """ground decal: 0-2 stains, 3 fallen leaves"""
-    if mk.lod == 2 or (mk.lod and k < 3):
+def weed(mk, M, k=0):
+    """a tuft that grows out of a joint: grass, a flat rosette, or a taller herb"""
+    if mk.lod:
         return
-    z = .012 + .002 * h
-    mk.card((-r, -r, z), (r, -r, z), (r, r, z), (-r, r, z), M['stain'][k] if k < 3 else M['leaves'])
+    rnd = random.Random(k); kind = k % 3; m = M['weed']
+
+    def blade(yaw, L, w, up, bend, mat, x=0.0, y=0.0, n=3, wide=0.0):
+        """narrow leaf that starts at the ground and bends over; wide: where along it it is widest"""
+        c, s = math.cos(yaw), math.sin(yaw); vs, r, z = [], 0.0, 0.0
+        for i in range(n + 1):
+            t = i / n; q = w * ((1 - t) if not wide else .25 + .75 * math.sin(math.pi * min(1, (t + .08) * .92) ** .8)) / 2
+            vs += [(x + c * r - s * q, y + s * r + c * q, z), (x + c * r + s * q, y + s * r - c * q, z + q * .3)]
+            a = up - bend * t; r += L / n * math.cos(a); z = max(.002, z + L / n * math.sin(a))
+        fs = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)]
+        mk.add(vs, fs + [tuple(reversed(f)) for f in fs], mat, closed=False)
+    if kind == 0:
+        for i in range(17):
+            blade(rnd.uniform(0, 6.28), rnd.uniform(.07, .19), rnd.uniform(.004, .008), rnd.uniform(.9, 1.5), rnd.uniform(.3, 1.3), m[1] if rnd.random() < .3 else m[0], rnd.gauss(0, .012), rnd.gauss(0, .012))
+    elif kind == 1:
+        for i in range(11):
+            blade(i * 2.4 + rnd.uniform(-.2, .2), rnd.uniform(.05, .11), rnd.uniform(.016, .028), rnd.uniform(.25, .75), rnd.uniform(.2, .7), m[2] if i % 3 else m[0], wide=1)
+        if k > 4:
+            for i in range(2):                                          # dandelions
+                a = rnd.uniform(0, 6.28); p = (.03 * math.cos(a), .03 * math.sin(a), rnd.uniform(.08, .14))
+                mk.tube([(0, 0, 0), (p[0] * .6, p[1] * .6, p[2] * .6), p], .0016, m[0], 4); mk.lathe([(.002, -.006), (.014, .002), (.008, .006), (.001, .007)], p[0], p[1], m[3], 8, z=p[2])
+    else:
+        for i in range(3 + k % 2):
+            a, h = rnd.uniform(0, 6.28), rnd.uniform(.12, .30); tip = (h * .3 * math.cos(a), h * .3 * math.sin(a), h)
+            mk.tube([(0, 0, 0), (tip[0] * .35, tip[1] * .35, h * .5), tip], .002, m[0], 4)
+            for j in range(7):
+                t = .15 + .8 * j / 7; q = t ** 1.5; n0 = len(mk.v)
+                blade(j * 2.4 + a, rnd.uniform(.035, .06) * (1.2 - .6 * t), .014, .6, .8, m[2] if j % 2 else m[0], tip[0] * q, tip[1] * q, 2, wide=1)
+                mk.v[n0:] = [(x, y, z + h * t) for x, y, z in mk.v[n0:]]
 
 
 @kit

@@ -167,7 +167,7 @@ def test_driving_lanes_are_empty(planned):
     lanes = [LineString(r['pts']).buffer(r['w'] / 2 - .02) for r in site['lanes']]
     for r in site['street']:
         kit, _, args = r['k'].partition('|')
-        if kit in ('spot', 'bulbs', 'grate', 'cover', *OVERHEAD):              # flat on the ground, or high above it
+        if kit in ('bulbs', 'grate', 'cover', *OVERHEAD):              # flat on the ground, or high above it
             continue
         x, y = r['p'][:2]
         shape = Point(x, y)
@@ -330,3 +330,45 @@ def test_names_are_clear_of_windows_and_pilasters(named):
                 continue
             assert abs(u) > w / 2 + half or high < p[2] - h / 2 or low > p[2] + h / 2, (r, k, b, q)
     assert shown > 20
+
+
+def test_wear_lies_on_the_ground_and_has_a_picture(planned):
+    _, _, site = planned
+    with open(os.path.join(ROOT, 'blender/materials.py'), encoding='utf-8') as f:
+        source = f.read()
+    assert site['wear'] and all(r['on'] in 'rwa' and 0 < r['z'] < 40 and len(r['q']) == 4 for r in site['wear'])
+    assert all(r['m'].partition('_')[0] in source for r in site['wear'])
+    for r in site['wear']:
+        assert Polygon([q[:2] for q in r['q']]).is_valid, r
+
+
+def test_worn_lanes_can_still_be_driven(planned):
+    """the ground is uneven, but a lane stays within wear.LANE of the smooth terrain, without steps, and no kerb stands in it"""
+    import wear
+    name, _, site = planned
+    g = site['terrain']; k = g['step']
+    if name != 'hill':                                                  # (the terrain of the invented towns is level)
+        for r in site['lanes']:
+            l = LineString(r['pts']); was = None
+            for i in range(int(l.length / .5)):
+                x, y = l.interpolate(i * .5).coords[0][:2]
+                u, v = int(round((x - g['x0']) / k)), int(round((y - g['y0']) / k))
+                if 0 <= u < g['nx'] and 0 <= v < g['ny']:
+                    z = g['road'][v][u]
+                    assert was is None or abs(z - was) < .04, (r, x, y)
+                    was = z
+    lanes = [LineString(r['pts']).buffer(r['w'] / 2 - .05) for r in site['lanes']]
+    assert not any(a.contains(Point(s['p'][:2])) for s in site['kerbs'] for a in lanes)
+
+
+def test_no_wear_leaves_the_ground_as_new(tmp_path):
+    import numpy as np
+    import wear
+    from shapely.geometry import box
+    road = box(0, 0, 60, 8)
+    args = (box(0, -10, 60, 20), road, box(0, 14, 60, 20), [LineString([(0, 4), (60, 4)])], [], [])
+    x, y = np.meshgrid(np.arange(3, 57, .5), np.arange(.5, 7.6, .5))
+    new, old = wear.Relief(*args, k=0.0), wear.Relief(*args, k=1.0)
+    assert abs(new.road(x, y)).max() == 0 and abs(new.walk(x, y)).max() == 0
+    z = old.road(x, y)
+    assert .02 < z.max() - z.min() and abs(z).max() <= wear.LANE

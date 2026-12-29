@@ -1,17 +1,17 @@
 """SB_Site: terrain + streets Geometry Nodes tree.
 
 Data objects (built by build.py from data/site_*.json):
-  Terrain   grid mesh, z = smoothed DEM (local, relative to z0)
+  Terrain   grid mesh, z = smoothed DEM (local, relative to z0) with what the years did to the paving (scripts/wear.py)
+  Road      the same for the carriageway
   Areas     closed edge loops, point attr cls (index into CLASSES) - 2D polygons with holes from prep_site
-  Lines     marking polylines, point attrs kind (0 dashed, 1 solid, 2 parking edge), w, side
   Crossings 2-point edges (zebra crossings), attr w
   Curbs     carriageway boundary polylines, road on the LEFT of the direction of travel
   Axes      road centre lines clipped to the asphalt (manholes)
-  Margin    ground of the neighbouring blocks, for the markings that reach over the border
-  Works     solids of stairs, bridges and retaining walls (scripts/works.py), with their materials
+   Works     solids of stairs, bridges and retaining walls (scripts/works.py), with their materials
   Context   footprints of neighbouring (not generated) buildings, face attrs height, base
 
-Layer input: 0 = ground surfaces + markings + road fixtures, 2 = context massing.
+Layer input: 0 = ground surfaces + road fixtures, 2 = context massing.
+Markings, dirt, patches and the kerb stones lie on it: blender/ground_wear.py.
 Street furniture is planned in scripts/furniture.py and instanced by blender/props_tree.py.
 Every surface is the boolean INTERSECT of the terrain solid (shifted by the class height) with a vertical
 prism of the class polygons, so all surfaces follow the DEM and raised classes get real curb faces.
@@ -20,14 +20,14 @@ import math
 from gn import Tree
 
 # name, height above terrain, material key
-CLASSES = [('asphalt', 0.0, 'road_asphalt'), ('gutter', 0.005, 'road_gutter'), ('curb', 0.16, 'road_curb'),
+CLASSES = [('asphalt', 0.0, 'road_asphalt'), ('gutter', 0.005, 'road_gutter'), ('curb', 0.14, 'road_curb'),
            ('sidewalk', 0.15, 'sidewalk'), ('setts', 0.02, 'setts'), ('slabs', 0.03, 'slabs'), ('mosaic', 0.03, 'mosaic'),
            ('brickpave', 0.03, 'brickpave'), ('grass', 0.04, 'grass'),
            # surfaces of the invented places (scripts/places.py)
            ('lawn', 0.06, 'g_lawn'), ('gravel', 0.035, 'g_gravel'), ('path', 0.05, 'g_path'), ('drive', 0.04, 'g_drive'), ('concrete', 0.03, 'g_yard'), ('plaza', 0.04, 'g_plaza'),
            ('crop', 0.05, 'g_crop'), ('sand', 0.0, 'g_sand'), ('wetsand', 0.0, 'g_wetsand'), ('deck', 0.05, 'deck'),
            ('ground', 0.0, 'dirt')]
-COMPOSED = ('setts', 'slabs', 'mosaic', 'brickpave', 'sidewalk', 'g_lawn', 'g_gravel', 'g_yard', 'g_plaza', 'g_crop', 'g_sand', 'g_wetsand', 'g_road', 'g_cobble')      # 8 m textures
+COMPOSED = ('road_asphalt', 'setts', 'slabs', 'mosaic', 'brickpave', 'sidewalk', 'g_lawn', 'g_gravel', 'g_yard', 'g_plaza', 'g_crop', 'g_sand', 'g_wetsand', 'g_road', 'g_cobble')      # 8 m textures
 
 
 def classes(names):
@@ -37,6 +37,7 @@ def classes(names):
     return CLASSES + [(n, base[n.split('@')[0]][0], base[n.split('@')[0]][1] if n.endswith('@default') else n.split('@')[1]) for n in more]
 
 
+ROAD = ('asphalt', 'gutter')
 TERRAIN_T = 1.0      # thickness of the terrain solid
 
 
@@ -57,8 +58,8 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     present: names of the surface classes that have polygons in this region (None = all). A Boolean
     INTERSECT with an empty prism returns the whole terrain solid, so missing classes must be skipped."""
     t = Tree('SB_Site',
-             ins=[('Geometry', 'GEO'), ('Terrain', 'OBJ'), ('Areas', 'OBJ'), ('Lines', 'OBJ'), ('Crossings', 'OBJ'),
-                  ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Context', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'), ('Margin', 'OBJ'), ('Works', 'OBJ'),
+             ins=[('Geometry', 'GEO'), ('Terrain', 'OBJ'), ('Road', 'OBJ'), ('Areas', 'OBJ'), ('Crossings', 'OBJ'),
+                  ('Curbs', 'OBJ'), ('Axes', 'OBJ'), ('Context', 'OBJ'), ('Manhole', 'OBJ'), ('Walls', 'OBJ'), ('Works', 'OBJ'),
                   ('Layer', 'INT', 0)],
              outs=[('Geometry', 'GEO')])
     A = t.attr
@@ -113,9 +114,9 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
         return t.n('GeometryNodeMeshGrid', {'Size X': sx, 'Size Y': sy, 'Vertices X': nx, 'Vertices Y': ny})[0]
 
     # ------------------------------------------------------------ terrain solid
-    T = obj('Terrain')
-    ex = extrude(flip(T), t.vec(0, 0, -TERRAIN_T))
-    tsolid = merge(t.join(ex['Mesh'], T))
+    def solid_of(T):
+        return merge(t.join(extrude(flip(T), t.vec(0, 0, -TERRAIN_T))['Mesh'], T))
+    tsolid, rsolid = solid_of(obj('Terrain')), solid_of(obj('Road'))
 
     areas = obj('Areas')
     look = look or {}
@@ -131,7 +132,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
         fl = t.xform(fl, t=(0, 0, -60))
         pex = extrude(fl, t.vec(0, 0, 120))
         prism = merge(t.join(pex['Mesh'], flip(fl)))
-        solid = t.xform(tsolid, t=(0, 0, dz))
+        solid = t.xform(rsolid if name.split('@')[0] in ROAD else tsolid, t=(0, 0, dz))
         s = t.boolean('INTERSECT', bs=[solid, prism])
         s = t.delete(s, t.normal().z.lt(-0.3), 'FACE')                 # bottom
         s = t.setmat(s, M[look.get(name, mk)])
@@ -140,55 +141,9 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     road = t.join(surf['asphalt'], surf['gutter'])
     walk = t.join(surf['sidewalk'], surf['curb'], surf['setts'], surf['slabs'], surf['mosaic'], surf['brickpave'])
     ground_all = t.join(*surf.values())
-
-    # ------------------------------------------------------------ road markings (drape onto the road surface)
-    lines = t.n('GeometryNodeMeshToCurve', {'Mesh': obj('Lines')})[0]
-    pl_len = t.n('GeometryNodeSplineParameter')['Length']
-    lines = t.store(lines, 'u', pl_len, 'FLOAT', 'POINT')
-    lp = curve_points(lines, 0.5)
-    lpts = lp['Points']
-    kind = A('kind')
-    dash_off = kind.eq(0) & t.mod(A('u') + A('u0'), 7.5).gt(3.0)
-    strip = t.setmat(quad(0.53, 1.0), M['paint'])
-    m_lines = t.instance(lpts, strip, sel=~dash_off, rot=lp['Rotation'], scale=t.vec(1, A('w'), 1))
-    # parking bay ticks every 5 m towards the parking side
-    tp = curve_points(lines, 5.0)
-    tick = t.setmat(quad(0.1, 1.0, 2, 4), M['paint'])
-    ticks = t.instance(tp['Points'], tick, sel=kind.eq(2), rot=tp['Rotation'], scale=t.vec(1, 2.0, 1))
-    ticks = t.translate_inst(ticks, t.vec(0, A('side') * 1.0, 0), local=True)
-
-    # zebra crossings: 0.5 m bars every 1 m across the carriageway, long side along the road
-    cr = t.n('GeometryNodeMeshToCurve', {'Mesh': obj('Crossings')})[0]
-    cr = t.store(cr, 'pl', t.n('GeometryNodeSplineParameter')['Length'], 'FLOAT', 'POINT')
-    cr = t.store(cr, 'sl', t.n('GeometryNodeSplineLength')['Length'], 'FLOAT', 'POINT')
-    cp = curve_points(cr, 1.0)
-    bar = t.setmat(quad(0.5, 1.0, 2, 9), M['paint'])
-    zsel = A('pl').gt(0.45) & A('pl').lt(A('sl') - 0.45)
-    zebras = t.instance(cp['Points'], bar, sel=zsel, rot=cp['Rotation'], scale=t.vec(1, A('w'), 1))
-
-    paint = t.realize(t.join(m_lines, ticks, zebras))
-    pp = t.pos()
-    margin = obj('Margin')
-    prc = t.n('GeometryNodeRaycast', {'Target Geometry': t.join(road, margin), 'Source Position': t.vec(pp.x, pp.y, 60.0),
-                                      'Ray Direction': (0, 0, -1), 'Ray Length': 200.0})
-    paint = t.store(paint, 'hit', prc['Is Hit'], 'BOOLEAN', 'POINT')
-    paint = t.set_pos(paint, pos=t.vec(pp.x, pp.y, prc['Hit Position'].z + 0.006))
-    paint = t.delete(paint, ~A('hit', 'BOOLEAN'), 'POINT')
-
-    # utility repair patches (parches) on the asphalt
-    pa = t.n('GeometryNodeDistributePointsOnFaces', {'Mesh': surf['asphalt'], 'Distance Min': 5.0, 'Density Max': 0.03,
-                                                     'Seed': 17}, distribute_method='POISSON')['Points']
-    pa = t.delete(pa, t.rand(0, 1, id=t.index(), seed=341).gt(0.4), 'POINT')
-    patches = t.instance(pa, t.setmat(quad(1.0, 1.0, 4, 4), M['road_patch']),
-                         rot=t.euler(0, 0, t.rand(-0.15, 0.15, id=t.index(), seed=342) + t.floor(t.rand(0, 3.99, id=t.index(), seed=345)) * (math.pi / 2)),
-                         scale=t.vec(t.rand(0.8, 3.2, id=t.index(), seed=343), t.rand(0.6, 2.2, id=t.index(), seed=344), 1))
-    patches = t.realize(patches)
-    qp = t.pos()
-    qrc = t.n('GeometryNodeRaycast', {'Target Geometry': t.join(surf['asphalt'], margin), 'Source Position': t.vec(qp.x, qp.y, 60.0),
-                                      'Ray Direction': (0, 0, -1), 'Ray Length': 200.0})
-    patches = t.store(patches, 'hit', qrc['Is Hit'], 'BOOLEAN', 'POINT')
-    patches = t.set_pos(patches, pos=t.vec(qp.x, qp.y, qrc['Hit Position'].z + 0.003))
-    patches = t.delete(patches, ~A('hit', 'BOOLEAN'), 'POINT')
+    # soft hollows, sharp edges
+    ground_all = t.n('GeometryNodeSetShadeSmooth', {'Mesh': merge(ground_all, .0002), 'Shade Smooth': True}, domain='FACE')[0]
+    ground_all = t.n('GeometryNodeSetShadeSmooth', {'Mesh': ground_all, 'Selection': t.n('GeometryNodeInputMeshEdgeAngle')['Unsigned Angle'].gt(.4), 'Shade Smooth': False}, domain='EDGE')[0]
 
     # storm drains (imbornales) in the gutter every 14 m, not on zebra crossings
     curbs = t.n('GeometryNodeMeshToCurve', {'Mesh': obj('Curbs')})[0]
@@ -230,7 +185,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
     walls = t.translate_inst(walls, t.vec(0, 0, -0.6), local=False)
     coping = t.instance(t.set_pos(wpts, offset=(0, 0, wall_h)), t.xform(t.setmat(unit, M['stone']), t=(0, 0, 0.5)),
                         rot=wpc['Rotation'], scale=t.vec(0.86, 0.38, 0.07))
-    layer0 = t.realize(t.join(ground_all, paint, patches, drains, manholes, walls, coping, obj('Works')))
+    layer0 = t.realize(t.join(ground_all, drains, manholes, walls, coping, obj('Works')))
     layer0 = t.group(uv_tree, {'Geometry': layer0})[0]
     p = t.pos(); ca, sa = math.cos(angle), math.sin(angle)
     along = t.vec((p.x * ca + p.y * sa) / 8.0, (p.y * ca - p.x * sa) / 8.0, 0)

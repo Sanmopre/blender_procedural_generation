@@ -225,4 +225,8 @@ if __name__ == '__main__':
     foliage.make(ROOT, FORCE)
     make_trees.make(FORCE)
     tree_pictures.make(FORCE)
+    import wear_textures
+    done = os.path.join(GEN, 'wear_drift.png')
+    if FORCE or not os.path.exists(done) or os.path.getmtime(done) < os.path.getmtime(wear_textures.__file__):
+        wear_textures.make_all(ROOT, sprites('island_tree_02'))
     make_low()

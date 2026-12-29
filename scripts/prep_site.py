@@ -49,6 +49,8 @@ if inp.get('site_cells'):                   # a large place: the blocks it is bu
     BIG = BOX.buffer(40, join_style='mitre')
 
 # ------------------------------------------------------------------ DEM
+import numpy as np
+from scipy import ndimage
 import ground as heightmap
 RELIEF = osm.get('relief')                  # invented places (scripts/layout.py) bring their own height grid
 dem_at = heightmap.sampler(osm, DEM, (CX, CY), (X0, Y0, X1, Y1), BOX)
@@ -512,6 +514,21 @@ for r in roads:
         if g.geom_type == 'LineString' and g.length > 4:
             axes.append([[round(x, 3), round(y, 3)] for x, y in g.coords])
 
+# ------------------------------------------------------------------ the ground after years of use (scripts/wear.py)
+import wear
+lanes = []                                  # the middle of every lane in the direction of travel
+for r in roads:
+    for k in range(r['lanes']):
+        l = r['line'].offset_curve(-r['lanes'] * r['lw'] / 2 + (k + .5) * r['lw'])
+        lanes += [(l if r['oneway'] or k < r['lanes'] / 2 else l.reverse(), r['lw']) for l in wear.parts(l, 'LineString')]
+USED = max([st.get('wear', 1.0) for st in ([ZN.style(n).get('street', {}) for n in ZN.area] if ZN else [ST])], default=1.0)
+relief = wear.Relief(BOX, carr, BUILD, [l for l, _ in lanes], crossings, drain_lines, min(USED, 1.0), int(abs(CX * 7 + CY * 3)) % 100000, clear_of)
+FINE = 2                                    # the height model has one every metre, what the years added one every half
+fx, fy = (nx - 1) * FINE + 1, (ny - 1) * FINE + 1
+fine = ndimage.map_coordinates(np.array(heights), np.meshgrid(np.arange(fy) / FINE, np.arange(fx) / FINE, indexing='ij'), order=1)
+_at = np.meshgrid(X0 + np.arange(fx) * STEP / FINE, Y0 + np.arange(fy) * STEP / FINE)
+h_walk, h_road = (np.round(fine + f(*_at), 4).tolist() for f in (relief.walk, relief.road))
+
 # ------------------------------------------------------------------ point features
 pts = []
 GENUS = {'platanus': 'plane', 'tilia': 'lime', 'celtis': 'hackberry', 'ulmus': 'hackberry', 'acer': 'plane', 'sophora': 'sophora', 'styphnolobium': 'sophora', 'robinia': 'sophora', 'gleditsia': 'sophora', 'melia': 'sophora', 'jacaranda': 'jacaranda', 'citrus': 'orange',
@@ -548,12 +565,14 @@ from shapely.prepared import prep as _prep
 _cls = [(_prep(curb.buffer(0.01)), 0.16), (_prep(side.buffer(0.01)), 0.15), (_prep(green), 0.04), (_prep(ped), 0.03)] + [(_prep(g), DZ[k]) for k, g in own.items()]
 
 
+_carr = _prep(carr)
+
+
 def surface_z(x, y):
     pt = Point(x, y)
-    for g, dz in _cls:
-        if g.contains(pt):
-            return terrain(x, y) + dz
-    return terrain(x, y)
+    if _carr.contains(pt):
+        return terrain(x, y) + float(relief.road(x, y))
+    return terrain(x, y) + float(relief.walk(x, y)) + next((dz for g, dz in _cls if g.contains(pt)), 0.0)
 
 
 park_zone = []
@@ -569,7 +588,7 @@ park_zone = unary_union(park_zone).intersection(asphalt) if park_zone else Polyg
 clear_of = unary_union([clear_of] + [r['line'].buffer(r['lanes'] * r['lw'] / 2) for r in roads])      # lanes stay empty where they run over a paved square, too
 plan = {'side': side.difference(clear_of), 'curb': curb, 'ped': ped.difference(clear_of), 'green': green.difference(clear_of), 'tree_plazas': [g.difference(clear_of) for g in tree_plazas], 'yard': yard.intersection(BOX).difference(clear_of), 'carr': carr,
                  'BUILD': BUILD, 'BOX': BOX, 'curb_lines': curb_lines, 'crossings': crossings, 'roads': roads,
-                 'ped_lines': ped_lines, 'walls': walls, 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
+                 'ped_lines': ped_lines, 'walls': walls, 'angle': ANG, 'ground': terrain, 'drains': drain_lines, 'concrete': own.get('concrete', Polygon()), 'osm_points': pts, 'surface_z': surface_z, 'park_zone': park_zone,
                  'junctions': [node_xy[n] for n in junction_nodes if n in node_xy],
                  'style': ST, 'seed': STYLE['seed'] if 'seed' in STYLE else osm.get('street_seed', int(abs(CX * 7 + CY * 3)) % 100000)}
 if ZN:
@@ -598,7 +617,10 @@ planner = Planner(plan)
 props = planner.run() + [{'k': 5, 'v': 0, 'x': round(x, 3), 'y': round(y, 3), 'z': round(z, 3), 'yaw': round(a, 4), 's': 1.0} for x, y, z, a in bridge_lamps]
 plan.update(curbs=planner.lines, ped_half=ped_half, bases=bases, **{k: inp.get(k, []) for k in ('segments', 'openings', 'decor', 'buildings')})      # the fronts, for what leans on them or hangs from them
 life = street_life.StreetLife(plan, props, inp.get('shops', []), plaza_list, drain_lines, ANG)
-street = given + life.run()
+life.run()
+used = wear.Wear(plan, relief, lanes, lines)
+used.run(life)
+street = given + life.rows
 if life.holes:                              # open pits of roadworks (scripts/clutter.py)
     pits = unary_union(life.holes)
     areas_out.update({k: {'dz': dz, 'polys': rings(g.difference(pits))} for k, (g, dz) in AREAS.items() if g.intersects(pits)})
@@ -615,16 +637,18 @@ for p_ in props:
     _kc[p_['k']] = _kc.get(p_['k'], 0) + 1
 
 out = {'center_utm': [CX, CY], 'z0': Z0, 'box': [X0, Y0, X1, Y1],
-       'terrain': {'x0': X0, 'y0': Y0, 'step': STEP, 'nx': nx, 'ny': ny, 'h': heights},
+       'terrain': {'x0': X0, 'y0': Y0, 'step': STEP / FINE, 'nx': fx, 'ny': fy, 'h': h_walk, 'road': h_road},      # the paving, the road (both: the terrain where nothing is worn)
+       'wear': used.rows, 'kerbs': used.kerbs,
        'bases': {str(k): v for k, v in bases.items()}, 'context': context,
-       'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'lines': lines, 'stops': stops,
+       'areas': areas_out, 'curb_lines': curb_lines, 'crossings': crossings, 'stops': stops,
        'axes': axes, 'points': pts, 'walls': walls, 'works': W.rows, 'props': props, 'street': street, 'angle': ANG, 'refs': sorted(sel_refs), 'look': STYLE.get('look', {}),
        'lanes': [{'pts': [[round(x, 3), round(y, 3)] for x, y in r['line'].coords], 'w': round(r['lanes'] * r['lw'], 3)} for r in roads]}      # stay empty (tests)
 json.dump(out, open(OUT, 'w'))
-print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {nx}x{ny}  relief {min(min(r) for r in heights):.2f}..{max(max(r) for r in heights):.2f}')
+print(f'z0 {Z0}  box {X1 - X0}x{Y1 - Y0} m  terrain {fx}x{fy}  relief {fine.min():.2f}..{fine.max():.2f}')
 print('roads', len(roads), 'ped lines', len(ped_lines), 'crossings', len(crossings), 'lines', len(lines),
       'curb lines', len(curb_lines), 'walls', len(walls), 'stops', len(stops), 'points', len(pts), 'context', len(context))
 print('props', len(props), 'by kind', dict(sorted(_kc.items())))
 print('street pieces', len(street), dict(__import__('collections').Counter(r['k'].partition('|')[0] for r in street)))
+print('wear', len(used.rows), dict(__import__('collections').Counter(r['m'].partition('_')[0] for r in used.rows)), 'kerb stones', len(used.kerbs))
 print('bases', bases)
 print({k: (len(v['polys']), round(AREAS[k][0].intersection(BOX).area)) for k, v in areas_out.items()})

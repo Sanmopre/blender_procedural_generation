@@ -14,6 +14,7 @@
  },
  "street": {
   "clutter": {"poles": 1, "graffiti": 1.2, "bills": 0.5, "deliveries": 0, "scooters": 0, "bikes": 0.4, "mopeds": 0.4},
+  "wear": 1.4,
   "yard": {"cls": "concrete"},
   "sidewalk": 2.2,
   "cars": 0.01,

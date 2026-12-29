@@ -41,23 +41,25 @@ def test_split_gives_every_thing_to_one_block():
     plan = {'site_cells': cs, 'parts': parts, 'segments': [{'bid': i, 'part': i, 'start': p['poly'][0], 'end': p['poly'][1]} for i, p in enumerate(parts)],
             'buildings': [{'bid': i} for i in range(len(core))], 'openings': rows('p'), 'trims': rows('c'), 'decor': rows('p'), 'shops': [], 'roofs': [{**r, 'parts': [r['bid']]} for r in rows('p')]}
     grid = {'x0': x0, 'y0': y0, 'step': 1.0, 'nx': int(x1 - x0) + 1, 'ny': int(y1 - y0) + 1}
-    grid['h'] = [[0.0] * grid['nx'] for _ in range(grid['ny'])]
+    grid['h'] = grid['road'] = [[0.0] * grid['nx'] for _ in range(grid['ny'])]
     ground = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
     street = [{'p': [x + .5, y + .5, 0], 'no': (x, y)} for x in range(int(x0), int(x1), 7) for y in range(int(y0), int(y1), 7)]
-    site = {'terrain': grid, 'areas': {'asphalt': {'dz': 0, 'polys': [[ground]]}}, 'lines': [{'pts': [[x0, 3], [x1, 3]], 'kind': 0, 'w': .1}],
+    wear = [{'no': i, 'q': [[x0 + i, 3, 0, 0], [x0 + i + 1, 3, 1, 0], [x0 + i + 1, 4, 1, 1], [x0 + i, 4, 0, 1]]} for i in range(int(x1 - x0))]
+    site = {'terrain': grid, 'areas': {'asphalt': {'dz': 0, 'polys': [[ground]]}}, 'wear': wear, 'kerbs': [{'p': s['p'], 'no': s['no']} for s in street],
             'crossings': [], 'curb_lines': [], 'axes': [], 'walls': [], 'context': [], 'props': [], 'street': street, 'works': street}
     out = blocks.split(plan, site)
     assert len(out) == len(cs)
     own = lambda i, k: sorted(r['no'] for o in out for r in o[i][k] if not r.get('halo'))
     for k in ('openings', 'trims', 'decor', 'roofs'):
         assert own(1, k) == list(range(len(core)))
-    assert own(2, 'street') == own(2, 'works') == sorted(s['no'] for s in street)
+    assert own(2, 'street') == own(2, 'works') == own(2, 'kerbs') == sorted(s['no'] for s in street)
     for c, p, s in out:
         assert {q['bid'] for q in p['parts']} == {b['bid'] for b in p['buildings']}
         assert all(p['parts'][g['part']]['bid'] == g['bid'] for g in p['segments'])
         assert all(p['parts'][i]['bid'] == r['bid'] for r in p['roofs'] for i in r['parts'])
         assert Polygon(s['areas']['asphalt']['polys'][0][0]).equals(box(*c['box']))
-    assert sum(len(s['lines']) for _, _, s in out) * 5 >= x1 - x0
+        assert s['terrain']['road'] and len(s['terrain']['road']) == len(s['terrain']['h'])
+        assert {w['no'] for w in s['wear']} == {w['no'] for w in wear if c['box'][1] < 4 and c['box'][3] > 3 and c['box'][0] < w['q'][1][0] and c['box'][2] > w['q'][0][0]}      # (every block has the pictures that reach into it)
 
 
 def test_pictures_without_a_block_go_and_the_folders_of_others_stay(tmp_path):

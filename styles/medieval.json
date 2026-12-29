@@ -12,6 +12,7 @@
  },
  "street": {
   "clutter": {"graffiti": 0.1, "bills": 0.2, "cables": 0.4, "mopeds": 0.12, "scooters": 0, "deliveries": 0.6, "columns": 1},
+  "wear": 1.1,
   "yard": {"cls": "gravel"},
   "people": 0.8,
   "life": ["shop_fronts", "wall_side"],
