@@ -505,9 +505,10 @@ for n in osm['nodes']:
             stops.append({'xy': [round(p.x, 3), round(p.y, 3)], 'kind': n['tags']['highway']})
 
 # road axes (manholes) - clipped to the carriageway
-axes = []
+axes, near_axes = [], []
 for r in roads:
-    s = r['line'].intersection(asphalt.buffer(-0.5)).intersection(BOX.buffer(-1.0))
+    s = (r['line'].difference(unary_union(near_axes)) if near_axes else r['line']).intersection(asphalt.buffer(-0.5)).intersection(BOX.buffer(-1.0))
+    near_axes.append(r['line'].buffer(2.8))                 # where streets meet, the covers of one stay clear of the other's
     for g in (s.geoms if hasattr(s, 'geoms') else [s]):
         if g.geom_type == 'LineString' and g.length > 4:
             axes.append([[round(x, 3), round(y, 3)] for x, y in g.coords])

@@ -291,7 +291,7 @@ def shop_awning(mk, M, w, d=1.2, drop=.55, st='slope', c='green', c2=None, text=
         for s in (-1, 1): x = s * (a - .08); mk.tube([(x, .05, -.08), (x - s * .12, (d + .05) / 2, -drop * .5 - .16), (x, d - .02, -drop - .02)], .013, M['alu_dark'], 6)
         mk.box(-a - .03, a + .03, 0, .11, -.02, .10, M['ac'], .02)
     mk.box(-a - .01, a + .01, d - .028, d - .004, -drop - .025, -drop + .005, M['alu_dark'])
-    if text and near: mk.text(text, .13, M['letters'] if c not in ('white', 'cream', 'sand', 'yellow') else M['front']['navy'], 0, d + .003, -drop - .095, .004, w * .8, font, 1.1)
+    if text and near: mk.text(text, .13, M['letters'] if c not in ('white', 'cream', 'sand', 'yellow') else M['front']['navy'], 0, d + .010, -drop - .095, .004, w * .8, font, 1.1)
 
 
 def hanging_basket(mk, M, seed=0):
@@ -328,7 +328,7 @@ def shop_stand(mk, M, kind, seed=0, lang='es', w=1.4):
     elif kind == 'clothes':
         R.rail(-a + .08, a - .08, .30, 1.50); [R.box(x - .02, x + .02, .06, .54, 0, .04, 'c_steel') for x in (-a + .08, a - .08)]
     elif kind == 'cards':                                               # turning rack
-        R.rod([(0, .34, .03), (0, .34, 1.72)], .016, 'steel'); R.turned([(.24, 0), (.24, .02), (.03, .05)], 0, .34, 0, 'c_coal', 12)
+        R.rod([(0, .34, .03), (0, .34, 1.72)], .016, 'steel'); R.turned([(.24, -.06), (.24, .03), (.03, .06)], 0, .34, 0, 'c_coal', 12)
         for k in range(4):
             q = k * math.pi / 2 + .5; t = meshkit.Mesh(mk.lod); T = Room(t, M, seed=seed * 4 + k, outside=True)
             for z in (.62, .90, 1.18, 1.46): T.fill(-.17, .17, .19, z, .25, .10, ['cover', 'mag', 'home'], gap=.012); T.box(-.17, .17, .10, .20, z - .012, z, 'c_steel', faces='ftb')

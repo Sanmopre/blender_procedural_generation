@@ -27,7 +27,7 @@ ICON = dict(bakery='loaf', pastry='cone', bar='cup', pub='glass', wine='grapes',
             jeweller='ring', hardware='key', optician='spectacles', music='note', spices='leaf', antiques='key', estate='key')
 THING = dict(bakery=['croissant'], shoes=['boots'], music=['ukulele'], antiques=['horse', 'mantel_clock'], spices=['teapot'], hardware=['hammer'], toys=['duck', 'football'], cafe=['teapot'], greengrocer=['pear', 'apple'], wine=['jug'], souvenirs=['elephant'])
 SHADE = dict(cafe=.7, bar=.6, bakery=.65, pastry=.6, gelato=.8, greengrocer=.95, butcher=.7, fishmonger=.8, florist=.8, restaurant=.6, deli=.6, grocery=.6, souvenirs=.6, clothes=.4, vacant=0, pub=.1, estate=.1, minimarket=.4)
-BRIGHT = {0, 1, 2, 3, 7, 8, 9, 21, 25, 29, 30, 33, 34, 35}           # house walls that dark letters stand out against
+BRIGHT = {0, 1, 2, 3, 7, 8, 9, 21, 25, 29, 30, 33, 34, 35}           # house walls that dark letters stand out against (the ground floor of 'modern' is dark granite)
 DEPTHS = (2.4, 1.6, 1.0)                                              # of the rooms; thinner houses get a picture behind the glass
 
 
@@ -132,7 +132,7 @@ class Shops:
         """(again, wider, when the shop turns out to go on in the next bay)"""
         F = self.F; rnd = random.Random(p['rnd'] + 1); s, c = k['sign'], k['c']; over = .5 if k['front'] in ('timber', 'pub', 'panel', 'tile') else .3
         tc = ink(rnd, c)
-        if s in ('letters', 'painted'): tc = rnd.choice(['black', 'navy', 'wine', 'brown', 'bottle'] if st['wall_mat'] in BRIGHT else ['white', 'cream', 'steel' if s == 'letters' else 'white'])
+        if s in ('letters', 'painted'): tc = rnd.choice(['black', 'navy', 'wine', 'brown', 'bottle'] if st.get('rustic') or st['wall_mat'] in BRIGHT and st['family'] != 'modern' else ['white', 'cream', 'steel' if s == 'letters' else 'white'])
         elif s == 'light': c = c if c in ('white', 'cream', 'red', 'green', 'blue', 'navy', 'orange', 'teal', 'wine', 'mustard', 'sky', 'pink') else rnd.choice(['white', 'red', 'green', 'blue', 'orange', 'teal']); tc = 'white' if c not in ('white', 'cream', 'sky', 'pink', 'mustard') else rnd.choice(['red', 'black', 'blue', 'green', 'navy'])
         elif s == 'neon': tc = 'neon_' + rnd.choice(['red', 'blue', 'green', 'pink', 'warm', 'white'])
         elif s == 'glassgold': tc = 'gold'
