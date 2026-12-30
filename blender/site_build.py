@@ -1,24 +1,29 @@
 """Builds the site data objects (terrain, areas, markings...) from data/site_*.json and the Site objects
 that carry the SB_Site Geometry Nodes modifier."""
 
+from __future__ import annotations
+
+
 import bpy, os
 import site_tree
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def _add_attr(me, name, domain, values, typ='FLOAT'):
+def _add_attr(me: bpy.types.Mesh, name: str, domain: str, values: list[float], typ: str = 'FLOAT') -> None:
     a = me.attributes.new(name, typ, domain)
     a.data.foreach_set('value', values)
 
 
-def _obj(name, me, coll):
+def _obj(name: str, me: bpy.types.Mesh, coll: bpy.types.Collection) -> bpy.types.Object:
     ob = bpy.data.objects.new(name, me)
     coll.objects.link(ob)
     return ob
 
 
-def _polylines(name, lines, attrs, coll, closed=False):
+def _polylines(
+    name: str, lines: list[list[list]], attrs: dict, coll: bpy.types.Collection, closed: bool = False
+) -> bpy.types.Object:
     """lines: list of point lists; attrs: {name: per-line values}"""
     v, e, av = [], [], {k: [] for k in attrs}
     for li, pts in enumerate(lines):
@@ -37,7 +42,8 @@ def _polylines(name, lines, attrs, coll, closed=False):
     return _obj(name, me, coll)
 
 
-def _import_model(name, coll, ratio=None):
+def _import_model(name: str, coll: bpy.types.Collection, ratio: float | None = None) -> bpy.types.Object:
+    """a downloaded model as one object"""
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, 'models', name, f'{name}.gltf'))
     new = [o for o in bpy.data.objects if o not in before]
@@ -76,13 +82,13 @@ def _import_model(name, coll, ratio=None):
     return ob
 
 
-def _move(ob, coll):
+def _move(ob: bpy.types.Object, coll: bpy.types.Collection) -> None:
     for c in ob.users_collection:
         c.objects.unlink(ob)
     coll.objects.link(ob)
 
 
-def _floor_origin(ob):
+def _floor_origin(ob: bpy.types.Object) -> float:
     xs = [v.co.x for v in ob.data.vertices]
     ys = [v.co.y for v in ob.data.vertices]
     zs = [v.co.z for v in ob.data.vertices]
@@ -94,7 +100,8 @@ def _floor_origin(ob):
     return max(zs) - z0
 
 
-def _decimated(src, name, ratio, coll):
+def _decimated(src: bpy.types.Object, name: str, ratio: float, coll: bpy.types.Collection) -> bpy.types.Object:
+    """a copy with a share `ratio` of the triangles"""
     ob = src.copy()
     ob.data = src.data.copy()
     ob.name = name
@@ -112,7 +119,7 @@ def _decimated(src, name, ratio, coll):
     return ob
 
 
-def _orient_wall_lantern(ob):
+def _orient_wall_lantern(ob: bpy.types.Object) -> None:
     """Poly Haven street_lamp_02: wall plate at y = 0 (max Y), the arm and lantern towards -Y. Rotate +90 deg about Z
     so the lantern points to +X (the props' yaw points from the wall into the street), plate at x = 0, bottom at z = 0."""
     import math, mathutils
@@ -125,7 +132,7 @@ def _orient_wall_lantern(ob):
     ob.data.transform(mathutils.Matrix.Translation((-min(xs), -(min(ys) + max(ys)) / 2, -min(zs))))
 
 
-def build_props(coll):
+def build_props(coll: bpy.types.Collection) -> tuple[dict, bpy.types.Object]:
     """imported CC0 models (Poly Haven) with their LOD meshes: cast-iron lamp post, wall lantern, manhole cover"""
     models = {}
     post = _import_model('street_lamp_01', coll)
@@ -145,6 +152,7 @@ def build_props(coll):
 
 
 def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=None, shape_of=None, closest=0):
+    """the streets: ground, furniture, trees and everything that stands there, at every level of detail"""
     import props_kits, props_tree, lod, ground_wear
 
     K = props_kits.build_all(M, c_in)

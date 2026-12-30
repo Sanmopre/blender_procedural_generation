@@ -3,8 +3,18 @@ glow: whatever looks up or towards the street and is close to the lamps gets the
 direction although no engine computes it. +Y points to the street, the shop lies at negative y.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
 import json, math, os, random, sys
 import numpy as np
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
@@ -14,7 +24,7 @@ import people_kits
 _goods: dict = {}
 
 
-def scanned(name, lod):
+def scanned(name: str, lod: int) -> list[np.ndarray]:
     if not _goods:
         z = np.load(os.path.join(ROOT, 'assets', 'shops', 'goods.npz'))
         _goods.update({k: z[k] for k in z.files})
@@ -23,19 +33,21 @@ def scanned(name, lod):
     return [_goods[f'{name}_{lod}_{k}'] for k in ('v', 'f', 'uv', 'n')]
 
 
-def size(name):
+def size(name: Any) -> list[float]:
     scanned('apple', 0)
     return _goods['size'][name]
 
 
 class Room:
-    def __init__(self, mk, M, h=2.8, depth=2.4, seed=0, outside=False):
+    def __init__(
+        self, mk: Mesh, M: dict, h: float = 2.8, depth: float = 2.4, seed: int = 0, outside: bool = False
+    ) -> None:
         self.mk, self.M, self.h, self.depth, self.outside = mk, M, h, depth, outside
         self.rnd = random.Random(seed)
         self.boxes = []
 
     # ------------------------------------------------------------ faces
-    def light(self, n, y, z):
+    def light(self, n: Any, y: float, z: float) -> int:
         """0 bright ... 3 dim"""
         if self.outside:
             return 4  # in the open the sun does it
@@ -44,7 +56,16 @@ class Room:
         l *= 0.80 + 0.22 * min(1, z / self.h)
         return 0 if l > 0.62 else 1 if l > 0.47 else 2 if l > 0.31 else 3
 
-    def quad(self, a, b, c, d, cell, level=None, uv=None):
+    def quad(
+        self,
+        a: Any,
+        b: tuple,
+        c: tuple[float, ...],
+        d: tuple[float, ...],
+        cell: Any,
+        level: int | None = None,
+        uv: tuple[float, ...] | None = None,
+    ) -> None:
         """a b c d counter-clockwise, a is the lower left corner of the picture"""
         n = np.cross(np.subtract(b, a), np.subtract(d, a))
         n = n / (np.linalg.norm(n) or 1)
@@ -57,10 +78,23 @@ class Room:
             closed=False,
         )
 
-    def front(self, x0, x1, y, z0, z1, cell, **k):
+    def front(self, x0: float, x1: float, y: float, z0: float, z1: float, cell: str, **k) -> None:
         self.quad((x1, y, z0), (x0, y, z0), (x0, y, z1), (x1, y, z1), cell, **k)
 
-    def box(self, x0, x1, y0, y1, z0, z1, cell, front=None, top=None, faces='flrt'):
+    def box(
+        self,
+        x0: float,
+        x1: float,
+        y0: float,
+        y1: float,
+        z0: float,
+        z1: float,
+        cell: Any,
+        front: Any = None,
+        top: str | None = None,
+        faces: str = 'flrt',
+    ) -> None:
+        """a box with the picture `cell` on the faces asked for: f front, l r sides, t top, k back"""
         if 'f' in faces:
             self.front(x0, x1, y1, z0, z1, front or cell)
         if 'l' in faces:
@@ -74,7 +108,19 @@ class Room:
         if 'k' in faces:
             self.quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), cell)
 
-    def tiled(self, x0, x1, y0, y1, z0, z1, cell, side, size=0.9, level=None):
+    def tiled(
+        self,
+        x0: float,
+        x1: float,
+        y0: float,
+        y1: float,
+        z0: float,
+        z1: float,
+        cell: str,
+        side: str,
+        size: float = 0.9,
+        level: int | None = None,
+    ) -> None:
         """a wall ('back', 'left' = at x1, 'right') or a 'floor' / 'ceiling' covered with a picture that covers `size` metres"""
         a0, a1, b0, b1 = {'back': (x0, x1, z0, z1), 'left': (y0, y1, z0, z1), 'right': (y0, y1, z0, z1)}.get(
             side, (x0, x1, y0, y1)
@@ -181,7 +227,18 @@ class Room:
             if g:
                 self.mk.add(vs, g, self.M['shop'][l], uvs=uv, smooth=True, closed=False)
 
-    def good(self, name, x, y, z, yaw=0.0, s=1.0, far=False, tilt=0.0, lay=False):
+    def good(
+        self,
+        name: Any,
+        x: float,
+        y: float,
+        z: float,
+        yaw: float = 0.0,
+        s: float = 1.0,
+        far: bool = False,
+        tilt: float = 0.0,
+        lay: bool = False,
+    ) -> None:
         """a scanned thing, standing on z. lay: on its side (along x before yaw); tilt: towards the street"""
         V, F, U, N = scanned(name, 1 if far or self.mk.lod or (y < -1.0 and size(name)[2] * s < 0.6) else 0)
         V, N = V.astype(float), N.astype(float) / 127
@@ -213,7 +270,9 @@ class Room:
             self.mk.uv.append([tuple(k) for k in u])
             self.mk.n.append([tuple(k) for k in n])
 
-    def flowers(self, x, y, z, w, h, cell, yaw=0.0, n=2):
+    def flowers(
+        self, x: float, y: float, z: float, w: float, h: float, cell: Any, yaw: float = 0.0, n: int = 2
+    ) -> None:
         """crossed cards with alpha"""
         uv = A.uv(cell, True)
         m = self.M['shop_cut'][1 if self.outside else 0]
@@ -225,7 +284,17 @@ class Room:
                 (x + dx, y + dy, z), (x - dx, y - dy, z), (x - dx, y - dy, z + h), (x + dx, y + dy, z + h), m, uv, up
             )
 
-    def figure(self, v, x, y, z, yaw, colours, cloth=None, far=False):
+    def figure(
+        self,
+        v: str,
+        x: float,
+        y: float,
+        z: float,
+        yaw: float,
+        colours: tuple[str, ...],
+        cloth: Any = None,
+        far: bool = False,
+    ) -> None:
         """a person or a mannequin out of assets/people in the plain colours of the picture: skin, hair, top, legs, shoes"""
         F = people_kits.figures()
         vs, f, m = (F[f'{v}_{2 if far else 1}_{k}'] for k in 'vfm')
@@ -254,7 +323,18 @@ class Room:
                 ]
             )
 
-    def shoe(self, x, y, z, cell, yaw=0.0, heel=0.0, s=1.0, sole='c_dark'):
+    def shoe(
+        self,
+        x: float,
+        y: float,
+        z: float,
+        cell: str,
+        yaw: float = 0.0,
+        heel: float = 0.0,
+        s: float = 1.0,
+        sole: str = 'c_dark',
+    ) -> None:
+        """one shoe, its toe forwards"""
         L = [
             (-0.135, 0.030, 0.075 + heel),
             (-0.12, 0.036, 0.095 + heel),
@@ -293,12 +373,12 @@ class Room:
             X, Y, Z = x - 0.115 * c * s, y - 0.115 * q * s, z
             self.box(X - 0.012, X + 0.012, Y - 0.012, Y + 0.012, Z, Z + heel * s, sole)
 
-    def bag(self, x, y, z, cell, w=0.26, h=0.20, d=0.11):
+    def bag(self, x: float, y: float, z: float, cell: str, w: float = 0.26, h: float = 0.20, d: float = 0.11) -> None:
         self.box(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, z + h, cell)
         p = [(x + w * 0.28 * math.cos(t), y, z + h + h * 0.55 * math.sin(t)) for t in np.linspace(0, math.pi, 7)]
         self.rod(p, 0.007, cell)
 
-    def rod(self, path, r, cell, seg=4):
+    def rod(self, path: list[tuple], r: float, cell: str, seg: int = 4) -> None:
         self.mk.tube(path, r, self.M['shop'][4 if self.outside else 1], seg)
         u0, v0, u1, v1 = A.uv(cell if cell in A.DRAWN else 'c_' + cell)
         for k, i in enumerate(range(len(self.mk.uv) - 1, -1, -1)):  # the tube has no picture coordinates of its own
@@ -306,7 +386,7 @@ class Room:
                 break
             self.mk.uv[i] = [((u0 + u1) / 2, (v0 + v1) / 2)] * len(self.mk.f[i])
 
-    def globe(self, x, y, z, r, cell='c_lamp'):
+    def globe(self, x: float, y: float, z: float, r: float, cell: str = 'c_lamp') -> None:
         self.mk.lathe(
             [(r * math.sin(t), -r * math.cos(t)) for t in np.linspace(0.15, math.pi - 0.15, 6)],
             x,
@@ -318,6 +398,7 @@ class Room:
 
     # ------------------------------------------------------------ what lies in a row on a shelf. kind(room, height available) -> (width, depth, height, draw(x, y of its front, z))
     def item(self, kind, hmax):
+        """one kind of goods for a row on a shelf -> width, depth, height, and what draws one at x, y, z; hmax: room above the shelf"""
         r = self.rnd
         name, _, arg = kind.partition(':')
         if name == 'pack':
@@ -968,7 +1049,7 @@ class Room:
             return w + 0.015, d, c * k, lambda x, y, z: self.good(g, x, y - d / 2, z, t + math.pi, k)
         raise KeyError(kind)
 
-    def crate(self, what):
+    def crate(self, what: str) -> tuple[float, float, float, Callable]:
         """a flat box of fruit, seen from above at an angle"""
         colour = {'orange': ('apple', 'c_orange'), 'tomato': ('apple', 'c_red')}.get(what)
         w, d = 0.40, 0.30
@@ -978,6 +1059,7 @@ class Room:
         q = max(a, b) * 0.96
 
         def draw(x, y, z):
+            """the crate with what is in it"""
             for x0, x1, y0, y1 in (
                 (-w / 2, w / 2, -0.012, 0),
                 (-w / 2, w / 2, -d, -d + 0.012),
@@ -1016,7 +1098,18 @@ class Room:
 
         return w + 0.01, d, 0.16, draw
 
-    def fill(self, x0, x1, y, z, hmax, dmax, kinds, gap=0.02, dense=1.0):
+    def fill(
+        self,
+        x0: float,
+        x1: float,
+        y: float,
+        z: float,
+        hmax: float,
+        dmax: float,
+        kinds: list[str],
+        gap: float = 0.02,
+        dense: float = 1.0,
+    ) -> bool:
         """things of these kinds side by side between x0 and x1, their fronts at y"""
         x = x0 + 0.01
         miss = 0
@@ -1038,11 +1131,24 @@ class Room:
             draw(c, y, z)
         return bool(row)
 
-    def keep(self, *b):
+    def keep(self, *b) -> None:
         self.boxes.append(b)
 
     # ------------------------------------------------------------ furniture
-    def shelves(self, x0, x1, y0, y1, zs, top, kinds, mat='m_oak', back=None, dense=1.0, foot=True):
+    def shelves(
+        self,
+        x0: float,
+        x1: float,
+        y0: float,
+        y1: float,
+        zs: list[float],
+        top: float,
+        kinds: list[str],
+        mat: str = 'm_oak',
+        back: str | None = None,
+        dense: float = 1.0,
+        foot: bool = True,
+    ) -> None:
         """boards at the heights zs between two sides, filled; y1 is the front. kinds: one list for all or one per board"""
         t = 0.022
         for x in (x0, x1 - t):
@@ -1069,7 +1175,18 @@ class Room:
                 self.box(a, b, y0, y1 - 0.004, z - t, z, mat, faces='ftb')
                 self.fill(a, b, y1 - 0.02, z, up, y1 - y0 - 0.03, k, dense=dense)
 
-    def counter(self, x0, x1, y0, y1, h=1.0, front='m_oak', top='m_marble', case=None, things=None):
+    def counter(
+        self,
+        x0: float,
+        x1: float,
+        y0: float,
+        y1: float,
+        h: float = 1.0,
+        front: str = 'm_oak',
+        top: str = 'm_marble',
+        case: list[str] | None = None,
+        things: list[str] | None = None,
+    ) -> None:
         """case: what lies behind the glass of a display counter; things: what stands on top"""
         foot = 0.12
         self.box(x0 + 0.03, x1 - 0.03, y0, y1 - 0.05, 0, foot, 'c_coal')
@@ -1092,7 +1209,16 @@ class Room:
         if things:
             self.fill(x0 + 0.05, x1 - 0.05, y1 - 0.08, h + 0.04, 0.6, y1 - y0 - 0.1, things, gap=0.12, dense=0.5)
 
-    def steps(self, x0, x1, y1, kinds, zs=(0.45, 0.72, 0.98), run=0.20, mat='c_white'):
+    def steps(
+        self,
+        x0: float,
+        x1: float,
+        y1: float,
+        kinds: list[str],
+        zs: tuple[float, ...] = (0.45, 0.72, 0.98),
+        run: float = 0.20,
+        mat: str = 'c_white',
+    ) -> None:
         """a stepped stand behind the window, the lowest step at the front (y1)"""
         for i, z in enumerate(zs):
             a, b = y1 - run * (i + 1), y1 - run * i
@@ -1107,7 +1233,7 @@ class Room:
                 kinds[i % len(kinds)] if isinstance(kinds[0], (list, tuple)) else kinds,
             )
 
-    def rail(self, x0, x1, y, z, seed=0):
+    def rail(self, x0: float, x1: float, y: float, z: float, seed: int = 0) -> None:
         """clothes on hangers"""
         self.rod([(x0, y, z), (x1, y, z)], 0.012, 'steel')
         r = self.rnd
@@ -1155,7 +1281,9 @@ class Room:
         self.box(x - w / 2 - 0.025, x + w / 2 + 0.025, y, y + 0.02, z - 0.025, z + h + 0.025, frame)
         self.front(x - w / 2, x + w / 2, y + 0.023, z, z + h, cell)
 
-    def hang(self, x, y, z, cell, l=0.45, r=0.05, squash=0.5):
+    def hang(
+        self, x: float, y: float, z: float, cell: Any, l: float = 0.45, r: float = 0.05, squash: float = 0.5
+    ) -> None:
         """a sausage or a ham on a string, z = the rail"""
         self.rod([(x, y, z), (x, y, z - 0.08)], 0.004, 'cream', 3)
         p = (

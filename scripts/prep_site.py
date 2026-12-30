@@ -15,6 +15,11 @@ Invented towns (scripts/layout.py) use it too: <osm.json> then also has surfaces
 (blender/site_tree.py).
 """
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 import argparse, json, math, os, re, sys
 from collections import Counter
 
@@ -25,6 +30,10 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, substring, unary_union
 from shapely.prepared import prep
+
+if TYPE_CHECKING:
+    from shapely.geometry.base import BaseGeometry
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture, ground as heightmap, layout, plans, street_life, street_zones, style_map, tree_table, wear, works as structures
@@ -96,13 +105,13 @@ GENUS = {
 }  # of a mapped tree -> scripts/tree_table.py
 
 
-def number(text):
+def number(text: str | None) -> float | None:
     """the first number of a tag, such as '7', '3,5 m' or '2;3', at least 1. None when there is none"""
     m = re.match(r'\s*(\d+(?:[.,]\d+)?)\s*(?:m|$|;)', str(text or ''))
     return max(1.0, float(m[1].replace(',', '.'))) if m else None
 
 
-def parking_extent(tags, side):
+def parking_extent(tags: dict[str, str], side: str) -> float:
     """how far parked cars reach into the street on one side, metres"""
     v = tags.get(f'parking:{side}') or tags.get('parking:both')
     if v in (None, 'no', 'separate', 'none'):
@@ -111,7 +120,7 @@ def parking_extent(tags, side):
     return {'parallel': 2.2, 'diagonal': 4.4, 'perpendicular': 4.8}.get(ori, 2.2)
 
 
-def flat_lines(g):
+def flat_lines(g: LineString) -> list[LineString]:
     if g.is_empty:
         return []
     if g.geom_type == 'LineString':
@@ -124,7 +133,9 @@ def flat_lines(g):
 class SitePlanner:
     """the plan of a town (prep.py) and its map -> everything between the houses. run() takes the steps in order; each leaves its result in the planner"""
 
-    def __init__(self, plan_in, source, osm, dem, margin=25.0, zones=None):
+    def __init__(
+        self, plan_in: dict, source: dict, osm: dict, dem: str, margin: float = 25.0, zones: Any = None
+    ) -> None:
         """plan_in: what prep.py planned; source: all buildings; osm: the streets; dem: height model, or "-"; zones: a StyleMap"""
         self.plan_in, self.source, self.osm, self.zones = plan_in, source, osm, zones
         self.cx, self.cy = plan_in['center_utm']
@@ -165,7 +176,7 @@ class SitePlanner:
         self.lanes = []  # the middle of every lane in the direction of travel
         self.given = []
 
-    def set_box(self, margin):
+    def set_box(self, margin: float) -> None:
         """the ground of the place, and the area around it that is worked with"""
         xs = [p[0] for part in self.plan_in['parts'] for p in part['poly']]
         ys = [p[1] for part in self.plan_in['parts'] for p in part['poly']]
@@ -180,7 +191,7 @@ class SitePlanner:
             self.site = unary_union([box(*c['box']) for c in self.plan_in['site_cells']])
             self.around = self.site.buffer(40, join_style='mitre')
 
-    def run(self):
+    def run(self) -> dict:
         """all the steps; -> the plan of the site"""
         self.read_buildings()
         self.stand_buildings()
@@ -203,13 +214,13 @@ class SitePlanner:
         self.furnish()
         return self.result()
 
-    def loc(self, pts):
+    def loc(self, pts: list[list[float]]) -> list[tuple[float, float]]:
         return [(x - self.cx, y - self.cy) for x, y in pts]
 
-    def oloc(self, pts):
+    def oloc(self, pts: list[list]) -> list[tuple[float, float]]:
         return [(x + self.dx, y + self.dy) for x, y in pts]
 
-    def terrain(self, lx, ly):
+    def terrain(self, lx: float, ly: float) -> float:
         """height of the ground over the middle of the place, with its terraces once they are built"""
         if not self.terraced or not (self.x0 <= lx <= self.x1 and self.y0 <= ly <= self.y1):
             return self.height(lx, ly) - self.z0
@@ -280,7 +291,7 @@ class SitePlanner:
                 'streets by zone:', {k: round(g.intersection(self.site).area) for k, g in self.zoned.area.items()}, 'm2'
             )
 
-    def ring_min_terrain(self, geom, step=0.8):
+    def ring_min_terrain(self, geom: Polygon, step: float = 0.8) -> float:
         zs = []
         for g in geom.geoms if hasattr(geom, 'geoms') else [geom]:
             r = g.exterior
@@ -288,12 +299,12 @@ class SitePlanner:
             zs += [self.terrain(*r.interpolate(i / n, normalized=True).coords[0]) for i in range(n)]
         return min(zs)
 
-    def sw_h(self, g):
+    def sw_h(self, g: Polygon) -> float:
         """height of the pavement in front of a building"""
         st = self.zoned.street(g.centroid.x, g.centroid.y) if self.zoned else self.street_style
         return 0.15 if st.get('sidewalk', 5) else 0.04
 
-    def stand_buildings(self):
+    def stand_buildings(self) -> None:
         """the height of the pavement at every building"""
         planned = {
             b['bid']: b['base'] for b in self.plan_in['buildings'] if 'base' in b
@@ -307,7 +318,7 @@ class SitePlanner:
         for c in self.context:
             c['base'] = round(self.ring_min_terrain(Polygon(c['poly'])) + self.sw_h(Polygon(c['poly'])), 3)
 
-    def read_streets(self):
+    def read_streets(self) -> None:
         """the ways of the map: roads, pedestrian streets, parks, crossings, bridges"""
         self.bridges = (
             []
@@ -384,7 +395,7 @@ class SitePlanner:
                 if pts[0] == pts[-1] and len(pts) >= 4:
                     self.ped_areas.append(Polygon(pts).buffer(0))
 
-    def read_network(self):
+    def read_network(self) -> None:
         """the curated streets of the request, instead of those of the map"""
         if self.network:
             decks = unary_union([b['deck'].buffer(0.5) for b in self.bridges])
@@ -432,7 +443,7 @@ class SitePlanner:
             ).intersection(self.around)
             self.green_areas.append(self.islands)
 
-    def side_clearance(self, p, n, reach=25.0):
+    def side_clearance(self, p: tuple[float, float], n: tuple[float, float], reach: float = 25.0) -> float:
         """distance from p along direction n to the first facade (reach if none)"""
         ray = LineString([p, (p[0] + n[0] * reach, p[1] + n[1] * reach)])
         hit = ray.intersection(self.fronts)
@@ -440,7 +451,7 @@ class SitePlanner:
             return reach
         return Point(p).distance(hit)
 
-    def room_to_park(self, r):
+    def room_to_park(self, r: dict) -> None:
         """the map rarely says where cars park: in a style with cars they do along streets that are wide enough, on one side or both"""
         m = r['line'].interpolate(0.5, normalized=True)
         if (
@@ -462,7 +473,7 @@ class SitePlanner:
             if q[int(len(q) * 0.2)] > r['lanes'] * r['lw'] / 2 + 2.1 + SW_MIN:
                 r[k] = 2.1
 
-    def lay_roads(self):
+    def lay_roads(self) -> None:
         """the roadway between the kerbs, as wide as the houses let it be"""
         self.free = self.around.difference(self.built)
         self.fronts = self.built.boundary
@@ -537,7 +548,7 @@ class SitePlanner:
         self.asphalt = self.carr.difference(self.gutter)
         self.road_all = self.carr.union(self.curb)
 
-    def lay_pavements(self):
+    def lay_pavements(self) -> None:
         """pavements, pedestrian streets, what the layout drew, parks"""
         self.side = (
             (
@@ -600,7 +611,7 @@ class SitePlanner:
         )
         self.public = unary_union([self.asphalt, self.gutter, self.curb, self.side, self.ped, self.green, self.drawn])
 
-    def fill_gaps(self):
+    def fill_gaps(self) -> None:
         """what is left over becomes pavement, squares, yards or plain ground"""
         left_over = self.free.difference(self.public)
         side_touch = self.side.buffer(0.1)  # (once: buffering inside the loop cost ~150 s on big regions)
@@ -650,7 +661,7 @@ class SitePlanner:
         # yard walls (tapias): where a private yard meets public space, 15 cm inside the yard
         self.yard = Polygon() if self.invented else self.free.difference(self.public).buffer(-0.01)
 
-    def wall_yards(self):
+    def wall_yards(self) -> None:
         """yard walls (tapias): where a private yard meets public space, 15 cm inside the yard"""
         wl = (
             self.yard.buffer(-0.15, join_style='mitre')
@@ -663,7 +674,7 @@ class SitePlanner:
             if g.length > 1.5:
                 self.walls.append([[round(x, 3), round(y, 3)] for x, y in g.simplify(0.05).coords])
 
-    def build_works(self):
+    def build_works(self) -> None:
         """stairs, bridges, retaining walls (scripts/works.py)"""
         if not self.invented:
             for b in self.bridges:
@@ -720,7 +731,8 @@ class SitePlanner:
             [self.stair_area.buffer(0.3), self.deck_area.buffer(1.0), *[w.buffer(0.9) for w in self.retained]]
         )  # nothing stands there
 
-    def rings(self, geom):
+    def rings(self, geom: BaseGeometry) -> list[list[list]]:
+        """a shape as rings of points, cut at the edge of the place"""
         geom = geom.intersection(self.site)
         out = []
         for g in geom.geoms if hasattr(geom, 'geoms') else [geom]:
@@ -735,7 +747,7 @@ class SitePlanner:
             )
         return out
 
-    def pave(self):
+    def pave(self) -> None:
         """what every surface is made of"""
         self.angle = street_life.main_angle(self.built)
         pave, self.plazas, self.drains = street_life.pavement(
@@ -762,7 +774,7 @@ class SitePlanner:
                     self.areas.update({f'{k}@{m}': (h, dz) for m, h in split.items() if h.area > 0.05})
         self.areas_out = {k: {'dz': dz, 'polys': self.rings(g)} for k, (g, dz) in self.areas.items()}
 
-    def trace_kerbs(self):
+    def trace_kerbs(self) -> None:
         """the lines between road and pavement, the road on the left"""
         for g in self.carr.geoms if hasattr(self.carr, 'geoms') else [self.carr]:
             if g.geom_type != 'Polygon':
@@ -774,7 +786,7 @@ class SitePlanner:
                     if s.geom_type == 'LineString' and s.length > 1.0:
                         self.curb_lines.append([[round(x, 3), round(y, 3)] for x, y in s.coords])
 
-    def find_crossings(self):
+    def find_crossings(self) -> None:
         """zebra crossings"""
         if self.network:  # drawn where the network has them
             self.crossing_ways = [LineString(m['pts']) for m in self.network['marks'] if m['kind'] == 'zebra']
@@ -819,7 +831,7 @@ class SitePlanner:
             else Polygon()
         )
 
-    def add_line(self, L, kind, width, side=0):
+    def add_line(self, L: LineString, kind: int, width: float, side: float = 0) -> None:
         s = L.intersection(self.mark_area)
         for g in s.geoms if hasattr(s, 'geoms') else [s]:
             if g.geom_type == 'LineString' and g.length > 2.5:
@@ -828,7 +840,7 @@ class SitePlanner:
                     {'pts': [[round(x, 3), round(y, 3)] for x, y in g.coords], 'kind': kind, 'w': width, 'side': side}
                 )
 
-    def paint_lines(self):
+    def paint_lines(self) -> None:
         """lanes, edges, parking bays, stop lines"""
         self.junction_nodes = {nid for nid, k in self.node_use.items() if k >= 3}
         self.node_xy = {}
@@ -890,7 +902,7 @@ class SitePlanner:
                 elif r['hw'] in ('secondary', 'tertiary', 'primary'):
                     self.add_line(L.offset_curve(sgn * (half - 0.25)), 1, 0.12)
 
-    def find_stops(self):
+    def find_stops(self) -> None:
         """give-way and stop signs, and the middle of the roads for the manholes"""
         for n in self.osm['nodes']:
             if n['tags'].get('highway') in ('give_way', 'stop'):
@@ -911,7 +923,7 @@ class SitePlanner:
                 if g.geom_type == 'LineString' and g.length > 4:
                     self.axes.append([[round(x, 3), round(y, 3)] for x, y in g.coords])
 
-    def wear_ground(self):
+    def wear_ground(self) -> None:
         """the ground after years of use (scripts/wear.py)"""
         for r in self.roads:
             for k in range(r['lanes']):
@@ -951,7 +963,7 @@ class SitePlanner:
         _at = np.meshgrid(self.x0 + np.arange(self.fx) * STEP / FINE, self.y0 + np.arange(self.fy) * STEP / FINE)
         self.h_walk, self.h_road = (np.round(self.fine + f(*_at), 4).tolist() for f in (self.worn.walk, self.worn.road))
 
-    def read_points(self):
+    def read_points(self) -> None:
         """trees, benches, bins, bollards, fountains and lamps of the map"""
         for n in self.osm['nodes']:
             t = n['tags']
@@ -982,7 +994,7 @@ class SitePlanner:
                 if k == 0 and t.get('diameter_crown') and t.get('height'):  # measured, for example by lidar
                     self.points[-1].update(h=float(t['height']), crown=float(t['diameter_crown']))
 
-    def surface_z(self, x, y):
+    def surface_z(self, x: float, y: float) -> float:
         pt = Point(x, y)
         if self.on_road.contains(pt):
             return self.terrain(x, y) + float(self.worn.road(x, y))
@@ -992,7 +1004,7 @@ class SitePlanner:
             + next((dz for g, dz in self.raised if g.contains(pt)), 0.0)
         )
 
-    def describe_place(self):
+    def describe_place(self) -> None:
         """the place in the words of the planners of furniture, street life and wear"""
         self.raised = [
             (prep(self.curb.buffer(0.01)), 0.16),
@@ -1050,7 +1062,7 @@ class SitePlanner:
                 [self.zoned.style(n).get('street', {}) for n in self.zoned.area],
             )
 
-    def place_given(self):
+    def place_given(self) -> None:
         """what the layout and the gardens placed themselves"""
         for r in self.osm.get('rows', []) + self.gardens[1]:
             z = json.loads(r['k'].partition('|')[2]).get('z')
@@ -1097,7 +1109,7 @@ class SitePlanner:
                 g['s'] = [round(max(sc, 0.45), 3)] * 3
         self.plan['given'] = self.given
 
-    def furnish(self):
+    def furnish(self) -> None:
         """street furniture, street life, wear (scripts/furniture.py, street_life.py, wear.py)"""
         planner = furniture.Planner(self.plan)
         self.props = planner.run() + [
@@ -1153,7 +1165,7 @@ class SitePlanner:
                     self.street.append({'k': 'tree_pit|{}', 'p': at_['p'], 'yaw': p_['pit'], 's': [1, 1, 1]})
         self.props = [p_ for p_ in self.props if p_['k'] not in (0, 11, 13)]
 
-    def result(self):
+    def result(self) -> dict:
         """the plan, as blender/site_build.py reads it"""
         return {
             'center_utm': [self.cx, self.cy],
@@ -1206,7 +1218,7 @@ class SitePlanner:
         yield f'polygons and m2: { {k: (len(v["polys"]), square[k]) for k, v in self.areas_out.items()} }'
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ('plan', 'buildings', 'osm', 'dem', 'out'):
         p.add_argument(name)

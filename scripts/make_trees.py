@@ -238,6 +238,7 @@ def tube(Q, P, r, sides, rng, root=False, tile=1.0):
 
 
 def branches(Q, N, r, strands, lod, rng, tile=1.0):
+    """bark around the strands of wood"""
     thin = (0.0, 0.017)[lod]
     for k, s in enumerate(strands):
         s = np.array(s)
@@ -333,6 +334,7 @@ def shaded(X, r=1.3):
 
 
 def broad(sp, S, form, rng):
+    """a broad-leaved tree: crown first, then the wood that carries it"""
     kind, H, R, base, r0 = form
     spr = S['spray']
     big = H > 6
@@ -459,6 +461,7 @@ def spindle(S, form, rng):
 
 
 def ball(Q, x, r, res):
+    """a round fruit or bush as faces"""
     u, v = res
     a = np.linspace(0, math.tau, u + 1)
     b = np.linspace(-1.35, 1.35, v)
@@ -731,6 +734,7 @@ def palm(S, form, rng):
 
 
 def one(a):
+    """grows one tree and saves it"""
     sp, v = a
     S = SPECIES[sp]
     form = S['forms'][v]
@@ -756,6 +760,7 @@ def one(a):
 
 
 def make(force=False, only=()):
+    """grows all trees that are older than their recipe"""
     from concurrent.futures import ProcessPoolExecutor
 
     here = max(os.path.getmtime(os.path.join(ROOT, 'scripts', f)) for f in ('make_trees.py', 'tree_table.py'))

@@ -206,7 +206,7 @@ STREET = ('plane', 'lime', 'hackberry', 'sophora', 'jacaranda', 'orange', 'prive
 HEIGHT_CLEAR = 3.4  # of a crown over a lane or a parked van
 
 
-def form(sp, v):
+def form(sp: str, v: int) -> tuple:
     f = SPECIES[sp]['forms']
     return f[v % len(f)]
 

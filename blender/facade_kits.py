@@ -6,19 +6,29 @@ looking at the facade), +Y outward, +Z up. mk.lod: 0 close, 1 lighter, 2 flat sh
 wall; mk.mid marks the richer version of 2, for middle distances: frames, surrounds, sills and hoods without depth in the wall.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math, random
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
 
 R = 0.20  # window reveal
 KITS: dict[str, Callable] = {}
 
 
-def kit(f):
+def kit(f: Callable) -> Callable:
     KITS[f.__name__] = f
     return f
 
 
-def SQ(r):
+def SQ(r: float) -> list[tuple[float, float]]:
     return [(-r, -r), (r, -r), (r, r), (-r, r)]
 
 
@@ -27,7 +37,9 @@ WORDS = {'garage': 'VADO', 'garage2': 'PERMANENTE'}
 LANGUAGES = {'en': {'garage': 'GARAGE', 'garage2': 'NO PARKING'}, 'de': {'garage': 'AUSFAHRT', 'garage2': 'FREIHALTEN'}}
 
 
-def outline(w, h, z=0.0, arch='flat', grow=0.0, seg=14):
+def outline(
+    w: float, h: float, z: float = 0.0, arch: str = 'flat', grow: float = 0.0, seg: int = 14
+) -> list[tuple[float, float]]:
     """opening outline, bottom right -> up -> over -> bottom left (open at the bottom)"""
     a, t = w / 2 + grow, z + h
     if arch == 'round':
@@ -52,25 +64,36 @@ def outline(w, h, z=0.0, arch='flat', grow=0.0, seg=14):
     return [(a, z), (a, t + grow), (-a, t + grow), (-a, z)]
 
 
-def P3(pts, y):
+def P3(pts: list[tuple[float, float]], y: float) -> list[tuple[float, ...]]:
     return [(x, y, z) for x, z in pts]
 
 
-@kit
-def band(mk, inner, outer, y, m):
+def band(
+    mk: Mesh, inner: list[tuple[float, float]], outer: list[tuple[float, float]], y: float, m: bpy.types.Material
+) -> None:
     """flat strip between two outlines with the same number of points"""
     n = len(inner)
     mk.add(P3(inner, y) + P3(outer, y), [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], m, closed=False)
 
 
-@kit
-def cutter(mk, M, w, h, z=0.0, arch='flat', rec=R):
+def cutter(mk: Mesh, M: Any, w: float, h: float, z: float = 0.0, arch: str = 'flat', rec: float = R) -> None:
     mk.prism(outline(w, h, z, arch), -rec, 0.6, None)
 
 
 # ======================================================================== windows
 @kit
-def pane(mk, M, w, h, z=0.0, arch='flat', i=0, rec=R, disp=False, lit=False):
+def pane(
+    mk: Mesh,
+    M: dict,
+    w: float,
+    h: float,
+    z: float = 0.0,
+    arch: str = 'flat',
+    i: int = 0,
+    rec: float = R,
+    disp: bool = False,
+    lit: bool = False,
+) -> None:
     """what is seen through the glass: one picture over the whole opening. lit: one of the windows that light up at night"""
     y = 0.015 if mk.lod == 2 else -rec + 0.035
     o = outline(w, h, z, arch, seg=14 if mk.lod == 0 else 6)
@@ -80,22 +103,23 @@ def pane(mk, M, w, h, z=0.0, arch='flat', i=0, rec=R, disp=False, lit=False):
 
 @kit
 def frame(
-    mk,
-    M,
-    w,
-    h,
-    z=0.0,
-    arch='flat',
-    leaves=2,
-    bars=0,
-    vbars=0,
-    transom=0.0,
-    panel=0.0,
-    fr=0,
-    rec=R,
-    th=0.055,
-    handle=True,
-):
+    mk: Mesh,
+    M: dict,
+    w: float,
+    h: float,
+    z: float = 0.0,
+    arch: str = 'flat',
+    leaves: Any = 2,
+    bars: int = 0,
+    vbars: int = 0,
+    transom: float = 0.0,
+    panel: float = 0.0,
+    fr: int = 0,
+    rec: float = R,
+    th: float = 0.055,
+    handle: bool = True,
+) -> None:
+    """the frame of a window with its bars; transom: height of the fanlight, panel: of the closed part below"""
     m = M['frame'][fr]
     if mk.lod == 2:
         if mk.mid:
@@ -192,7 +216,8 @@ def frame(
 
 
 @kit
-def sill(mk, M, w, z, stone=True, grime=True):
+def sill(mk: Mesh, M: dict, w: float, z: float, stone: bool = True, grime: bool = True) -> None:
+    """window sill with the dirt that runs down from it"""
     m = M['stone'] if stone else M['dado'][5]
     a = w / 2 + 0.1
     if mk.lod == 2:
@@ -212,7 +237,10 @@ def sill(mk, M, w, z, stone=True, grime=True):
 
 
 @kit
-def surround(mk, M, w, h, z=0.0, arch='flat', st='mould', mat='cornice'):
+def surround(
+    mk: Mesh, M: dict, w: float, h: float, z: float = 0.0, arch: str = 'flat', st: str = 'mould', mat: str = 'cornice'
+) -> None:
+    """what frames an opening: moulding, flat stone, brick arch or tiles (st)"""
     m = M[mat]
     if st == 'azul':
         m = M['dado'][1 + (int(w * 10) % 3)]
@@ -312,7 +340,7 @@ def surround(mk, M, w, h, z=0.0, arch='flat', st='mould', mat='cornice'):
 
 
 @kit
-def hood(mk, M, w, z, st='cornice', mat='cornice'):
+def hood(mk: Mesh, M: dict, w: float, z: float, st: str = 'cornice', mat: str = 'cornice') -> None:
     """moulded cornice / pediment over an opening; z = top of the surround"""
     m = M[mat]
     a = w / 2 + 0.26
@@ -392,13 +420,15 @@ def hood(mk, M, w, z, st='cornice', mat='cornice'):
 
 
 # ======================================================================== wrought iron
-def _arc(cx, cz, r, a0, a1, n):
+def _arc(cx: float, cz: float, r: float, a0: float, a1: float, n: int) -> list[tuple[float, float]]:
     return [
         (cx + r * math.cos(a0 + (a1 - a0) * i / n), cz + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)
     ]
 
 
-def scroll(mk, put, cx, cz, r, m, flip=1, th=0.006):
+def scroll(
+    mk: Mesh, put: Callable, cx: float, cz: float, r: float, m: bpy.types.Material, flip: float = 1, th: float = 0.006
+) -> None:
     """C-scroll: put(a, z) -> 3D point on the railing plane"""
     pts = []
     for i in range(19):
@@ -409,7 +439,19 @@ def scroll(mk, put, cx, cz, r, m, flip=1, th=0.006):
     mk.tube(pts, th, m, 5)
 
 
-def iron_run(mk, M, put, a0, a1, z0, z1, m, st='classic', step=0.115, belly=None):
+def iron_run(
+    mk: Mesh,
+    M: dict,
+    put: Callable,
+    a0: float,
+    a1: float,
+    z0: float,
+    z1: float,
+    m: bpy.types.Material,
+    st: str = 'classic',
+    step: float = 0.115,
+    belly: float | None = None,
+) -> None:
     """bars between z0 and z1 along the railing; put(a, z, out) -> 3D point"""
     L = a1 - a0
     n = max(2, round(L / (step if mk.lod == 0 else step * 2)))
@@ -455,7 +497,7 @@ def iron_run(mk, M, put, a0, a1, z0, z1, m, st='classic', step=0.115, belly=None
 
 
 @kit
-def reja(mk, M, w, h, z, st='flat'):
+def reja(mk: Mesh, M: dict, w: float, h: float, z: float, st: str = 'flat') -> None:
     """window grille; 'bulge' = Andalusian pot-bellied one"""
     if mk.lod == 2:
         return
@@ -482,7 +524,7 @@ def reja(mk, M, w, h, z, st='flat'):
 
 
 @kit
-def balcony(mk, M, w, st='classic', d=0.62, box=None):
+def balcony(mk: Mesh, M: dict, w: float, st: str = 'classic', d: float = 0.62, box: float | None = None) -> None:
     """balcony; w = width of the platform. box: random seed for flower boxes on the rail (None = none)"""
     a = w / 2
     iron, stone = M['iron'], M['stone']
@@ -602,8 +644,7 @@ def balcony(mk, M, w, st='classic', d=0.62, box=None):
     rail_boxes(mk, M, w, st, d - 0.06, box)
 
 
-@kit
-def rail_boxes(mk, M, w, st, y, box):
+def rail_boxes(mk: Mesh, M: dict, w: float, st: str, y: float, box: float | None) -> None:
     """flower boxes on the rail of a balcony"""
     if box is None:
         return
@@ -617,7 +658,7 @@ def rail_boxes(mk, M, w, st, y, box):
             )
 
 
-def flowerbox(mk, M, w, x, y, z, rnd):
+def flowerbox(mk: Mesh, M: dict, w: float, x: float, y: float, z: float, rnd: random.Random) -> None:
     """window box with geraniums spilling over the front"""
     a = w / 2
     mk.prism([(y - 0.07, z), (y + 0.07, z), (y + 0.09, z + 0.16), (y - 0.09, z + 0.16)], x - a, x + a, M['clay'], 'yz')
@@ -660,7 +701,10 @@ BALUSTER = [
 ]
 
 
-def baluster_row(mk, M, a0, a1, y, z, mat='stone', step=0.21):
+def baluster_row(
+    mk: Mesh, M: dict, a0: float, a1: float, y: float, z: float, mat: str = 'stone', step: float = 0.21
+) -> None:
+    """a stone balustrade from a0 to a1"""
     m = M[mat]
     mk.box(a0, a1, y - 0.09, y + 0.09, z, z + 0.06, m, 0.008)
     mk.box(a0 - 0.02, a1 + 0.02, y - 0.11, y + 0.11, z + 0.82, z + 0.95, m, 0.02)
@@ -677,7 +721,7 @@ def baluster_row(mk, M, a0, a1, y, z, mat='stone', step=0.21):
 
 
 @kit
-def balustrade(mk, M, L, pier=True):
+def balustrade(mk: Mesh, M: dict, L: float, pier: bool = True) -> None:
     """roof parapet section between two piers, 1.05 m tall, sits on the cornice (y 0 = wall plane)"""
     m = M['cornice']
     if mk.lod == 2:
@@ -691,7 +735,8 @@ def balustrade(mk, M, L, pier=True):
 
 
 @kit
-def urn(mk, M):
+def urn(mk: Mesh, M: dict) -> None:
+    """stone urn on its foot, for the top of a parapet"""
     if mk.lod < 2:
         mk.box(-0.15, 0.15, -0.29, 0.01, 0, 0.12, M['cornice'], 0.015)
         mk.lathe(
@@ -719,7 +764,7 @@ def urn(mk, M):
 
 # ======================================================================== glazed bay (cierro / mirador)
 @kit
-def mirador(mk, M, w, h, fr=0, i=0, roof=True, d=0.62):
+def mirador(mk: Mesh, M: dict, w: float, h: float, fr: int = 0, i: int = 0, roof: bool = True, d: float = 0.62) -> None:
     """closed glazed balcony: moulded base on corbels, panelled apron, sash windows on three sides, cornice"""
     a = w / 2
     m = M['frame'][fr]
@@ -797,7 +842,8 @@ def mirador(mk, M, w, h, fr=0, i=0, roof=True, d=0.62):
 
 # ======================================================================== blinds, shutters, awnings
 @kit
-def blind(mk, M, w, h, z, frac=1.0, c=0, rec=R):
+def blind(mk: Mesh, M: dict, w: float, h: float, z: float, frac: float = 1.0, c: int = 0, rec: float = R) -> None:
+    """roller blind, let down over a share `frac` of the window"""
     if mk.lod == 2:
         return
     H = h * frac
@@ -828,7 +874,7 @@ def blind(mk, M, w, h, z, frac=1.0, c=0, rec=R):
 
 
 @kit
-def shutters(mk, M, w, h, z, fr=2, open_=1.0):
+def shutters(mk: Mesh, M: dict, w: float, h: float, z: float, fr: int = 2, open_: float = 1.0) -> None:
     """louvred shutters folded back against the wall"""
     if mk.lod == 2:
         for s in (-1, 1):
@@ -865,7 +911,7 @@ def shutters(mk, M, w, h, z, fr=2, open_=1.0):
 
 
 @kit
-def awning(mk, M, w, c=0, d=0.8, drop=0.55, name=None):
+def awning(mk: Mesh, M: dict, w: float, c: int = 0, d: float = 0.8, drop: float = 0.55, name: Any = None) -> None:
     """canvas awning: sagging cloth, scalloped valance, folding arms, roller"""
     a = w / 2
     m = M['awning'][c]
@@ -910,7 +956,18 @@ def awning(mk, M, w, c=0, d=0.8, drop=0.55, name=None):
 
 # ======================================================================== doors
 @kit
-def door(mk, M, w, h, st='panel', arch='flat', num=1, rec=0.28, wood='wood_door'):
+def door(
+    mk: Mesh,
+    M: dict,
+    w: float,
+    h: float,
+    st: str = 'panel',
+    arch: str = 'flat',
+    num: int = 1,
+    rec: float = 0.28,
+    wood: str = 'wood_door',
+) -> None:
+    """entrance door: panels, glass and iron, modern or iron (st), with its number"""
     if mk.lod == 2:
         o = outline(w, h, 0, arch, seg=6)
         mk.prism(o, 0, 0.015, M['frame'][3] if st == 'modern' else M[wood])
@@ -1066,7 +1123,8 @@ def door(mk, M, w, h, st='panel', arch='flat', num=1, rec=0.28, wood='wood_door'
 
 
 @kit
-def garage(mk, M, w, h, st=0, sign=1):
+def garage(mk: Mesh, M: Any, w: float, h: float, st: Any = 0, sign: int = 1) -> None:
+    """garage door (st) with its sign"""
     if mk.lod == 2:
         mk.box(-w / 2, w / 2, 0, 0.015, 0, h, M['garage'])
         return
@@ -1108,7 +1166,7 @@ def garage(mk, M, w, h, st=0, sign=1):
 
 
 @kit
-def blade_sign(mk, M, name='BAR', sign=0, st='box'):
+def blade_sign(mk: Mesh, M: dict, name: str = 'BAR', sign: int = 0, st: str = 'box') -> None:
     """sign at right angles to the wall, z 0 = its centre"""
     if mk.lod == 2:
         return
@@ -1146,7 +1204,7 @@ def blade_sign(mk, M, name='BAR', sign=0, st='box'):
 
 # ======================================================================== small stuff on walls
 @kit
-def laundry(mk, M, w, seed=0):
+def laundry(mk: Mesh, M: dict, w: float, seed: int = 0) -> None:
     """lines under a window with washing pegged on them: shirts, trousers, towels, sheets, socks"""
     if mk.lod == 2 and not mk.mid:
         return
@@ -1210,6 +1268,7 @@ def laundry(mk, M, w, seed=0):
             cx = x + l / 2
 
             def P(u, v):  # u across, v down
+                """a point of the cloth, u along the line and v down"""
                 q = next(
                     (b[1] + (d[1] - b[1]) * (v - b[0]) / (d[0] - b[0]) for b, d in zip(out, out[1:]) if v <= d[0]),
                     out[-1][1],
@@ -1224,6 +1283,7 @@ def laundry(mk, M, w, seed=0):
                 )
 
             def cloth(P, n, k):
+                """a cloth from the function of its points"""
                 vs = [P(i / n, j / k) for j in range(k + 1) for i in range(n + 1)]
                 mk.add(
                     vs,
@@ -1272,13 +1332,13 @@ def laundry(mk, M, w, seed=0):
 
 
 @kit
-def box_flowers(mk, M, w, seed=0):
+def box_flowers(mk: Mesh, M: dict, w: float, seed: int = 0) -> None:
     if mk.lod < 2 or mk.mid:
         flowerbox(mk, M, w, 0, 0.12, 0.0, random.Random(seed))
 
 
 @kit
-def wallpot(mk, M, seed=0):
+def wallpot(mk: Mesh, M: dict, seed: int = 0) -> None:
     """flower pot in an iron ring on the wall"""
     if mk.lod == 2:
         return
@@ -1312,7 +1372,7 @@ def wallpot(mk, M, seed=0):
 
 
 @kit
-def dish(mk, M, seed=0):
+def dish(mk: Mesh, M: dict, seed: int = 0) -> None:
     """satellite dish on a wall bracket, looking up to the south"""
     if mk.lod == 2:
         return
@@ -1374,7 +1434,7 @@ def dish(mk, M, seed=0):
 
 
 @kit
-def lantern(mk, M, st=0):
+def lantern(mk: Mesh, M: dict, st: float = 0) -> None:
     """wall lantern on a scrolled bracket, z 0 = bracket"""
     m = M['iron']
     if mk.lod == 2:
@@ -1412,7 +1472,7 @@ def lantern(mk, M, st=0):
 
 
 @kit
-def flag(mk, M, kind=0):
+def flag(mk: Mesh, M: dict, kind: int = 0) -> None:
     """flag on a slanted pole (Spain, Andalusia, EU)"""
     p0, p1 = (0, 0, 0), (0, 1.15, 1.45)
     mk.tube([p0, p1], 0.018, M['letters'], 6)
@@ -1440,7 +1500,7 @@ def flag(mk, M, kind=0):
 
 
 @kit
-def plate(mk, M, text='CALLE'):
+def plate(mk: Mesh, M: dict, text: str = 'CALLE') -> None:
     """street name on glazed tiles"""
     if mk.lod:
         return
@@ -1455,7 +1515,7 @@ def plate(mk, M, text='CALLE'):
 
 
 @kit
-def downpipe(mk, M, h, bands=2):
+def downpipe(mk: Mesh, M: dict, h: float, bands: float = 2) -> None:
     """zinc rainwater pipe with a hopper head, brackets and a cast-iron shoe"""
     m, y = M['pipe'], 0.115
     if mk.lod == 2:
@@ -1474,7 +1534,7 @@ def downpipe(mk, M, h, bands=2):
 
 
 @kit
-def meterbox(mk, M):
+def meterbox(mk: Mesh, M: dict) -> None:
     if mk.lod:
         return
     mk.box(-0.28, 0.28, -0.01, 0.012, 0.47, 1.25, M['steel'], 0.004)
@@ -1485,7 +1545,7 @@ def meterbox(mk, M):
 
 
 @kit
-def vent(mk, M):
+def vent(mk: Mesh, M: dict) -> None:
     if mk.lod:
         return
     mk.box(-0.10, 0.10, 0, 0.015, -0.10, 0.10, M['steel'], 0.004)
@@ -1494,7 +1554,7 @@ def vent(mk, M):
 
 
 @kit
-def grime(mk, M, L):
+def grime(mk: Mesh, M: dict, L: float) -> None:
     """splash-back dirt at the foot of a wall"""
     if mk.lod < 2:
         a = L / 2
@@ -1502,7 +1562,7 @@ def grime(mk, M, L):
 
 
 @kit
-def weather(mk, M, i=0):
+def weather(mk: Mesh, M: dict, i: int = 0) -> None:
     """a stain 1 x 1 m, bottom left corner on the origin's height: 0-2 runs below a ledge, 3-4 rising damp, 5-7 fallen plaster"""
     if mk.lod < 2 or mk.mid:
         y = 0.02 if mk.mid else 0  # (further off the wall, or the two flicker at that distance)
@@ -1510,7 +1570,7 @@ def weather(mk, M, i=0):
 
 
 @kit
-def aircon(mk, M, seed=0):
+def aircon(mk: Mesh, M: dict, seed: int = 0) -> None:
     """outdoor unit of an air conditioner on its brackets, .80 x .55 m: louvred case, fan behind a wire guard, pipes into the wall"""
     if mk.lod == 2:
         if mk.mid:
@@ -1574,7 +1634,8 @@ def aircon(mk, M, seed=0):
 
 
 @kit
-def medallion(mk, M):
+def medallion(mk: Mesh, M: dict) -> None:
+    """round stone ornament"""
     if mk.lod < 2:
         m = M['cornice']
         mk.lathe(
@@ -1600,7 +1661,7 @@ def medallion(mk, M):
 
 # ======================================================================== runs along the wall (1 m modules etc.)
 @kit
-def dentils(mk, M, L, n=5):
+def dentils(mk: Mesh, M: dict, L: float, n: int = 5) -> None:
     if mk.lod:
         return
     for i in range(n):
@@ -1609,7 +1670,7 @@ def dentils(mk, M, L, n=5):
 
 
 @kit
-def modillion(mk, M, m='cornice'):
+def modillion(mk: Mesh, M: dict, m: str = 'cornice') -> None:
     """bracket under a cornice, z 0 = underside"""
     if mk.lod < 2:
         mk.prism(
@@ -1622,7 +1683,7 @@ def modillion(mk, M, m='cornice'):
 
 
 @kit
-def pilaster(mk, M, h, w=0.42, mat='cornice'):
+def pilaster(mk: Mesh, M: dict, h: float, w: float = 0.42, mat: str = 'cornice') -> None:
     """flat pilaster with base and capital"""
     m = M[mat]
     a = w / 2
@@ -1643,7 +1704,7 @@ def pilaster(mk, M, h, w=0.42, mat='cornice'):
 
 
 @kit
-def quoins(mk, M, n, mat='stone', side=1):
+def quoins(mk: Mesh, M: dict, n: int, mat: str = 'stone', side: float = 1) -> None:
     """corner stones, n courses of 0.38 m; the corner is at x 0, the stones run towards side * X"""
     if mk.lod == 2:
         mk.box(0, side * 0.42, 0, 0.04, 0, n * 0.38, M[mat])
@@ -1662,7 +1723,7 @@ def quoins(mk, M, n, mat='stone', side=1):
 
 
 @kit
-def eave(mk, M, L, st='rafter', tile='roof_tile'):
+def eave(mk: Mesh, M: dict, L: float, st: str = 'rafter', tile: str = 'roof_tile') -> None:
     """under and over a tiled eave (overhang 0.45, pitch 24 deg): rafter tails or corbelled brick, first row of tiles"""
     if mk.lod == 2:
         if mk.mid:
@@ -1785,7 +1846,7 @@ def solar(mk, M, n=3):
 
 
 @kit
-def pergola(mk, M, w=3.4, d=2.6, seed=0):
+def pergola(mk: Mesh, M: dict, w: float = 3.4, d: float = 2.6, seed: int = 0) -> None:
     """timber frame with braces, cloth hung in waves between the beams, a table with two chairs"""
     from world_kits import garden_chair
 
@@ -1848,7 +1909,7 @@ def pergola(mk, M, w=3.4, d=2.6, seed=0):
 
 
 @kit
-def clothesline(mk, M, w=3.2, seed=0):
+def clothesline(mk: Mesh, M: dict, w: float = 3.2, seed: int = 0) -> None:
     if mk.lod == 2 and not mk.mid:
         return
     for s in (-1, 1) if not mk.mid else ():
@@ -1860,7 +1921,7 @@ def clothesline(mk, M, w=3.2, seed=0):
 
 
 @kit
-def skylight(mk, M):
+def skylight(mk: Mesh, M: dict) -> None:
     mk.box(-0.65, 0.65, -0.45, 0.45, 0, 0.32, M['cornice'], 0.01)
     mk.prism([(-0.5, 0.32), (0.5, 0.32), (0, 0.66)], -0.68, 0.68, M['rail_glass'], 'yz')
     for i in range(5 if mk.lod == 0 else 0):
@@ -1869,7 +1930,8 @@ def skylight(mk, M):
 
 
 @kit
-def antenna(mk, M):
+def antenna(mk: Mesh, M: dict) -> None:
+    """television aerial on a pole"""
     if mk.lod == 2:
         return
     m = M['steel']
@@ -1886,5 +1948,5 @@ def antenna(mk, M):
 
 
 @kit
-def vent_cowl(mk, M):
+def vent_cowl(mk: Mesh, M: dict) -> None:
     mk.lathe([(0.11, 0), (0.11, 0.7), (0.16, 0.72), (0.20, 0.80), (0.16, 0.92), (0.04, 0.98)], 0, 0, M['steel'], 14)

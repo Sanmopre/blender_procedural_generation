@@ -1,21 +1,31 @@
 """Shop fronts, signs, awnings and what shops put out on the pavement (planned by scripts/shops.py and scripts/street_life.py; the rooms
 behind the glass are in shop_rooms.py). Frame of every piece: +X along the wall, +Y towards the street, +Z up, y 0 = the wall."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math, random
 import meshkit
 from facade_kits import outline, P3
 from shop_goods import Room, A, size
 
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
+
 KITS: dict[str, Callable] = {}
 
 
-def kit(f):
+def kit(f: Callable) -> Callable:
     KITS[f.__name__] = f
     return f
 
 
-def PAINT(M, c):
+def PAINT(M: dict, c: str) -> bpy.types.Material:
     return M['front'].get(c) or M['gilt'] if c != 'steel' else M['steel']
 
 
@@ -23,13 +33,25 @@ DOOR = {'es': 'ABIERTO', 'en': 'OPEN', 'de': 'OFFEN'}
 VACANT = {'es': ('SE ALQUILA', 'LOCAL COMERCIAL'), 'en': ('TO LET', 'SHOP UNIT'), 'de': ('ZU VERMIETEN', 'LADENLOKAL')}
 
 
-def plain(mk, M, cell, x0, x1, y0, y1, z0, z1, level=4, faces='flrtb'):
+def plain(
+    mk: Mesh,
+    M: dict,
+    cell: str,
+    x0: float,
+    x1: float,
+    y0: float,
+    y1: float,
+    z0: float,
+    z1: float,
+    level: int = 4,
+    faces: str = 'flrtb',
+) -> None:
     Room(mk, M, outside=True).box(x0, x1, y0, y1, z0, z1, cell, faces=faces) if level == 4 else lit(
         mk, M, cell, x0, x1, y1, z0, z1, level
     )
 
 
-def lit(mk, M, cell, x0, x1, y, z0, z1, level=0):
+def lit(mk: Mesh, M: dict, cell: str, x0: float, x1: float, y: float, z0: float, z1: float, level: int = 0) -> None:
     """a face that glows from behind"""
     u0, v0, u1, v1 = A.uv(cell)
     mk.add(
@@ -41,11 +63,11 @@ def lit(mk, M, cell, x0, x1, y, z0, z1, level=0):
     )
 
 
-def glass(mk, M, x0, x1, y, z0, z1):
+def glass(mk: Mesh, M: dict, x0: float, x1: float, y: float, z0: float, z1: float) -> None:
     mk.add([(x1, y, z0), (x0, y, z0), (x0, y, z1), (x1, y, z1)], [(0, 1, 2, 3)], M['shop_pane'], closed=False)
 
 
-def sticker(mk, M, cell, x, y, z, w):
+def sticker(mk: Mesh, M: dict, cell: str, x: float, y: float, z: float, w: float) -> None:
     u = A.STICKERS[cell]
     h = w * u[3] / u[2]
     mk.card(
@@ -73,28 +95,28 @@ FRAME = {  # depth of the profile, its width, metres between mullions, stall ris
 
 @kit
 def shop_front(
-    mk,
-    M,
-    w,
-    h,
-    st='timber',
-    c='bottle',
-    door=None,
-    leaves=1,
-    glazed=1,
-    closed=0.0,
-    ajar=0,
-    back=0.0,
-    arch=0,
-    frame='paint',
-    tile=1,
-    sticks=(),
-    band=None,
-    lang='es',
-    vacant=0,
-    rec=0.22,
-    fh=0.6,
-):
+    mk: Mesh,
+    M: dict,
+    w: float,
+    h: float,
+    st: str = 'timber',
+    c: str = 'bottle',
+    door: list[float] | None = None,
+    leaves: int = 1,
+    glazed: float = 1,
+    closed: float = 0.0,
+    ajar: float = 0,
+    back: float = 0.0,
+    arch: float = 0,
+    frame: str = 'paint',
+    tile: int = 1,
+    sticks: Any = (),
+    band: float | None = None,
+    lang: str = 'es',
+    vacant: float = 0,
+    rec: float = 0.22,
+    fh: float = 0.6,
+) -> None:
     """door: (x0, x1) or none (a greengrocer open to the street). back: how far the entrance is set back. frame: 'paint' (c), 'white', 'dark' or 'wood'.
     glazed: 1 if there is a room behind (a flat picture brings its own reflections)"""
     dp, t, step, kick, light, rows, cols = FRAME[st]
@@ -343,7 +365,7 @@ def shop_front(
 SCRIPT = ('lobster', 'pacifico', 'great-vibes', 'yellowtail')
 
 
-def ink(M, c):
+def ink(M: dict, c: str) -> bpy.types.Material:
     return (
         M['neon'][c[5:]]
         if c.startswith('neon_')
@@ -359,22 +381,22 @@ def ink(M, c):
 
 @kit
 def shop_sign(
-    mk,
-    M,
-    w,
-    h,
-    fh=0.6,
-    st='board',
-    text='BAR',
-    sub=None,
-    font='playfair-display',
-    font2='montserrat',
-    c='bottle',
-    tc='gold',
-    lamp=None,
-    x=0.0,
-    space=1.0,
-):
+    mk: Mesh,
+    M: dict,
+    w: float,
+    h: float,
+    fh: float = 0.6,
+    st: str = 'board',
+    text: str = 'BAR',
+    sub: str | None = None,
+    font: str = 'playfair-display',
+    font2: str = 'montserrat',
+    c: str = 'bottle',
+    tc: str = 'gold',
+    lamp: str | None = None,
+    x: float = 0.0,
+    space: float = 1.0,
+) -> None:
     """the band over the opening, from z = h (its top) to h + fh. x: its middle, for shops that take two bays"""
     a = w / 2
     near = mk.lod == 0
@@ -503,14 +525,16 @@ def shop_sign(
             ]
 
 
-def _ring(cx, cz, r, n=12, a0=0.0, a1=math.tau, sx=1.0):
+def _ring(
+    cx: float, cz: float, r: float, n: int = 12, a0: float = 0.0, a1: float = math.tau, sx: float = 1.0
+) -> list[tuple[float, float]]:
     return [
         (cx + r * sx * math.cos(a0 + (a1 - a0) * i / n), cz + r * math.sin(a0 + (a1 - a0) * i / n))
         for i in range(n + (a1 - a0 < math.tau - 0.01))
     ]
 
 
-def _bar(x0, z0, x1, z1, t):
+def _bar(x0: float, z0: float, x1: float, z1: float, t: float) -> list[tuple[float, float]]:
     l = math.hypot(x1 - x0, z1 - z0)
     n = (-(z1 - z0) / l * t / 2, (x1 - x0) / l * t / 2)
     return [(x0 + n[0], z0 + n[1]), (x1 + n[0], z1 + n[1]), (x1 - n[0], z1 - n[1]), (x0 - n[0], z0 - n[1])]
@@ -644,8 +668,17 @@ def icon(mk, m, ground, name, x, y, z, s, dep=0.010):
 
 @kit
 def shop_blade(
-    mk, M, st='round', text=None, pic=None, font='playfair-display', c='bottle', tc='gold', good=None, s=1.0
-):
+    mk: Mesh,
+    M: dict,
+    st: str = 'round',
+    text: Any = None,
+    pic: str | None = None,
+    font: str = 'playfair-display',
+    c: str = 'bottle',
+    tc: str = 'gold',
+    good: str | None = None,
+    s: float = 1.0,
+) -> None:
     """what hangs at right angles to the wall, z 0 = its middle. st: round, oval, rect, shield, box (lit), neon (letters above each other), pole (barber), good (a thing, far too large)"""
     if mk.lod == 2:
         return
@@ -793,6 +826,7 @@ def shop_awning(
     m = M['shop'][4]
 
     def face(ps, k):  # seen from both sides
+        """a face of the cloth with the picture k"""
         u = A.uv(k)
         q = ((u[0] + u[2]) / 2, (u[1] + u[3]) / 2)
         n = meshkit.unit(meshkit.cross(meshkit.sub(ps[1], ps[0]), meshkit.sub(ps[-1], ps[0])))
@@ -939,7 +973,8 @@ def hanging_basket(mk, M, seed=0):
 
 # ------------------------------------------------------------------------ on the pavement. Origin: middle of the side at the wall
 @kit
-def shop_stand(mk, M, kind, seed=0, lang='es', w=1.4):
+def shop_stand(mk: Mesh, M: dict, kind: str, seed: int = 0, lang: str = 'es', w: float = 1.4) -> None:
+    """goods in front of the shop: crates of fruit, flowers, postcards, books..."""
     if mk.lod == 2 and not mk.mid:
         return
     R = Room(mk, M, h=2.4, seed=seed, outside=True)
@@ -1150,7 +1185,7 @@ def shop_stand(mk, M, kind, seed=0, lang='es', w=1.4):
 
 
 @kit
-def cafe_set(mk, M, st='bistro', n=2, seed=0, c='c_white'):
+def cafe_set(mk: Mesh, M: dict, st: str = 'bistro', n: int = 2, seed: int = 0, c: str = 'c_white') -> None:
     """a table with its chairs, the first two along Y (scripts/street_life.py seats people there)"""
     if mk.lod == 2 and not mk.mid:
         return

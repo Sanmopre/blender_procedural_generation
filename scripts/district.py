@@ -224,6 +224,7 @@ def ruins(cs, work, out):
     print(f'damaged and collapsed buildings of {len(todo)} blocks', flush=True)
 
     def one(c, done, stamp):
+        """one block; its stamp is written last"""
         plan, glb = os.path.join(work, 'blocks', f'{c["id"]}.json'), os.path.join(out, c['states'])
         if os.path.exists(glb):
             os.remove(glb)

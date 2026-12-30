@@ -65,6 +65,7 @@ def osm_water(pbf, CX, CY, HALF):
 
     class H(osmium.SimpleHandler):
         def area(self, a):
+            """keeps the lakes and wide rivers"""
             t = a.tags
             if (
                 t.get('natural') == 'water'
@@ -110,6 +111,7 @@ class GLB:
         return len(self.j['bufferViews']) - 1
 
     def _acc(self, arr, typ, minmax=False):
+        """adds an array -> its number"""
         ct = {np.float32: 5126, np.uint32: 5125}[arr.dtype.type]
         a = {
             'bufferView': self._view(arr, 34963 if typ == 'SCALAR' else 34962),
@@ -124,6 +126,7 @@ class GLB:
         return len(self.j['accessors']) - 1
 
     def mesh(self, name, pos, nrm, idx, uv=None, col=None):
+        """adds a mesh with its own node"""
         attr = {
             'POSITION': self._acc(pos.astype(np.float32), 'VEC3', True),
             'NORMAL': self._acc(nrm.astype(np.float32), 'VEC3'),
@@ -218,6 +221,7 @@ class Backdrop:
     """what lies around a site: ground, water, plain buildings"""
 
     def __init__(self, site, dem, half, water):
+        """site: the plan of the streets, whose box is left out; half: metres to each side"""
         self.cx, self.cy = site['center_utm']
         self.z0, self.box, self.half = site['z0'], site['box'], half
         self.site_box = box(*self.box)

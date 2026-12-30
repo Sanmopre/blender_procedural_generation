@@ -1,12 +1,16 @@
 """Where every graffito, poster and sign lies in the pictures of assets/clutter (drawn by scripts/clutter_textures.py), and how
 wide it is in the street. Used by the painter, by the planners and by blender/clutter_kits.py."""
 
+from __future__ import annotations
+
+from typing import Any
+
 SIZE = {'graffiti': (2048, 2048), 'posters': (2048, 2048), 'signs': (1024, 1024)}
 CELL: dict[str, tuple[str, int, int, int, int]] = {}  # name: (picture, x, y, w, h) in pixels from the top left
 WIDTH: dict[str, float] = {}  # metres
 
 
-def _row(pic, names, x, y, w, h, metres):
+def _row(pic: Any, names: list[str], x: Any, y: Any, w: Any, h: Any, metres: float) -> None:
     for i, n in enumerate(names):
         CELL[n] = (pic, x + i * w, y, w, h)
         WIDTH[n] = metres
@@ -33,14 +37,14 @@ _row('signs', ['walk_left', 'walk_right'], 0, 512, 512, 256, 0.8)
 _row('signs', ['firm_0', 'firm_1'], 0, 768, 512, 192, 1.8)
 
 
-def uv(name):
+def uv(name: Any) -> tuple[float, ...]:
     """(u0, v0, u1, v1) for meshkit's card, half a pixel inside"""
     p, x, y, w, h = CELL[name]
     W, H = SIZE[p]
     return (x + 0.5) / W, 1 - (y + h - 0.5) / H, (x + w - 0.5) / W, 1 - (y + 0.5) / H
 
 
-def size(name):
+def size(name: Any) -> tuple[float, float]:
     """metres"""
     _, _, _, w, h = CELL[name]
     return WIDTH[name], WIDTH[name] * h / w

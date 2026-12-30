@@ -4,6 +4,12 @@ long one, in the coordinates of its spec (scripts/airport_plan.py writes them); 
 
 A wall is drawn in its own frame: X along it from its end back to its start, +Y outwards, Z up (as in blender/facade_kits.py)."""
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Iterator
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math, random
 import mathutils, shapely
@@ -11,19 +17,23 @@ from shapely.geometry import LineString, Point, Polygon, box
 from meshkit import Mesh
 import airport_kits as AK, people_kits, world_kits
 
+if TYPE_CHECKING:
+    import bpy
+
+
 KITS: dict[str, Callable] = {}
 
 
-def kit(f):
+def kit(f: Callable) -> Callable:
     KITS[f.__name__] = f
     return f
 
 
-def polys(g):
+def polys(g: Polygon) -> list[Polygon]:
     return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > 0.01]
 
 
-def triangles(p):
+def triangles(p: Polygon) -> Iterator[list[tuple]]:
     """triangles that cover a polygon with holes, counter-clockwise. GEOS gives up on some that touch themselves: Blender's own way takes those"""
     try:
         found = [list(t.exterior.coords)[:3] for t in shapely.constrained_delaunay_triangles(p).geoms]
@@ -37,7 +47,7 @@ def triangles(p):
         yield c
 
 
-def sheet(mk, p, z, mat, up=True):
+def sheet(mk: Mesh, p: Polygon, z: Any, mat: bpy.types.Material, up: bool = True) -> None:
     """level or bent surface over a polygon; z a number or f(x, y)"""
     f = z if callable(z) else lambda x, y: z
     ix, vs, fs = {}, [], []
@@ -55,7 +65,7 @@ def sheet(mk, p, z, mat, up=True):
         mk.add(vs, fs, mat, closed=False)
 
 
-def rim(mk, ring, z0, z1, mat, out=True):
+def rim(mk: Any, ring: Any, z0: Callable | float, z1: Callable | float, mat: Any, out: Any = True) -> None:
     """upright band along a ring (counter-clockwise: looks outwards); z0, z1: numbers or f(x, y)"""
     a = z0 if callable(z0) else lambda x, y: z0
     b = z1 if callable(z1) else lambda x, y: z1
@@ -66,7 +76,9 @@ def rim(mk, ring, z0, z1, mat, out=True):
     mk.add(vs, fs if out else [f[::-1] for f in fs], mat, closed=False)
 
 
-def slab(mk, p, z0, z1, top, side, under=None):
+def slab(
+    mk: Mesh, p: Polygon, z0: float, z1: float, top: bpy.types.Material, side: bpy.types.Material, under: Any = None
+) -> None:
     p = shapely.geometry.polygon.orient(p) if p.geom_type == 'Polygon' else p
     for q in polys(p):
         q = shapely.geometry.polygon.orient(q)
@@ -79,7 +91,9 @@ def slab(mk, p, z0, z1, top, side, under=None):
 class Roof:
     """height of the roof over the ground plan: it changes along one direction only. style: flat, arch, wave, shed, gable"""
 
-    def __init__(self, style, d, o, span, eave, rise, waves=1):
+    def __init__(
+        self, style: str, d: list[float], o: list[float], span: float, eave: float, rise: float, waves: float = 1
+    ) -> None:
         self.style, self.d, self.o, self.span, self.eave, self.rise, self.waves = (
             style,
             d,
@@ -90,10 +104,10 @@ class Roof:
             waves,
         )
 
-    def t(self, x, y):
+    def t(self, x: float, y: float) -> float:
         return ((x - self.o[0]) * self.d[0] + (y - self.o[1]) * self.d[1]) / self.span
 
-    def at(self, t):
+    def at(self, t: float) -> float:
         if self.style == 'flat':
             return self.eave
         if self.style == 'shed':
@@ -105,17 +119,17 @@ class Roof:
             return self.eave + self.rise * (1 - (2 * t - 1) ** 2)
         return self.eave + self.rise * (0.5 - 0.5 * math.cos(math.tau * self.waves * t))
 
-    def z(self, x, y):
+    def z(self, x: float, y: float) -> float:
         return self.at(self.t(x, y))
 
-    def cuts(self, n):
+    def cuts(self, n: int) -> list[float]:
         if self.style in ('flat', 'shed'):
             return []
         if self.style == 'gable':
             return [0.5]
         return [i / n for i in range(-n // 8, n + n // 8 + 1)]
 
-    def split(self, p, n):
+    def split(self, p: Polygon, n: int) -> list[Polygon]:
         """the polygon with corners wherever the roof bends: strips"""
         c = self.cuts(n)
         if not c:
@@ -131,7 +145,9 @@ class Roof:
             out += polys(p.intersection(Polygon([at(a, -big), at(b, -big), at(b, big), at(a, big)])))
         return out
 
-    def line(self, a, b, n):
+    def line(
+        self, a: list[float] | tuple[float, float], b: list[float] | tuple[float, float], n: int
+    ) -> list[tuple[float, float]]:
         """points of a wall where the roof above it bends, from a to b"""
         ta, tb = self.t(*a), self.t(*b)
         ts = {0.0, 1.0}
@@ -139,7 +155,16 @@ class Roof:
             ts |= {(c - ta) / (tb - ta) for c in self.cuts(n) if 1e-3 < (c - ta) / (tb - ta) < 0.999}
         return [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in sorted(ts)]
 
-    def cover(self, mk, p, thick, top, side, under, n):
+    def cover(
+        self,
+        mk: Mesh,
+        p: Polygon,
+        thick: float,
+        top: bpy.types.Material,
+        side: bpy.types.Material,
+        under: bpy.types.Material,
+        n: int,
+    ) -> None:
         """roof plate over polygon p"""
         S = self.split(p, n)
         for q in S:
@@ -154,12 +179,23 @@ class Roof:
 
 
 # ------------------------------------------------------------ walls: f(q, M, L, z0, z1, rnd, ...)
-def split(L, bay):
+def split(L: float, bay: float) -> list[tuple[float, float]]:
     n = max(1, round(L / bay))
     return [(L * i / n, L * (i + 1) / n) for i in range(n)]
 
 
-def curtain(q, M, L, z0, z1, rnd, frame='silver', fins=0.35, bay=3.0, storey=5.0):
+def curtain(
+    q: Mesh,
+    M: dict,
+    L: float,
+    z0: float,
+    z1: float,
+    rnd: random.Random,
+    frame: str = 'silver',
+    fins: float = 0.35,
+    bay: float = 3.0,
+    storey: float = 5.0,
+) -> None:
     """glass wall of a hall: real panes near, a picture of the hall behind them from afar"""
     F = M['panel'][frame]
     H = z1 - z0
@@ -218,7 +254,18 @@ def doors(q, M, x, w, z0, h, open_=False):
             q.box(b - 0.05, b, 0.02, 0.06, z0, z0 + h, F)
 
 
-def panels(q, M, L, z0, z1, rnd, mat, bay=1.5, row=1.2, y=0.0):
+def panels(
+    q: Mesh,
+    M: dict,
+    L: float,
+    z0: float,
+    z1: float,
+    rnd: random.Random,
+    mat: bpy.types.Material,
+    bay: float = 1.5,
+    row: float = 1.2,
+    y: float = 0.0,
+) -> None:
     """flat metal panels with open joints"""
     q.box(0, L, y - 0.2, y, z0, z1, mat)
     if q.lod == 0:
@@ -230,12 +277,14 @@ def panels(q, M, L, z0, z1, rnd, mat, bay=1.5, row=1.2, y=0.0):
             q.box(0, L, y, y + 0.003, u - 0.008, u + 0.008, M['panel']['dark'])
 
 
-def lamp(q, M, x, z):
+def lamp(q: Mesh, M: dict, x: float, z: float) -> None:
     q.box(x - 0.16, x + 0.16, 0, 0.22, z, z + 0.10, M['alu_dark'])
     q.box(x - 0.13, x + 0.13, 0.05, 0.20, z - 0.012, z, M['ceiling_light'])
 
 
-def back_of_house(q, M, L, z0, z1, rnd, mat, sort=True):
+def back_of_house(
+    q: Mesh, M: dict, L: float, z0: float, z1: float, rnd: random.Random, mat: bpy.types.Material, sort: bool = True
+) -> None:
     """ground floor towards the apron: roller shutters of the baggage hall, doors, grilles, lamps, guard rails"""
     panels(q, M, L, z0, z1, rnd, mat, 1.5, 1.4)
     q.box(0, L, 0, 0.05, z0, z0 + 0.45, M['cast'])
@@ -303,7 +352,18 @@ def back_of_house(q, M, L, z0, z1, rnd, mat, sort=True):
             q.tube([(a + 0.25, 0.10, z0), (a + 0.25, 0.10, z1)], 0.055, M['pipe'], 8)
 
 
-def cladding(q, M, L, z0, z1, rnd, mat, plinth=1.1, strip=False, service=False):
+def cladding(
+    q: Mesh,
+    M: dict,
+    L: float,
+    z0: float,
+    z1: float,
+    rnd: random.Random,
+    mat: bpy.types.Material,
+    plinth: float = 1.1,
+    strip: bool = False,
+    service: bool = False,
+) -> None:
     """profiled sheets on a concrete plinth, with gutter pipes, a strip of windows, doors"""
     q.box(0, L, -0.2, 0, z0, z1, mat)
     q.box(0, L, 0, 0.07, z0, z0 + plinth, M['cast'])
@@ -336,7 +396,18 @@ def cladding(q, M, L, z0, z1, rnd, mat, plinth=1.1, strip=False, service=False):
                 q.box(a - 0.05, a + 0.05, 0, 0.045, z0 + plinth, z1, mat)
 
 
-def ribbon(q, M, L, z0, z1, rnd, mat, floor=3.6, frame='silver', ground=True):
+def ribbon(
+    q: Mesh,
+    M: dict,
+    L: float,
+    z0: float,
+    z1: float,
+    rnd: random.Random,
+    mat: bpy.types.Material,
+    floor: float = 3.6,
+    frame: str = 'silver',
+    ground: bool = True,
+) -> None:
     """offices: bands of windows between bands of panels, sunblinds outside"""
     n = max(1, round((z1 - z0) / floor))
     f = (z1 - z0) / n
@@ -457,7 +528,7 @@ def hangar_front(q, M, L, z0, z1, rnd, mat, open_=0.0):
 
 # ------------------------------------------------------------ inside
 @kit
-def seats(mk, M, n=5, both=1, c=0):
+def seats(mk: Mesh, M: dict, n: int = 5, both: float = 1, c: float = 0) -> None:
     """row of joined seats in a hall, along X, looking to +Y (and to -Y behind)"""
     S, A = M['panel']['dark'] if c else M['gse']['blue'], M['alu_light']
     w = 0.58 * n
@@ -484,7 +555,7 @@ def seats(mk, M, n=5, both=1, c=0):
 
 
 @kit
-def gate_desk(mk, M, s='A 12', c=0):
+def gate_desk(mk: Mesh, M: dict, s: str = 'A 12', c: int = 0) -> None:
     """counter and board of a gate, looking to +Y"""
     W, D = M['panel']['white'], M['panel']['dark']
     mk.box(-1.1, 1.1, -0.35, 0.25, 0, 1.08, W, 0.02)
@@ -504,7 +575,7 @@ def gate_desk(mk, M, s='A 12', c=0):
 
 
 @kit
-def checkin(mk, M, n=6, c=0):
+def checkin(mk: Mesh, M: dict, n: int = 6, c: int = 0) -> None:
     """row of check-in desks along X with the belt behind them, screens above, looking to +Y"""
     w = n * 1.9
     W, D = M['panel']['white'], M['panel']['dark']
@@ -574,7 +645,7 @@ def shop(mk, M, w=7.0, d=5.0, c=0):
 
 
 @kit
-def hang_sign(mk, M, k=0):
+def hang_sign(mk: Any, M: Any, k: Any = 0) -> None:
     """yellow direction board hung from the ceiling, both faces; its middle at the origin"""
     mk.box(-1.6, 1.6, -0.06, 0.06, -0.30, 0.30, M['plastic_dark'], 0.01)
     for s in (1, -1):
@@ -585,7 +656,7 @@ def hang_sign(mk, M, k=0):
 
 
 @kit
-def screens(mk, M, c=0):
+def screens(mk: Any, M: Any, c: Any = 0) -> None:
     """stand with departure screens"""
     D = M['panel']['dark']
     mk.box(-1.7, 1.7, -0.18, 0.18, 0, 0.10, D)
@@ -597,7 +668,17 @@ def screens(mk, M, c=0):
             mk.card(*(p if s > 0 else [p[1], p[0], p[3], p[2]]), M['fids'][(i + c) % 2])
 
 
-def furnish(mk, M, room, z, h, axis, rnd, kind, s=None):
+def furnish(
+    mk: Mesh,
+    M: dict,
+    room: Polygon,
+    z: float,
+    h: float,
+    axis: float,
+    rnd: random.Random,
+    kind: str,
+    s: Roof | None = None,
+) -> None:
     """halls between floor z and ceiling z + h: things on a grid along the axis, well apart, all inside `room`"""
     ux, uy = math.cos(axis), math.sin(axis)
 
@@ -782,7 +863,7 @@ def inside(p, r):
     return p.buffer(-r, join_style=2)
 
 
-def house(spec, M, lod):
+def house(spec: dict, M: dict, lod: int) -> Mesh:
     """spec: kind, poly (counter-clockwise ring), holes, h, sides (one per edge: air, land, plain, door, cut), seed, look, whole (how the roof lies: o, d,
     span), over (polygon of the roof with its overhang), axis"""
     rnd = random.Random(spec['seed'])
@@ -794,7 +875,7 @@ def house(spec, M, lod):
     return mk
 
 
-def walls(mk, spec, fn):
+def walls(mk: Mesh, spec: dict, fn: Callable) -> None:
     """fn(q, L, side, i, p0, p1) for every wall that is not a cut, in its own frame"""
     for ring, sides in [(spec['poly'], spec['sides'])] + [(h, ['plain'] * len(h)) for h in spec.get('holes') or []]:
         n = len(ring)
@@ -811,7 +892,7 @@ def walls(mk, spec, fn):
             mk.merge(q, (b[0], b[1], 0), math.atan2(a[1] - b[1], a[0] - b[0]))
 
 
-def above(mk, spec, roof, z, mat, n, low=0.0):
+def above(mk: Mesh, spec: dict, roof: Roof, z: float, mat: bpy.types.Material, n: int, low: float = 0.0) -> None:
     """closes the walls between height z and the underside of a bent roof"""
     for ring, sides in [(spec['poly'], spec['sides'])] + [(h, ['plain'] * len(h)) for h in spec.get('holes') or []]:
         for i in range(len(ring)):
@@ -831,12 +912,13 @@ def above(mk, spec, roof, z, mat, n, low=0.0):
                     mk.add([(x + nx, y + ny, h) for x, y, h in f], [(3, 2, 1, 0)], mat, closed=False)
 
 
-def roof_of(spec, eave, rise, style):
+def roof_of(spec: dict, eave: float, rise: float, style: str) -> Roof:
     w = spec['whole']
     return Roof(style, w['d'], w['o'], w['span'], eave, rise, w.get('waves', 1))
 
 
 def _terminal(mk, M, spec, p, rnd):
+    """passenger building: glass towards the city, the working floor with its doors below the gates, a wide roof"""
     look = spec.get('look', {})
     h = spec['h']
     style = look.get('roof', 'wave')
@@ -852,6 +934,7 @@ def _terminal(mk, M, spec, p, rnd):
     over = Polygon(spec['over'], spec.get('over_holes') or []) if spec.get('over') else p
 
     def wall(q, L, side, i, a, b):
+        """one side of it, a to b on the outline"""
         if f1:
             if side == 'air':
                 back_of_house(q, M, L, 0, f1 - 0.5, rnd, M['panel'][look.get('air', 'silver')])
@@ -940,7 +1023,8 @@ def _terminal(mk, M, spec, p, rnd):
         furnish(mk, M, room, 0.02, zt, spec['axis'], rnd, spec.get('room', 'gates'), roof)
 
 
-def _hangar(mk, M, spec, p, rnd):
+def _hangar(mk: Mesh, M: dict, spec: dict, p: Polygon, rnd: random.Random) -> None:
+    """a wide hall with sliding doors towards the apron"""
     look = spec.get('look', {})
     h = spec['h']
     mat = M['ribbed'][look.get('clad', 'white')]
@@ -1006,7 +1090,15 @@ def _hangar(mk, M, spec, p, rnd):
         _in_hangar(mk, M, spec, p, gaps, eave - 0.1 - min(1.6, eave * 0.18), rnd)
 
 
-def _in_hangar(mk, M, spec, p, gaps, clear, rnd):
+def _in_hangar(
+    mk: Mesh,
+    M: dict,
+    spec: dict,
+    p: Polygon,
+    gaps: list[tuple[list, list, float, float]],
+    clear: float,
+    rnd: random.Random,
+) -> None:
     """behind each open door an aircraft in for maintenance (none where the airport is empty), and what is used on it; every piece inside and apart"""
     from aircraft_kits import KITS as AIR, SIZE
 
@@ -1083,6 +1175,7 @@ def _in_hangar(mk, M, spec, p, gaps, clear, rnd):
 
 
 def _cargo(mk, M, spec, p, rnd):
+    """freight hall with docks for lorries"""
     look = spec.get('look', {})
     h = spec['h']
     mat = M['ribbed'][look.get('clad', 'silver')]
@@ -1090,6 +1183,7 @@ def _cargo(mk, M, spec, p, rnd):
     e = h
 
     def wall(q, L, side, i, a, b):
+        """sheet metal with a coloured band; towards the roads a dock every few metres"""
         cladding(q, M, L, 0, e, rnd, mat, 1.0, False, side == 'plain')
         q.box(0, L, 0, 0.03, e - 1.1, e - 0.5, trim)
         if side in ('land', 'air', 'door') and L > 8 and q.lod < 3:
@@ -1148,6 +1242,7 @@ def _office(mk, M, spec, p, rnd):
 
 
 def _shed(mk, M, spec, p, rnd):
+    """small building of the airport: masonry when it is low, sheet metal otherwise"""
     look = spec.get('look', {})
     h = spec['h']
     m = look.get('clad', 'silver')
@@ -1156,6 +1251,7 @@ def _shed(mk, M, spec, p, rnd):
         wallm = M['wall'][look.get('wall', 0) % 4]
 
         def small(q, L, side, i, a, b):
+            """a wall of masonry with doors and windows"""
             q.box(0, L, -0.2, 0, 0, h, wallm)
             q.box(0, L, 0, 0.03, 0, 0.4, M['cast'])
             for u, v in split(L, 3.4) if q.lod < 3 else ():
@@ -1201,6 +1297,7 @@ def back_shutter(q, M, L, h, rnd):
 
 
 def _firestation(mk, M, spec, p, rnd):
+    """fire station: bays with large doors on its longest side towards the apron"""
     h = max(spec['h'], 6.4)
     big = max(
         range(len(spec['poly'])),
@@ -1234,6 +1331,7 @@ def _garage(mk, M, spec, p, rnd):
         slab(mk, p, f * i - 0.35, f * i, M['tarmac'] if i == n else C, C)
 
     def wall(q, L, side, i, a, b):
+        """the open decks of a car park, with columns"""
         for j in range(n + 1):
             z = f * j
             q.box(0, L, -0.15, 0.02, z - (0.35 if j else 0), z + (1.0 if j else 0.5), M['panel']['white'])

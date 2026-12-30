@@ -175,6 +175,7 @@ class Model:
         self.names = [m['name'] for m in self.g['materials']]
 
     def accessor(self, i):
+        """one array of the GLB"""
         a = self.g['accessors'][i]
         v = self.g['bufferViews'][a['bufferView']]
         kind = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a['componentType']]
@@ -209,6 +210,7 @@ class Model:
 
 
 def matrix(n):
+    """the 4 x 4 matrix of a node"""
     if 'matrix' in n:
         return np.array(n['matrix'], float).reshape(4, 4).T
     m = np.eye(4)
@@ -254,6 +256,7 @@ def buildings(model):
 
 
 def shell_of(model, rows):
+    """all triangles of these meshes in one place: points, normals, texture coordinates, materials"""
     P, N, U, M = [], [], [], []
     for mesh, m in rows:
         R = np.linalg.inv(m[:3, :3]).T
@@ -373,6 +376,7 @@ def grid(poly, step):
 # ---------------------------------------------------------------------------------------------------- one building
 class Site:
     def __init__(self, plan, site):
+        """heights of the ground and outlines of the houses, from the plans of the block"""
         self.t = site['terrain']
         self.h = np.array(self.t['h'], float)
         self.bases = {int(k): v for k, v in site['bases'].items()}
@@ -473,6 +477,7 @@ class Damaged:
     """distance to the hole, in parts of its size: below 0 is gone"""
 
     def __init__(self, house):
+        """chooses where the house was hit: on its longest front towards a street"""
         rng = np.random.default_rng(house.seed)
         self.house = house
         l, a, b, n, h = house.fronts[0]
@@ -890,6 +895,7 @@ def make(model, house, site, levels, state):
 
 
 def core(soup, g, z0, z1):
+    """the closed inside, so that nobody looks through the house"""
     for q in getattr(g, 'geoms', [g]):
         if q.is_empty or q.area < 2 or z1 < z0 + 1:
             continue
@@ -923,6 +929,7 @@ class Writer:
     """a GLB with the materials of the block and those of the damage; the pictures lie in textures/ next to it"""
 
     def __init__(self, model, path):
+        """a new GLB that takes its materials from the model of the block"""
         self.src, self.path, self.blob = model, path, bytearray()
         self.g = {
             'asset': {'version': '2.0', 'generator': 'scripts/damage.py'},
@@ -940,6 +947,7 @@ class Writer:
         self.mats, self.meshes, self.pictures = {}, {}, {}
 
     def data(self, a, kind, target):
+        """adds an array -> its accessor"""
         a = np.ascontiguousarray(a)
         self.blob += b'\0' * (-len(self.blob) % 4)
         self.g['bufferViews'].append(
@@ -958,6 +966,7 @@ class Writer:
         return len(self.g['accessors']) - 1
 
     def picture(self, file):
+        """adds a picture next to the GLB, named after its content"""
         if file not in self.pictures:
             with open(file, 'rb') as f:
                 b = f.read()
@@ -978,12 +987,14 @@ class Writer:
         return len(self.g['textures']) - 1
 
     def material(self, m):
+        """the number of a material in the new file, copied when it is not there yet"""
         if m in self.mats:
             return self.mats[m]
         if not isinstance(m, str):  # one of the block's
             out, known = json.loads(json.dumps(self.src.g['materials'][m])), self.pictures
 
             def walk(x):
+                """copies the pictures that the material names"""
                 for k, v in x.items():
                     if isinstance(v, dict):
                         if k.endswith('Texture') and 'index' in v:
@@ -1097,6 +1108,7 @@ class Writer:
 
 
 def run(glb, plan, site, out, only=None, states=STATES):
+    """the damaged and collapsed versions of the houses of one block"""
     with open(plan, encoding='utf-8') as f:
         plan = json.load(f)
     with open(site, encoding='utf-8') as f:

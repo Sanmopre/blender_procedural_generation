@@ -86,6 +86,7 @@ def bleed(im):
 
 # ------------------------------------------------------------------ traffic signs
 def make_signs(S=512):
+    """traffic signs that Wikimedia does not have in this form"""
     blue, red, white, black = (0, 86, 170, 255), (200, 16, 26, 255), (255, 255, 255, 255), (20, 20, 20, 255)
     out = os.path.join(GEN, 'sign_s13.png')
     if not os.path.exists(out) or FORCE:  # S-13 paso para peatones
@@ -135,6 +136,7 @@ def make_signs(S=512):
 
 # ------------------------------------------------------------------ texture budget (1k copies)
 def make_low():
+    """copies of the pictures with 1024 pixels, for things that are small or far"""
     n = 0
     for p in glob.glob(os.path.join(ROOT, 'textures', '*.jpg')):
         if os.path.basename(p).startswith(('detail_', 'aged_')):  # made at the size they are used at
@@ -163,6 +165,7 @@ AWNINGS = {
 
 
 def make_awnings(S=1024):
+    """canvas of the awnings, plain and striped"""
     rng = np.random.default_rng(5)
     y, x = np.mgrid[0:S, 0:S].astype(np.float32)
     # plain canvas weave (warp along V, weft along U), period 4 px ~ 4.7 mm

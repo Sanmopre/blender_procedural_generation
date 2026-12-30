@@ -1,10 +1,18 @@
 """People in the streets: the figures of assets/people (scripts/make_people.py) in changing clothes. Origin on the ground
 between the feet (seated ones: below the hips), looking towards +Y."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import json
 from pathlib import Path
 import numpy as np
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+
 
 KITS: dict[str, Callable] = {}
 DIR = Path(__file__).resolve().parent.parent / 'assets' / 'people'
@@ -36,14 +44,15 @@ HAIR = {
 }
 
 
-def figures():
+def figures() -> dict[str, np.ndarray]:
     if not _file:
         z = np.load(DIR / 'people.npz', allow_pickle=False)
         _file.update({k: z[k] for k in z.files})
     return _file
 
 
-def _figure(mk, M, v='man_walk', c=0):
+def _figure(mk: Mesh, M: dict, v: str = 'man_walk', c: int = 0) -> None:
+    """a person in this pose, dressed in one of the sets of colours"""
     F = figures()
     I = json.loads(str(F[v + '_info']))
     W = I['wear'].split()

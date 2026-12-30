@@ -65,6 +65,7 @@ def facts(name):
 
 
 def page(e):
+    """the page of one style"""
     photos = ''.join(
         f'![{e["title"]}: {t.lower()}](../photos/{e["name"]}_{k}.jpg){{ loading=lazy }}\n'
         for k, t in VIEW.items()

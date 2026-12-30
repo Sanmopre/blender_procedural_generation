@@ -8,9 +8,19 @@ here, with the real meshes at hand, every piece is tested triangle by triangle a
 Pieces that are made to touch (a pane in its frame, a flower box on its sill) are listed in FITS.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Iterator
+from typing import TYPE_CHECKING
+
 import math, collections
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+
+if TYPE_CHECKING:
+    import bpy
+
 
 # loose pieces, in the order in which they claim their place, with the moves that are tried (metres: along the wall,
 # outwards, up) and the scales. Street pieces: see STREET
@@ -279,7 +289,7 @@ for _g in (
     FITS |= {frozenset((a, b)) for a in _g for b in _g}
 
 
-def kind(spec):
+def kind(spec: str) -> str:
     n = spec.partition('|')[0]
     if n == 'model':
         import json
@@ -292,28 +302,28 @@ def kind(spec):
 class Space:
     CELL = 2.0
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.shape, self.cells, self.items, self.trees = {}, collections.defaultdict(list), [], {}
 
-    def geo(self, spec, me):
+    def geo(self, spec: str, me: bpy.types.Mesh) -> tuple[list, list[tuple]]:
         if spec not in self.shape:
             me.calc_loop_triangles()
             vs = [v.co.copy() for v in me.vertices]
             self.shape[spec] = (vs, [tuple(t.vertices) for t in me.loop_triangles])
         return self.shape[spec]
 
-    def world(self, vs, m):
+    def world(self, vs: list, m: Any) -> tuple[list, list[float], list[float]]:
         w = [m @ v for v in vs]
         return w, [min(v[a] for v in w) for a in range(3)], [max(v[a] for v in w) for a in range(3)]
 
-    def keys(self, lo, hi):
+    def keys(self, lo: list[float], hi: list[float]) -> Iterator[tuple[int, ...]]:
         C = self.CELL
         for x in range(math.floor(lo[0] / C), math.floor(hi[0] / C) + 1):
             for y in range(math.floor(lo[1] / C), math.floor(hi[1] / C) + 1):
                 for z in range(math.floor(lo[2] / C), math.floor(hi[2] / C) + 1):
                     yield x, y, z
 
-    def add(self, k, vs, fs, m, tag=None):
+    def add(self, k: str, vs: list, fs: list, m: Any, tag: tuple | None = None) -> int:
         w, lo, hi = self.world(vs, m)
         i = len(self.items)
         self.items.append((k, w, fs, lo, hi, tag))
@@ -321,17 +331,26 @@ class Space:
             self.cells[c].append(i)
         return i
 
-    def remove(self, tag):
+    def remove(self, tag: tuple[int, float, float, float]) -> None:
         for i, it in enumerate(self.items):
             if it[5] == tag:
                 self.items[i] = ('-', [], [], [1e9] * 3, [-1e9] * 3, None)
 
-    def tree(self, i):
+    def tree(self, i: int) -> Any:
         if i not in self.trees:
             self.trees[i] = BVHTree.FromPolygons(self.items[i][1], self.items[i][2])
         return self.trees[i]
 
-    def hits(self, k, vs, fs, m, tag=None, skip=None, first=True):
+    def hits(
+        self,
+        k: str,
+        vs: list,
+        fs: list,
+        m: Any,
+        tag: tuple | None = None,
+        skip: float | None = None,
+        first: bool = True,
+    ) -> list[str]:
         """kinds of the pieces that this one would cut"""
         w, lo, hi = self.world(vs, m)
         seen, t, out = set(), None, []
@@ -371,6 +390,7 @@ PROP_BOX = {
 
 
 def settle_props(props, space, log=print):
+    """moves the furniture of the streets out of what stands there already, or leaves it out -> what is left"""
     out, moved, gone = [], 0, 0
     for p in props:
         a, b, h = PROP_BOX.get(p['k'], (0.3, 0.3, 1.0))
@@ -397,7 +417,7 @@ def settle_props(props, space, log=print):
     return out
 
 
-def matrix(p, yaw, s, d=(0, 0, 0), q=1.0):
+def matrix(p: Any, yaw: float, s: tuple[float, ...] | list, d: tuple[float, ...] = (0, 0, 0), q: float = 1.0) -> Any:
     return (
         Matrix.Translation(p)
         @ Matrix.Rotation(yaw, 4, 'Z')
@@ -406,11 +426,11 @@ def matrix(p, yaw, s, d=(0, 0, 0), q=1.0):
     )
 
 
-def rule(table, k):
+def rule(table: dict, k: str) -> tuple[list, tuple] | None:
     return table.get(k) or table.get(k.partition(':')[0])
 
 
-def rank(table, k):
+def rank(table: dict, k: str) -> int:
     keys = list(table)
     return keys.index(k) if k in table else keys.index(k.partition(':')[0])
 
@@ -498,7 +518,7 @@ def settle(rows, mesh_of, table, space, base=lambda r: 0.0, log=print, name='', 
     return [r for r in rows if id(r) not in gone]
 
 
-def audit(space):
+def audit(space: Space) -> dict:
     """counts the pairs of pieces that still cut each other, by kind (mouldings run through the pieces on purpose)"""
     pairs = collections.Counter()
     for i, (k, w, fs, _lo, _hi, tag) in enumerate(space.items):

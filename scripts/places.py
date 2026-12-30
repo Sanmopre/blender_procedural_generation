@@ -15,9 +15,17 @@ The "layout" part of styles/<name>.json:
   things, surfaces, trees, fences   the same in world coordinates
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import math
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
+
+if TYPE_CHECKING:
+    from layout import Layout
+
 
 SIDE = {'ne': (1, 1), 'nw': (-1, 1), 'sw': (-1, -1), 'se': (1, -1)}
 AXIS = {'x': 0.0, 'y': math.pi / 2}
@@ -28,39 +36,40 @@ CARS = ['hatch', 'sedan', 'suv', 'estate', 'hatch', 'suv']
 class Frame:
     """local axes of one lot: u along the street, v towards it"""
 
-    def __init__(self, x, y, front):
+    def __init__(self, x: float, y: float, front: float) -> None:
         self.x, self.y, self.front = x, y, front  # front: direction (radians) that looks at the street
         self.vx, self.vy = math.cos(front), math.sin(front)
         self.ux, self.uy = -self.vy, self.vx  # +u = to the left of somebody leaving the house
         self.yaw = front - math.pi / 2  # kits: +Y outward
 
-    def at(self, u, v):
+    def at(self, u: float, v: float) -> tuple[float, float]:
         return self.x + self.ux * u + self.vx * v, self.y + self.uy * u + self.vy * v
 
-    def rect(self, u0, u1, v0, v1):
+    def rect(self, u0: float, u1: float, v0: float, v1: float) -> Polygon:
         return Polygon([self.at(u0, v0), self.at(u1, v0), self.at(u1, v1), self.at(u0, v1)])
 
 
 class Corner:
     """one of the four corners: u, v -> world"""
 
-    def __init__(self, sx, sy, hx, hy):
+    def __init__(self, sx: float, sy: float, hx: float, hy: float) -> None:
         self.sx, self.sy, self.hx, self.hy = sx, sy, hx, hy  # hx, hy: half widths of the streets y and x
 
-    def at(self, u, v):
+    def at(self, u: float, v: float) -> tuple[float, float]:
         return self.sx * (self.hx + u), self.sy * (self.hy + v)
 
-    def box(self, u0, v0, u1, v1):
+    def box(self, u0: float, v0: float, u1: float, v1: float) -> Polygon:
         a, b = self.at(u0, v0), self.at(u1, v1)
         return box(min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
 
 
 class World(Corner):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(1, 1, 0, 0)
 
 
-def crossing(L):
+def crossing(L: Layout) -> None:
+    """a crossing of two streets with four corners, as styles/*.json describe it"""
     p = L.p
     X, Y = L.box[2], L.box[3]
     relief = p.get('relief', 0)
@@ -103,7 +112,8 @@ def crossing(L):
     fill(L, World(), p)
 
 
-def fill(L, c, z):
+def fill(L: Layout, c: Corner | World, z: dict) -> None:
+    """one corner of it: square, houses, garden, field, car park..."""
     solid = []
     if 'square' in z:
         L.ways.append(
@@ -163,7 +173,15 @@ def fill(L, c, z):
         )
 
 
-def tree_grid(L, area, species, step, keep, s=(0.8, 1.1), under=0):
+def tree_grid(
+    L: Layout,
+    area: Polygon,
+    species: list[str],
+    step: float,
+    keep: float,
+    s: list[float] | tuple[float, float] = (0.8, 1.1),
+    under: int = 0,
+) -> None:
     """trees on a loose grid, `under` shrubs for each"""
     if area.is_empty:
         return

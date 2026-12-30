@@ -1,20 +1,32 @@
 """Cars, trucks, boats and yard machines. Origin on the ground (boats: waterline), length along Y, front towards +Y."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math
 from pathlib import Path
 import numpy as np
 
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
+
 KITS: dict[str, Callable] = {}
 DIR = Path(__file__).resolve().parent.parent / 'assets' / 'vehicles'
 
 
-def kit(f):
+def kit(f: Callable) -> Callable:
     KITS[f.__name__] = f
     return f
 
 
-def loft(mk, secs, mat, smooth=True, caps=True):
+def loft(
+    mk: Mesh, secs: list[list], mat: bpy.types.Material | Callable, smooth: bool = True, caps: bool = True
+) -> None:
     """skin through closed cross-sections with the same number of points; mat: one material or f(section, side)"""
     k = len(secs[0])
     vs = [p for s in secs for p in s]
@@ -46,7 +58,7 @@ def loft(mk, secs, mat, smooth=True, caps=True):
         mk.add(vs, [tuple(reversed(f)) for f in fs] if vol < 0 else fs, m, closed=False, crease=0.7 if smooth else 0)
 
 
-def curve(pts):
+def curve(pts: list[tuple[float, float]]) -> Callable:
     """smooth, without overshoot (monotone cubic)"""
     n = len(pts)
     X, Y = [p[0] for p in pts], [p[1] for p in pts]
@@ -72,7 +84,7 @@ def curve(pts):
     return f
 
 
-def wheel(mk, M, x, y, r=0.33, w=0.22, s=1):
+def wheel(mk: Mesh, M: dict, x: float, y: float, r: float = 0.33, w: float = 0.22, s: float = 1) -> None:
     """wheel of a machine: tyre, steel disc with its bolts. s: side the rim looks at"""
     sg = (30, 14, 8)[min(mk.lod, 2)]
 
@@ -201,7 +213,16 @@ PARTS = [
 _file: dict = {}
 
 
-def vehicle(mk, M, name, paint, plate=0, at=(0, 0, 0), swap=None, scale=(1, 1, 1)):
+def vehicle(
+    mk: Any,
+    M: dict,
+    name: str,
+    paint: bpy.types.Material,
+    plate: int = 0,
+    at: tuple[float, ...] = (0, 0, 0),
+    swap: dict[str, bpy.types.Material] | None = None,
+    scale: tuple[float, ...] = (1, 1, 1),
+) -> None:
     """one of the models of assets/vehicles. plate: which number plate; swap: other materials for some of its parts"""
     if name not in _file:
         with np.load(DIR / f'{name}.npz') as z:
@@ -250,14 +271,14 @@ def vehicle(mk, M, name, paint, plate=0, at=(0, 0, 0), swap=None, scale=(1, 1, 1
 
 
 @kit
-def car(mk, M, st='hatch', c=0):
+def car(mk: Mesh, M: dict, st: str = 'hatch', c: int = 0) -> None:
     """a parked car, c: 0-9 its colour (and which one of its kind)"""
     kinds = CAR[st]
     vehicle(mk, M, kinds[c % len(kinds)], M['paint_car'][c], plate=c * 3 + len(st))
 
 
 @kit
-def truck(mk, M, c=0, L=13.0):
+def truck(mk: Mesh, M: dict, c: int = 0, L: float = 13.0) -> None:
     """tractor and box trailer, front towards +Y"""
     P, D, S = M['paint_car'][[0, 4, 3, 6, 5][c]], M['plastic_dark'], M['steel']
     w = 1.25
@@ -338,7 +359,7 @@ def truck(mk, M, c=0, L=13.0):
 
 
 @kit
-def forklift(mk, M):
+def forklift(mk: Mesh, M: dict) -> None:
     """counterbalance truck: rounded counterweight, seat, roof guard, mast with chains, fork"""
     Y, D, S = M['machine_yellow'], M['plastic_dark'], M['steel']
     near = mk.lod == 0
@@ -449,7 +470,7 @@ def forklift(mk, M):
 
 
 @kit
-def boat(mk, M, c=0, sand=0, z=0):
+def boat(mk: Mesh, M: dict, c: int = 0, sand: float = 0, z: float = 0) -> None:
     """wooden fishing boat, 4.6 m, clinker built; sand: drawn up on the beach"""
     col = [M['cloth'][1], M['door_col'][5], M['cloth'][3], M['door_col'][0]][c % 4]
     W, D = M['frame'][0], M['deck']
@@ -477,6 +498,7 @@ def boat(mk, M, c=0, sand=0, z=0):
     )
 
     def ring(y, inner):
+        """one cross-section of the hull, outside or inside"""
         b, k, h = B(y), K(y), H(y)
         w = 0.032 if inner else 0
         R = []

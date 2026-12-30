@@ -184,6 +184,7 @@ def colour(m, folder):
 
 
 def load(folder, a, parts):
+    """a downloaded model as one mesh, of the objects whose name contains `parts`"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.join(folder, a, 'm.gltf'))
     obs = [

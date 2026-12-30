@@ -2,6 +2,7 @@ import math
 
 
 def latlon_to_utm(lat, lon, zone=30):
+    """degrees -> metres east and north (ETRS89)"""
     a = 6378137.0
     f = 1 / 298.257222101
     k0 = 0.9996

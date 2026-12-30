@@ -5,6 +5,10 @@ shop_goods.jpg   4096 x 4096: above the colours of the scanned goods (assets/sho
 shop_cut.png     2048 x 2048 with alpha: flowers, leaves, stickers on the glass
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 SIZE, SCANNED = 4096, 2432
 COLOURS = {
     'white': (236, 234, 228),
@@ -133,14 +137,14 @@ DRAWN = _pack(_drawn, SIZE, SIZE, SCANNED)
 STICKERS = _pack(_cut, CUT, CUT)
 
 
-def uv(name, cut=False, inset=1.0):
+def uv(name: Any, cut: bool = False, inset: float = 1.0) -> tuple[float, ...]:
     """(u0, v0, u1, v1), v upwards"""
     x, y, w, h = (STICKERS if cut else DRAWN)[name]
     s = CUT if cut else SIZE
     return (x + inset) / s, 1 - (y + h - inset) / s, (x + w - inset) / s, 1 - (y + inset) / s
 
 
-def count(prefix):
+def count(prefix: str) -> int:
     return sum(k.startswith(prefix + '_') and k[len(prefix) + 1 :].isdigit() for k in (*DRAWN, *STICKERS))
 
 

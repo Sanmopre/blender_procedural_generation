@@ -2,6 +2,10 @@
 Origin at the foot of the stem, on the ground. From 170 m on they
 are pictures on cards (scripts/tree_pictures.py). Species, sizes and room needed: scripts/tree_table.py."""
 
+from __future__ import annotations
+
+from typing import Any
+
 import sys
 from pathlib import Path
 import bpy
@@ -14,13 +18,14 @@ from tree_pictures import ORDER, cards
 from tree_table import SPECIES
 
 
-def slots(M, sp):
+def slots(M: dict, sp: str) -> list[bpy.types.Material]:
     """materials in the order of make_trees.MATS"""
     S = SPECIES[sp]
     return [M['bark_tree'][S['bark']], *M['leaf_tree'][S['leaf']], M['orange_fruit']]
 
 
-def tree(M, lod, sp='oak', v=0):
+def tree(M: dict, lod: int, sp: str = 'oak', v: int = 0) -> bpy.types.Mesh:
+    """a tree from the leaves and branches that make_trees.py grew; the farthest level is a picture on cards"""
     v %= len(SPECIES[sp]['forms'])
     z = np.load(DIR / f'{sp}_{v}.npz')
     if lod == 2:
@@ -47,7 +52,7 @@ def tree(M, lod, sp='oak', v=0):
     return me
 
 
-def far(M, z, sp, v):
+def far(M: dict, z: Any, sp: str, v: int) -> bpy.types.Mesh:
     """ten triangles with a picture of the tree. The picture of the normals counts from the plain ones of the cards"""
     V, F, uv = cards(ORDER.index((sp, v)), z)
     me = bpy.data.meshes.new(f'tree_{sp}_far')
@@ -58,7 +63,7 @@ def far(M, z, sp, v):
     return me
 
 
-def hull(sp='oak', v=0):
+def hull(sp: str = 'oak', v: int = 0) -> bpy.types.Mesh:
     """what blender/collisions.py tests: the boughs, and the leaves without the empty corners of their pictures"""
     z = np.load(DIR / f'{sp}_{v % len(SPECIES[sp]["forms"])}.npz')
     V, F, mat = z['v_1'], z['q_1'], z['mat_1']

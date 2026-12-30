@@ -20,7 +20,7 @@ PLACES = {
 }
 
 
-def _(names, subs, short):
+def _(names: str, subs: str, short: str) -> tuple[list[str], ...]:
     return (names.split('|'), subs.split('|') if subs else [], short.split('|'))
 
 

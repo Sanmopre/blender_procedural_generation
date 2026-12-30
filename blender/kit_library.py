@@ -3,10 +3,19 @@ objects, one collection per level of detail. Children are named K0000, K0001... 
 Collection Info node with 'Pick Instance' finds kit i at index i in every collection.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 import json, math
 import bpy, mathutils
 import materials, meshkit, facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, tree_kits, clutter_kits, shop_kits, shop_rooms
 from site_build import _import_model, _decimated
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+
 
 KITS = {
     k: f
@@ -28,7 +37,17 @@ KITS = {
 _models: dict = {}
 
 
-def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None):
+def _model(
+    M: dict,
+    lod: int,
+    n: str,
+    ratio: float = 1.0,
+    yaw: float = 0.0,
+    s: float = 1.0,
+    wall: bool = False,
+    far: bool = True,
+    tris: int | None = None,
+) -> bpy.types.Mesh:
     """imported CC0 model. ratio: share of the triangles kept in the closest level (or tris: how many); wall: back on y 0, facing +Y"""
     tmp = bpy.context.scene.collection
     if n not in _models:
@@ -53,7 +72,7 @@ def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None
     return me
 
 
-def make(spec, M, lod, mid=False):
+def make(spec: str, M: dict, lod: int, mid: bool = False) -> bpy.types.Mesh | Mesh:
     name, _, js = spec.partition('|')
     kw = json.loads(js) if js else {}
     if name == 'model':
@@ -65,7 +84,10 @@ def make(spec, M, lod, mid=False):
     return mk if name in ('person', 'sitter', 'car') else mk.without_hidden(name)
 
 
-def collection(cname, specs, M, lod, parent=None, mid=False):
+def collection(
+    cname: str, specs: list[str], M: dict, lod: int, parent: Any = None, mid: bool = False
+) -> tuple[bpy.types.Collection, int]:
+    """the pieces as objects of one collection, numbered in the order of the plan -> it, and its triangles"""
     c = bpy.data.collections.new(cname)
     (parent or bpy.context.scene.collection).children.link(c)
     tris = 0
@@ -80,13 +102,13 @@ def collection(cname, specs, M, lod, parent=None, mid=False):
     return c, tris
 
 
-def finish():
+def finish() -> None:
     for o in _models.values():
         bpy.data.objects.remove(o)
     _models.clear()
 
 
-def cutters(specs, mid):
+def cutters(specs: list[str], mid: int) -> bpy.types.Collection:
     """one mesh per opening shape for the boolean; faces carry mid = -1 (wall material of the building)"""
     c = bpy.data.collections.new('SB_Cutters')
     bpy.context.scene.collection.children.link(c)

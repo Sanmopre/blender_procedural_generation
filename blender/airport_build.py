@@ -5,6 +5,9 @@ usage: python blender/airport_build.py -- <block.json> <out without .glb> [--no-
 The block comes from scripts/airport_plan.py by way of scripts/airport.py. The GLB follows the rules of scripts/district.py: x east, y up, z south from the
 origin of the package; nodes with lod_group and lod; B_<ref> holds what has to be seen from afar (buildings, aircraft, bridges, masts)."""
 
+from __future__ import annotations
+
+
 import argparse, collections, json, math, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -27,11 +30,11 @@ airport_halls.PEOPLE[:] = [
 
 
 class Heights:
-    def __init__(self, d):
+    def __init__(self, d: dict) -> None:
         self.x0, self.y0, self.s = d['x0'], d['y0'], d['step']
         self.h = np.array(d['h'])
 
-    def at(self, x, y):
+    def at(self, x: float | np.ndarray, y: float | np.ndarray) -> float | np.ndarray:
         i, j = (
             np.clip((np.asarray(x) - self.x0) / self.s, 0, self.h.shape[1] - 1.001),
             np.clip((np.asarray(y) - self.y0) / self.s, 0, self.h.shape[0] - 1.001),
@@ -183,7 +186,7 @@ def ground(q, M, H):
     log('ground', len(faces), 'faces', n, 'triangles')
 
 
-def spots(q, M, H):
+def spots(q: dict, M: dict, H: Heights) -> None:
     """tyre marks and oil: thin pictures that follow the ground, gone before they could flicker"""
     if not q['spots']:
         return
@@ -206,7 +209,7 @@ def spots(q, M, H):
         bpy.context.scene.collection.objects.link(ob)
 
 
-def letters(q, M, H):
+def letters(q: dict, M: dict, H: Heights) -> None:
     """numbers of the stands on the ground"""
     if not q['letters']:
         return
@@ -230,7 +233,8 @@ def letters(q, M, H):
         bpy.context.scene.collection.objects.link(ob)
 
 
-def build(q, M):
+def build(q: dict, M: dict) -> None:
+    """everything on the block: ground, markings, letters, buildings, aircraft, things"""
     sc = bpy.context.scene
     H = Heights(q['heights'])
     ground(q, M, H)
@@ -301,7 +305,8 @@ def build(q, M):
     log(len(q['things']), 'things of', len(single), 'kinds,', sum(tri(m) for m in made.values()), 'triangles of kits')
 
 
-def export(path, webp):
+def export(path: str, webp: bool) -> None:
+    """the scene as a GLB, with what every material is made of"""
     for m in bpy.data.materials:
         if 'surface_material' not in m:
             m['surface_material'] = surfaces.of(m.name)
@@ -350,7 +355,7 @@ def photos(out, views):
     log('photos')
 
 
-def main():
+def main() -> None:
     p = argparse.ArgumentParser(prog='airport_build.py --')
     p.add_argument('block', help='plan of one block')
     p.add_argument('out', help='the model without .glb')

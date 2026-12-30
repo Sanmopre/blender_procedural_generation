@@ -86,6 +86,7 @@ def cells_edge(h, w, n, seed, warp=0, wrap=True):
 
 
 def make_all(root, sprites=None):
+    """the pictures of all marks on the ground"""
     gen = os.path.join(root, 'textures', 'generated')
 
     def save(name, col, a):

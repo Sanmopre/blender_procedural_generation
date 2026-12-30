@@ -1,19 +1,29 @@
 """Street elements built with meshkit (see scripts/furniture.py for where they go).
 Origin at ground level, +Z up, +X along the street, +Y towards the street from a wall."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math, random
 from facade_kits import scroll
 
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
+
 KITS: dict[str, Callable] = {}
 
 
-def kit(f):
+def kit(f: Callable) -> Callable:
     KITS[f.__name__] = f
     return f
 
 
-def _cloth(mk, grid, mat, smooth=True):
+def _cloth(mk: Mesh, grid: list[list[tuple]], mat: bpy.types.Material, smooth: bool = True) -> None:
     """two-sided cloth from a grid of points"""
     nj, ni = len(grid), len(grid[0])
     vs = [p for r in grid for p in r]
@@ -26,7 +36,7 @@ def _cloth(mk, grid, mat, smooth=True):
 
 
 @kit
-def parasol(mk, M, r=1.5, c=0, h=2.45):
+def parasol(mk: Mesh, M: dict, r: float = 1.5, c: int = 0, h: float = 2.45) -> None:
     """square cafe parasol: cloth drawn tight over eight ribs, a flap on top, a valance, struts and a crank"""
     m = (M['sail'] + [M['cloth'][i] for i in (0, 2, 5, 1)] + [M['sail'][0]])[c]
     f = M['frame'][1]
@@ -89,7 +99,7 @@ def parasol(mk, M, r=1.5, c=0, h=2.45):
 
 
 @kit
-def sail(mk, M, L=8.0, w=3.2, c=0, seed=0):
+def sail(mk: Mesh, M: dict, L: float = 8.0, w: float = 3.2, c: int = 0, seed: int = 0) -> None:
     """shade sail (vela) across the street, along X, z 0 = fixing height; hangs in the middle, hollow edges with a hem, ropes at the corners"""
     rnd = random.Random(seed)
     n, k = ((26, 10), (12, 4), (6, 2))[mk.lod]
@@ -99,6 +109,7 @@ def sail(mk, M, L=8.0, w=3.2, c=0, seed=0):
     tw = 0.22 * (1 if seed % 2 else -1)
 
     def at(u, v):  # u along 0..1, v across -1..1
+        """a point of the cloth: u along, v across, both sagging"""
         e = math.sin(math.pi * u)
         f = 1 - 0.22 * e
         end = 0.16 * (1 - v * v)  # the ends are hollow as well
@@ -139,7 +150,7 @@ def sail(mk, M, L=8.0, w=3.2, c=0, seed=0):
 
 
 @kit
-def bulbs(mk, M, L=8.0, seed=0):
+def bulbs(mk: Mesh, M: dict, L: float = 8.0, seed: int = 0) -> None:
     """string of light bulbs across the street, along X, z 0 = fixing height"""
     n = 20 if mk.lod == 0 else 8
     sag = L * 0.06
@@ -163,7 +174,7 @@ def bulbs(mk, M, L=8.0, seed=0):
 
 
 @kit
-def garland(mk, M, L=8.0, seed=0):
+def garland(mk: Mesh, M: dict, L: float = 8.0, seed: int = 0) -> None:
     """paper bunting for the fair (fiestas)"""
     sag = L * 0.05
 
@@ -181,7 +192,7 @@ def garland(mk, M, L=8.0, seed=0):
 
 
 @kit
-def planter(mk, M, st='square', seed=0):
+def planter(mk: Mesh, M: dict, st: str = 'square', seed: int = 0) -> None:
     """stone or corten planter with a shaped shrub and flowers"""
     rnd = random.Random(seed)
     m = M['granite'] if st != 'steel' else M['frame'][3]
@@ -234,7 +245,7 @@ def planter(mk, M, st='square', seed=0):
 
 
 @kit
-def fountain_big(mk, M, r=2.6):
+def fountain_big(mk: Mesh, M: dict, r: float = 2.6) -> None:
     """octagonal stone basin, turned column, two bowls with falling water"""
     s = M['stone']
     g = M['granite']
@@ -312,6 +323,7 @@ def fountain_big(mk, M, r=2.6):
     n = 12 if near else 5
 
     def thread(a, x0, dx, z0, dz, w):  # water that falls from the rim: a smooth bow that gets thinner, then drops
+        """one thread of falling water, thinner towards its end"""
         c, q = math.cos(a), math.sin(a)
 
         def at(t):
@@ -358,7 +370,7 @@ def fountain_big(mk, M, r=2.6):
 
 
 @kit
-def kiosk(mk, M, c=2, name='PRENSA'):
+def kiosk(mk: Mesh, M: dict, c: int = 2, name: str = 'PRENSA') -> None:
     """hexagonal press / flower kiosk with a metal dome"""
     f = M['frame'][c]
     R0 = 1.35
@@ -417,7 +429,7 @@ def kiosk(mk, M, c=2, name='PRENSA'):
 
 
 @kit
-def grate(mk, M, L=1.0):
+def grate(mk: Mesh, M: dict, L: float = 1.0) -> None:
     """drain grating, module of the central channel; lies flush with the pavement"""
     if mk.lod == 2:
         return
@@ -431,7 +443,7 @@ def grate(mk, M, L=1.0):
 
 
 @kit
-def cover(mk, M, st=0):
+def cover(mk: Mesh, M: dict, st: int = 0) -> None:
     """utility covers: 0 square water, 1 round sewer, 2 telecom double"""
     if mk.lod == 2:
         return
@@ -463,7 +475,7 @@ def cover(mk, M, st=0):
 
 
 @kit
-def weed(mk, M, k=0):
+def weed(mk: Mesh, M: dict, k: int = 0) -> None:
     """a tuft that grows out of a joint: grass, a flat rosette, or a taller herb"""
     if mk.lod:
         return
@@ -539,7 +551,7 @@ def weed(mk, M, k=0):
 
 
 @kit
-def bandstand(mk, M):
+def bandstand(mk: Mesh, M: dict) -> None:
     """octagonal bandstand (templete) for the middle of a square"""
     R0 = 3.4
     st, ir = M['stone'], M['frame'][2]
@@ -611,7 +623,7 @@ def bandstand(mk, M):
 
 
 @kit
-def advert(mk, M, k=0):
+def advert(mk: Any, M: Any, k: Any = 0) -> None:
     """lit information panel / street map (mupi)"""
     f = M['frame'][3]
     mk.box(-0.66, 0.66, -0.11, 0.11, 0.28, 2.55, f, 0.03)

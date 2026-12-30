@@ -165,6 +165,7 @@ class Placed:
     """a StyleMap seen from the local metres of one run (origin center_utm in crs)"""
 
     def __init__(self, smap, center, crs):
+        """smap in the coordinates of a place whose middle is `center`"""
         self.map, self.c = smap, center
         if smap.local:
             self.to_map = lambda x, y: (x + center[0], y + center[1])
@@ -198,6 +199,8 @@ class Placed:
 
 # ---------------------------------------------------------------- test vectors shared with the two other implementations
 def vectors():
+    """places and their expected styles, which the two other implementations are tested with as well"""
+
     def sq(x, y, w, h):
         return [[[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]]
 

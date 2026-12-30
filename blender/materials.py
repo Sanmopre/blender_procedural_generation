@@ -1,6 +1,11 @@
 """Materials. Built so the glTF exporter maps them cleanly:
 image -> (Mix multiply constant tint) -> Base Color, roughness image, normal map."""
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Callable
+
 import bpy, os
 import numpy as np
 
@@ -38,7 +43,7 @@ BIG = {
 }
 
 
-def _tex(tex, key):
+def _tex(tex: str, key: str) -> str:
     """path of a texture map honouring the budget"""
     full = os.path.join(TEX, f'{tex}_{key}.jpg')
     if tex.startswith(
@@ -59,7 +64,7 @@ AGED = {
 CLASSIC: dict = {}  # the ones used by the older node kits (props_kits.py)
 
 
-def _img(path, non_color=False):
+def _img(path: str, non_color: bool = False) -> Any:
     name = os.path.basename(path)
     im = bpy.data.images.get(name) or bpy.data.images.load(path)
     if non_color:
@@ -67,7 +72,7 @@ def _img(path, non_color=False):
     return im
 
 
-def _changed(path, out, change):
+def _changed(path: str, out: str, change: Callable) -> str:
     """a picture with its pixels (n x 4, as in the file) changed in place, kept as a file"""
     if not os.path.exists(out) or os.path.getmtime(out) < os.path.getmtime(path):
         os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -83,7 +88,7 @@ def _changed(path, out, change):
     return out
 
 
-def _brightened(path, tint):
+def _brightened(path: str, tint: tuple[float, ...]) -> str:
     """the picture times a tint with a part over 1, as a file. A glTF base colour factor ends at 1, and the exporter leaves out
     the whole tint when a part of it is higher: such materials would come out darker and in another colour than in Blender"""
     out = os.path.join(
@@ -101,7 +106,7 @@ def _brightened(path, tint):
     return _changed(path, out, change)
 
 
-def _roughened(path, rough):
+def _roughened(path: str, rough: float) -> str:
     """roughness of a detail surface, drawn around .5, moved to the one of the material"""
 
     def change(px):
@@ -114,7 +119,15 @@ def _roughened(path, rough):
     )
 
 
-def pbr(name, tex, tint=None, uv=2.0, rough=None, metal=0.0):
+def pbr(
+    name: str,
+    tex: str,
+    tint: tuple[float, ...] | None = None,
+    uv: float = 2.0,
+    rough: float | None = None,
+    metal: float = 0.0,
+) -> bpy.types.Material:
+    """a material from the pictures of a scan: colour, bumps and roughness; uv: metres that the picture covers"""
     if f'aged_{tex}' in AGED:  # walls: a 3 x 3 picture of the scan with stains, repairs and cracks
         tex, uv = f'aged_{tex}', uv * 3
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -164,7 +177,16 @@ def pbr(name, tex, tint=None, uv=2.0, rough=None, metal=0.0):
     return m
 
 
-def cutout(name, path, rough=0.6, double=True, clip=True, spec=0.35, tint=None, normal=None):
+def cutout(
+    name: str,
+    path: str,
+    rough: float = 0.6,
+    double: bool = True,
+    clip: bool = True,
+    spec: float = 0.35,
+    tint: tuple[float, ...] | None = None,
+    normal: str | None = None,
+) -> bpy.types.Material:
     """image with alpha -> base colour + alpha clip (exported as glTF alphaMode MASK, cutoff 0.5)"""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
@@ -247,7 +269,9 @@ def lit_through():
         nt.links.new(b.outputs[0], out.inputs[0])
 
 
-def picture(name, path, rough=0.05, emit=0.0, spec=0.6, light=None):
+def picture(
+    name: str, path: str, rough: float = 0.05, emit: float = 0.0, spec: float = 0.6, light: str | None = None
+) -> bpy.types.Material:
     """image shown once over a pane (uses the kit's own UVs, see 'kuv' in main_tree.uv_group): opaque, glossy
     like the glass in front of it, optionally lit from inside (light: by another picture)"""
     m = cutout(name, path, rough=rough, double=True, clip=False, spec=spec)
@@ -263,7 +287,7 @@ def picture(name, path, rough=0.05, emit=0.0, spec=0.6, light=None):
     return m
 
 
-def decal(name, path, rough=0.9, tint=None):
+def decal(name: str, path: str, rough: float = 0.9, tint: Any = None) -> bpy.types.Material:
     """blended decal (glTF alphaMode BLEND): stains, grime, puddles"""
     m = cutout(name, path, rough=rough, double=False, clip=False, spec=0.3, tint=tint)
     bs = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
@@ -312,7 +336,9 @@ LIT_SHARE = (0.04, 0.14, 0.28, 0.46)  # see M['pane_lit']; how often each one is
 DETAIL_MEAN = 0.90  # linear mean of every detail picture
 
 
-def flat(name, color, rough=0.5, metal=0.0, uv=1.0, plain=False):
+def flat(
+    name: str, color: tuple[float, ...], rough: float = 0.5, metal: float = 0.0, uv: float = 1.0, plain: bool = False
+) -> bpy.types.Material:
     """one colour, with the marks of what it is made of (plain: without)"""
     for kind, size, words in () if plain else DETAIL:
         if name.startswith(words):
@@ -338,6 +364,7 @@ def flat(name, color, rough=0.5, metal=0.0, uv=1.0, plain=False):
 
 
 def stripes_image(name, c1, c2, n=8):
+    """a picture of stripes in two colours"""
     path = os.path.join(TEX, f'{name}_diff.jpg')
     if not os.path.exists(path):
         w, h = 256, 16
@@ -355,6 +382,7 @@ def stripes_image(name, c1, c2, n=8):
 
 
 def build():
+    """every material of the town: name -> material, or a list of variants"""
     M = {}
     # wall materials, index = style wall_mat
     M['wall'] = [

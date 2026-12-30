@@ -2,10 +2,19 @@
 engines, cones, floodlight masts, signs, lights and aerials. Machines: origin on the ground in the middle, front towards +Y (SIZE has the
 ground each one takes, for the plan). mk.lod 0 to 2, the big ones 0 to 3."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math
 from vehicle_kits import loft, wheel
 from meshkit import Mesh, round_poly
+
+if TYPE_CHECKING:
+    import bpy
+
 
 KITS: dict[str, Callable] = {}
 SIZE = {  # width and length on the ground
@@ -31,12 +40,20 @@ SIZE = {  # width and length on the ground
 }
 
 
-def kit(f):
+def kit(f: Callable) -> Callable:
     KITS[f.__name__] = f
     return f
 
 
-def rails(mk, m, runs, h=1.05, r=0.022, mid=True, step=1.5):
+def rails(
+    mk: Mesh,
+    m: bpy.types.Material,
+    runs: list[list[tuple]],
+    h: float = 1.05,
+    r: float = 0.022,
+    mid: bool = True,
+    step: float = 1.5,
+) -> None:
     """handrails along paths of floor points"""
     if mk.lod > 1:
         return
@@ -55,7 +72,15 @@ def rails(mk, m, runs, h=1.05, r=0.022, mid=True, step=1.5):
                 mk.tube([tuple(q), (q[0], q[1], q[2] + h)], r, m, 5)
 
 
-def steps(mk, m, x0, x1, a, b, tread=0.27):
+def steps(
+    mk: Mesh,
+    m: bpy.types.Material,
+    x0: float,
+    x1: float,
+    a: tuple[float, float],
+    b: tuple[float, float],
+    tread: float = 0.27,
+) -> None:
     """open stairs from a = (y, z) up to b"""
     n = max(2, round(abs(b[1] - a[1]) / 0.19))
     for i in range(n if mk.lod < 2 else 0):
@@ -70,7 +95,19 @@ def steps(mk, m, x0, x1, a, b, tread=0.27):
         )
 
 
-def cabin(mk, M, y0, y1, w, z0, z1, paint, rake=0.35, glass_from=None, back=False):
+def cabin(
+    mk: Mesh,
+    M: dict,
+    y0: float,
+    y1: float,
+    w: float,
+    z0: float,
+    z1: float,
+    paint: bpy.types.Material,
+    rake: float = 0.35,
+    glass_from: float | None = None,
+    back: bool = False,
+) -> None:
     """driver's cab of a tractor or fire engine between y0 (back) and y1 (front): round edges, wrapped windscreen, doors, mirrors"""
     from meshkit import rounded
 
@@ -204,7 +241,7 @@ def cabin(mk, M, y0, y1, w, z0, z1, paint, rake=0.35, glass_from=None, back=Fals
         lamp(mk, M, 0, (y0 + y1) / 2, z1)
 
 
-def cab(mk, M, y1, w, z0, z1, paint):
+def cab(mk: Mesh, M: dict, y1: float, w: float, z0: float, z1: float, paint: bpy.types.Material) -> None:
     """the cab of a light lorry (assets/vehicles), front at y1, w wide, from z0 to its roof at z1"""
     from vehicle_kits import vehicle
 
@@ -213,12 +250,22 @@ def cab(mk, M, y1, w, z0, z1, paint):
     lamp(mk, M, 0, y1 - 1.0 * k, z1 - 0.01)
 
 
-def lamp(mk, M, x, y, z):
+def lamp(mk: Mesh, M: dict, x: float, y: float, z: float) -> None:
     """turning amber light"""
     mk.lathe([(0.09, 0), (0.09, 0.03), (0.07, 0.035), (0.075, 0.13), (0.05, 0.17)], x, y, M['beacon'], 10, z=z)
 
 
-def chassis(mk, M, w, y0, y1, axles, r=0.42, tw=0.30, z=0.62):
+def chassis(
+    mk: Mesh,
+    M: dict,
+    w: float,
+    y0: float,
+    y1: float,
+    axles: tuple[float, ...],
+    r: float = 0.42,
+    tw: float = 0.30,
+    z: float = 0.62,
+) -> None:
     """frame, axles, wheels, mudguards"""
     D = M['plastic_dark']
     mk.box(-w * 0.30, w * 0.30, y0, y1, z - 0.22, z + 0.02, D)
@@ -232,7 +279,7 @@ def chassis(mk, M, w, y0, y1, axles, r=0.42, tw=0.30, z=0.62):
         mk.box(s * w * 0.28, s * w * 0.40, y0 - 0.04, y0 + 0.02, z - 0.16, z - 0.04, M['lamp_red'])
 
 
-def hazard(mk, M, x0, x1, y, z0, z1, s=1):
+def hazard(mk: Mesh, M: dict, x0: float, x1: float, y: float, z0: float, z1: float, s: float = 1) -> None:
     """yellow and black slanted stripes on a face looking to s * Y"""
     mk.box(x0, x1, y, y + s * 0.012, z0, z1, M['gse']['yellow'])
     if mk.lod:
@@ -251,7 +298,7 @@ def hazard(mk, M, x0, x1, y, z0, z1, s=1):
 
 
 @kit
-def pushback(mk, M, c=0):
+def pushback(mk: Mesh, M: dict, c: int = 0) -> None:
     """tractor that takes the nose wheel between its arms: low and heavy"""
     P, D = M['gse'][('white', 'yellow', 'orange')[c % 3]], M['plastic_dark']
     near = mk.lod == 0
@@ -298,7 +345,7 @@ def pushback(mk, M, c=0):
 
 
 @kit
-def bag_tug(mk, M, c=0):
+def bag_tug(mk: Mesh, M: dict, c: int = 0) -> None:
     """electric tractor for the bag trolleys"""
     P, D = M['gse'][('white', 'blue', 'yellow', 'red')[c % 4]], M['plastic_dark']
     near = mk.lod == 0
@@ -383,7 +430,7 @@ def bag_tug(mk, M, c=0):
             wheel(mk, M, s * 0.56, y, 0.29, 0.20, s)
 
 
-def pile_of_bags(mk, M, x0, x1, y0, y1, z, rows, seed):
+def pile_of_bags(mk: Mesh, M: dict, x0: float, x1: float, y0: float, y1: float, z: float, rows: Any, seed: Any) -> None:
     """cases in rows, never one in another"""
     n = seed
     for r in range(rows):
@@ -415,7 +462,7 @@ def pile_of_bags(mk, M, x0, x1, y0, y1, z, rows, seed):
 
 
 @kit
-def bag_train(mk, M, n=4, c=0, load=1):
+def bag_train(mk: Mesh, M: dict, n: int = 4, c: int = 0, load: float = 1) -> None:
     """baggage trolleys with roofs, coupled; the drawbar of the first is at the front"""
     P, _D, S = M['gse'][('blue', 'grey', 'green')[c % 3]], M['plastic_dark'], M['steel']
     L = 3.6
@@ -443,7 +490,7 @@ def bag_train(mk, M, n=4, c=0, load=1):
 
 
 @kit
-def uld_train(mk, M, n=3, c=0):
+def uld_train(mk: Mesh, M: dict, n: int = 3, c: int = 0) -> None:
     """containers of the lower hold on roller dollies"""
     P, S = M['gse'][('yellow', 'grey')[c % 2]], M['steel']
     L = 4.3
@@ -481,7 +528,7 @@ def uld_train(mk, M, n=3, c=0):
 
 
 @kit
-def belt_loader(mk, M, h=2.4, c=0):
+def belt_loader(mk: Mesh, M: dict, h: float = 2.4, c: int = 0) -> None:
     """conveyor on wheels, raised at the front to height h of the hold's sill"""
     P, D = M['gse'][('yellow', 'white', 'orange')[c % 3]], M['plastic_dark']
     mk.box(-0.98, 0.98, -2.6, 2.4, 0.38, 0.78, P, 0.05)
@@ -514,7 +561,7 @@ def belt_loader(mk, M, h=2.4, c=0):
 
 
 @kit
-def gpu(mk, M, c=0):
+def gpu(mk: Mesh, M: dict, c: int = 0) -> None:
     """ground power unit on a trailer"""
     P, D = M['gse'][('yellow', 'white', 'blue')[c % 3]], M['plastic_dark']
     near = mk.lod == 0
@@ -600,7 +647,7 @@ def gpu(mk, M, c=0):
 
 
 @kit
-def air_start(mk, M, c=0):
+def air_start(mk: Mesh, M: dict, c: int = 0) -> None:
     """air conditioner for the parked aircraft, on a trailer"""
     P, D = M['gse'][('white', 'yellow')[c % 2]], M['plastic_dark']
     near = mk.lod == 0
@@ -656,7 +703,7 @@ def air_start(mk, M, c=0):
 
 
 @kit
-def stair_truck(mk, M, h=3.4, c=0, canopy=1):
+def stair_truck(mk: Mesh, M: Any, h: float = 3.4, c: Any = 0, canopy: float = 1) -> None:
     """passenger stairs on a lorry; the top platform is at the front, at height h"""
     P = M['gse'][('white', 'grey')[c % 2]]
     S = M['alu_light']
@@ -704,7 +751,7 @@ def stair_truck(mk, M, h=3.4, c=0, canopy=1):
 
 
 @kit
-def catering(mk, M, h=3.4, c=0):
+def catering(mk: Mesh, M: dict, h: float = 3.4, c: int = 0) -> None:
     """high lift lorry: the box raised on scissors to height h, a platform at its front"""
     P = M['gse']['white']
     A = M['aero_' + ('teal', 'orange', 'wine')[c % 3]]
@@ -736,7 +783,8 @@ def catering(mk, M, h=3.4, c=0):
 
 
 @kit
-def fuel_truck(mk, M, c=0):
+def fuel_truck(mk: Mesh, M: dict, c: int = 0) -> None:
+    """tank lorry for aircraft"""
     P = M['gse'][('white', 'yellow')[c % 2]]
     D = M['plastic_dark']
     chassis(mk, M, 2.5, -5.2, 4.9, (3.7, -2.6, -3.95), 0.50, 0.30, 0.88)
@@ -768,7 +816,7 @@ def fuel_truck(mk, M, c=0):
 
 
 @kit
-def hydrant(mk, M, c=0):
+def hydrant(mk: Mesh, M: dict, c: int = 0) -> None:
     """dispenser that fuels from the pits in the ground"""
     P = M['gse'][('white', 'yellow')[c % 2]]
     D = M['plastic_dark']
@@ -787,7 +835,7 @@ def hydrant(mk, M, c=0):
 
 
 @kit
-def service_truck(mk, M, c=0):
+def service_truck(mk: Mesh, M: dict, c: int = 0) -> None:
     """water (blue band) or toilet (green band) lorry"""
     P = M['gse']['white']
     D = M['plastic_dark']
@@ -801,7 +849,8 @@ def service_truck(mk, M, c=0):
 
 
 @kit
-def apron_bus(mk, M, c=0):
+def apron_bus(mk: Mesh, M: dict, c: int = 0) -> None:
+    """the town's bus in the colours of the airport"""
     from vehicle_kits import vehicle
 
     A = M['aero_' + ('teal', 'navy', 'orange')[c % 3]]
@@ -821,7 +870,7 @@ def apron_bus(mk, M, c=0):
 
 
 @kit
-def fire_engine(mk, M, c=0):
+def fire_engine(mk: Mesh, M: dict, c: int = 0) -> None:
     """airport fire engine with a roof monitor, three axles"""
     P = M['gse'][('red', 'hivis')[c % 2]]
     D, S, Y = M['plastic_dark'], M['shutter'], M['gse']['yellow']
@@ -902,7 +951,7 @@ def fire_engine(mk, M, c=0):
 
 
 @kit
-def high_loader(mk, M, h=2.4, c=0):
+def high_loader(mk: Mesh, M: dict, h: float = 2.4, c: int = 0) -> None:
     """lifts containers to the hold"""
     P, D, S = M['gse'][('yellow', 'white')[c % 2]], M['plastic_dark'], M['steel']
     mk.box(-1.55, 1.55, -4.2, 4.1, 0.35, 0.62, P, 0.03)
@@ -930,7 +979,7 @@ def high_loader(mk, M, h=2.4, c=0):
 
 
 @kit
-def follow_me(mk, M):
+def follow_me(mk: Mesh, M: dict) -> None:
     """marshaller's car, yellow, with its board"""
     from vehicle_kits import car
 
@@ -948,7 +997,7 @@ def follow_me(mk, M):
 
 # ------------------------------------------------------------ small things on the ground
 @kit
-def cone(mk, M):
+def cone(mk: Mesh, M: dict) -> None:
     mk.box(-0.18, 0.18, -0.18, 0.18, 0, 0.035, M['rubber'], 0.01)
     O, W = M['gse']['orange'], M['frame'][0]
 
@@ -960,7 +1009,7 @@ def cone(mk, M):
 
 
 @kit
-def chock(mk, M):
+def chock(mk: Mesh, M: dict) -> None:
     """pair of wheel chocks with the rope, either side of the wheel at the origin (radius .4, along Y)"""
     for s in (-1, 1):
         mk.prism(
@@ -970,7 +1019,7 @@ def chock(mk, M):
 
 
 @kit
-def extinguisher(mk, M):
+def extinguisher(mk: Mesh, M: dict) -> None:
     R = M['gse']['red']
     mk.lathe([(0.05, 0), (0.17, 0.06), (0.17, 0.85), (0.10, 1.0), (0.04, 1.05)], 0, 0.05, R, 14, z=0.18)
     mk.box(-0.27, 0.27, -0.28, -0.22, 0.18, 0.24, M['plastic_dark'])
@@ -981,14 +1030,14 @@ def extinguisher(mk, M):
 
 
 @kit
-def pit(mk, M):
+def pit(mk: Mesh, M: dict) -> None:
     """fuel hydrant or power pit: lid flush with the slabs"""
     mk.lathe([(0.36, 0), (0.36, 0.012), (0.30, 0.016)], 0, 0, M['iron_grate'], 18, smooth=False)
     mk.lathe([(0.44, 0), (0.44, 0.008), (0.36, 0.010)], 0, 0, M['gse']['red'], 18, smooth=False)
 
 
 @kit
-def jet_barrier(mk, M, w=6.0):
+def jet_barrier(mk: Mesh, M: dict, w: float = 6.0) -> None:
     """blast fence: curved slats on frames, 3 m high, turning the air up; the aircraft side is +Y"""
     S = M['steel']
     n = max(2, round(w / 2))
@@ -1005,7 +1054,7 @@ def jet_barrier(mk, M, w=6.0):
 
 
 @kit
-def luggage_carts(mk, M, n=9):
+def luggage_carts(mk: Mesh, M: dict, n: int = 9) -> None:
     """row of baggage trolleys pushed into each other, along X"""
     S, A = M['steel'], M['gse']['blue']
     n = n if mk.lod < 2 else 3
@@ -1058,14 +1107,16 @@ def high_mast(mk, M, h=25.0, heads=6, two=0):
         mk.box(0.24, 0.52, -0.18, 0.18, 0.5, 1.5, M['ac'], 0.01)
 
 
-def letters(mk, m, s, size, t, yaw, maxw=None):
+def letters(
+    mk: Mesh, m: bpy.types.Material, s: str, size: float, t: tuple[float, ...], yaw: float, maxw: float | None = None
+) -> None:
     q = Mesh(min(mk.lod, 1))
     q.text(s, size, m, 0, 0, 0, 0.006, maxw)
     mk.merge(q, t, yaw)
 
 
 @kit
-def stand_board(mk, M, s='12', h=6.5):
+def stand_board(mk: Mesh, M: dict, s: str = '12', h: float = 6.5) -> None:
     """lit number of a stand on a post, readable from +Y (the taxiing aircraft)"""
     S = M['steel']
     mk.lathe([(0.11, 0), (0.09, h)], 0, 0, S, 10)
@@ -1077,7 +1128,7 @@ def stand_board(mk, M, s='12', h=6.5):
 
 
 @kit
-def vdgs(mk, M):
+def vdgs(mk: Mesh, M: dict) -> None:
     """docking guidance display at the end of a stand's line, on the wall at the origin"""
     mk.box(-0.55, 0.55, 0, 0.28, -0.9, 0.9, M['plastic_dark'], 0.04)
     mk.box(-0.45, 0.45, 0.28, 0.29, 0.1, 0.75, M['car_glass'])
@@ -1087,7 +1138,7 @@ def vdgs(mk, M):
 
 
 @kit
-def taxi_sign(mk, M, rows=(('L', 'A'), ('D', 'B>'))):
+def taxi_sign(mk: Mesh, M: dict, rows: tuple[tuple[str, str], tuple[str, str]] = (('L', 'A'), ('D', 'B>'))) -> None:
     """lit board beside a taxiway, readable from +Y. rows of (kind, text): L where one is (yellow on black), D direction (black on yellow),
     M mandatory (white on red), R distance (white on black)"""
     W = [
@@ -1136,7 +1187,7 @@ def taxi_sign(mk, M, rows=(('L', 'A'), ('D', 'B>'))):
 
 
 @kit
-def edge_light(mk, M, c='blue'):
+def edge_light(mk: Mesh, M: dict, c: str = 'blue') -> None:
     mk.lathe(
         [(0.09, 0), (0.09, 0.02), (0.035, 0.03), (0.035, 0.26), (0.06, 0.28), (0.06, 0.30)],
         0,
@@ -1148,7 +1199,8 @@ def edge_light(mk, M, c='blue'):
 
 
 @kit
-def windsock(mk, M):
+def windsock(mk: Mesh, M: dict) -> None:
+    """orange and white windsock on its pole"""
     S = M['frame'][0]
     mk.lathe([(0.09, 0), (0.05, 6.0)], 0, 0, S, 10)
     mk.box(-0.3, 0.3, -0.3, 0.3, -0.1, 0.06, M['cast'])
@@ -1185,7 +1237,7 @@ def windsock(mk, M):
 
 
 @kit
-def radar(mk, M, h=18.0):
+def radar(mk: Mesh, M: dict, h: float = 18.0) -> None:
     """surveillance radar: lattice tower, platform, turning reflector"""
     S = M['steel']
     a = 2.2
@@ -1241,7 +1293,7 @@ def radar(mk, M, h=18.0):
 
 
 @kit
-def carport(mk, M, n=8, solar=1, cars=(), p=2.5, d=5.2):
+def carport(mk: Mesh, M: dict, n: int = 8, solar: int = 1, cars: tuple = (), p: float = 2.5, d: float = 5.2) -> None:
     """row of n parking places (along X) under a roof with solar cells; the cars come in from +Y. cars: [[place, model, colour]]"""
     S = M['frame'][3]
     w = n * p
@@ -1282,7 +1334,18 @@ def carport(mk, M, n=8, solar=1, cars=(), p=2.5, d=5.2):
 
 
 # ------------------------------------------------------------ passenger bridge
-def tunnel(mk, M, y0, y1, w, z, h, livery, posts=2.4, back=False):
+def tunnel(
+    mk: Any,
+    M: Any,
+    y0: float,
+    y1: float,
+    w: float,
+    z: float,
+    h: float,
+    livery: bpy.types.Material,
+    posts: float = 2.4,
+    back: bool = False,
+) -> None:
     """a stretch of tunnel along Y from y0 to y1, floor at 0: a floor beam, ribbed skirts, a long band of real glass, a roof"""
     P, S, _D = M['panel']['white'], M['panel']['silver'], M['panel']['dark']
     k = w / 2
@@ -1319,7 +1382,17 @@ def tunnel(mk, M, y0, y1, w, z, h, livery, posts=2.4, back=False):
 
 
 @kit
-def jetbridge(mk, M, L=18.0, z0=4.2, z1=3.4, cab=70.0, walk=(), s='12', c=0):
+def jetbridge(
+    mk: Mesh,
+    M: dict,
+    L: float = 18.0,
+    z0: float = 4.2,
+    z1: float = 3.4,
+    cab: float = 70.0,
+    walk: Any = (),
+    s: str = '12',
+    c: int = 0,
+) -> None:
     """Passenger bridge. Origin on the ground under the turning column by the building; the telescopic tunnel runs towards +Y to the axis of the
     cab at distance L; floor z0 at the column, z1 at the cab, whose mouth is turned by `cab` degrees (positive to the left, seen along +Y).
     walk: [length, direction in degrees] of the fixed part from the column to the building, whose end is at height z0."""

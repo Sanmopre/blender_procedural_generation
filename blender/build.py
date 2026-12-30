@@ -13,6 +13,12 @@ The pictures go to textures/ next to the GLB, shared by every model built into t
 --one-file keeps them inside.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Callable
+from collections.abc import Collection
+
 import argparse, json, math, os, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,16 +44,16 @@ REAL = OPEN_ASSETS + (
 SEG_KEYS = ['sx', 'sy', 'dx', 'dy', 'L', 'z0', 'z1', 'floors', 'win', 'street', 'bid', 'seg', 'roof', 'wallmat']
 
 
-def add_attr(me, name, domain, values, typ='FLOAT'):
+def add_attr(me: bpy.types.Mesh, name: str, domain: str, values: list[float], typ: str = 'FLOAT') -> None:
     a = me.attributes.new(name, typ, domain)
     a.data.foreach_set('value', values)
 
 
-def bvh_of(me):
+def bvh_of(me: bpy.types.Mesh) -> Any:
     return BVHTree.FromPolygons([v.co[:] for v in me.vertices], [p.vertices[:] for p in me.polygons])
 
 
-def shape_of(specs, colls):
+def shape_of(specs: list[str], colls: list[bpy.types.Collection]) -> Any:
     """spec -> the mesh used for the test: the middle level, or the close one for what only exists there"""
     r = {}
     for i, k in enumerate(specs):
@@ -59,11 +65,11 @@ def shape_of(specs, colls):
     return r.__getitem__
 
 
-def rank(keys):
+def rank(keys: list[str]) -> dict[str, int]:
     return {k: i for i, k in enumerate(keys)}
 
 
-def group_of(name):
+def group_of(name: str) -> str:
     if name.startswith('B_'):
         return ('BuildingKits_LOD' if '_kits_' in name else 'Buildings_LOD') + name[-1]
     return name
@@ -72,7 +78,7 @@ def group_of(name):
 class TownBuilder:
     """one plan -> one model. build() takes the steps in order, then export() and the photos"""
 
-    def __init__(self, data, site, out):
+    def __init__(self, data: dict, site: dict, out: str) -> None:
         """data: the plan of prep.py; site: that of prep_site.py, or None; out: where the results go, without an ending"""
         self.data, self.site, self.out = data, site, out
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -102,7 +108,7 @@ class TownBuilder:
         self.triangles, self.uniq, self.ninst = {}, {}, {}
         self.broken, self.walled = [], []
 
-    def build(self):
+    def build(self) -> None:
         """everything as objects of the scene"""
         self.read_walls()
         self.make_materials()
@@ -118,18 +124,18 @@ class TownBuilder:
         self.note_sources()
         self.examine()
 
-    def report(self):
+    def report(self) -> dict[str, Collection[str]]:
         """what whoever asked for the model wants to know"""
         return {'triangles': self.triangles, 'missing_walls': self.broken, 'walled_up': self.walled}
 
-    def coll(self, name, hide=False):
+    def coll(self, name: str, hide: bool = False) -> bpy.types.Collection:
         c = bpy.data.collections.new(name)
         self.scene.collection.children.link(c)
         if hide:
             self.scene.view_layers[0].layer_collection.children[name].exclude = True
         return c
 
-    def footprint(self, p, poly, eave, roof):
+    def footprint(self, p: dict, poly: list[list[float]], eave: list[int], roof: float) -> None:
         """roof: 0 flat, 1 pitched, 2 only a roof (its outline differs from the one of the walls)"""
         st = self.buildings[p['bid']]
         base = len(self.verts)
@@ -156,7 +162,7 @@ class TownBuilder:
             self.face_values[k].append(v)
         self.eaves.extend(float(e) for e in eave)
 
-    def read_walls(self):
+    def read_walls(self) -> None:
         """the outlines of the parts and the runs of facade as meshes, for the node tree"""
         mine = [p for p in self.data['parts'] if p['bid'] in self.buildings]
         for p in mine:
@@ -206,7 +212,7 @@ class TownBuilder:
         self.inputs.objects.link(self.segments)
         log('inputs', len(self.data['parts']), 'parts', len(self.data['segments']), 'segments')
 
-    def roof_solids(self, rows):
+    def roof_solids(self, rows: list[dict]) -> bpy.types.Object:
         """the roofs planned by scripts/roofs.py: their faces on top, closed by upright sides and a level underside"""
         vs, fs, at = [], [], {k: [] for k in ('bid', 'wallmat', 'roofmat', 'chimney', 'tilevar', 'theta0')}
         for r in rows:
@@ -250,7 +256,7 @@ class TownBuilder:
         self.inputs.objects.link(ob)
         return ob
 
-    def make_materials(self):
+    def make_materials(self) -> None:
         """every material, and the node group that lays them on the walls"""
         self.M = materials.build()
         facade_kits.WORDS.update(
@@ -276,15 +282,15 @@ class TownBuilder:
         self.roof_kits = kits.build_all(self.M)
         log('kits built', len(list(bpy.data.node_groups)))
 
-    def hide(self, c):
+    def hide(self, c: bpy.types.Collection) -> bpy.types.Collection:
         self.scene.view_layers[0].layer_collection.children[c.name].exclude = True
         return c
 
-    def key_mat(self, k):
+    def key_mat(self, k: str) -> bpy.types.Material:
         a, _, i = k.partition(':')
         return self.M[a][int(i)] if i else self.M[a]
 
-    def make_kits(self):
+    def make_kits(self) -> None:
         """planned facade pieces: one mesh per kind and level of detail"""
         self.trim_keys = sorted({r['m'] for r in self.data['trims']}) or ['stone']
         self.cut_specs = sorted({r['c'] for r in self.data['openings']})
@@ -296,7 +302,7 @@ class TownBuilder:
             self.kits.append(self.hide(c))
             log(f'facade kits LOD{lv}: {len(self.kit_specs)} kinds, {n} tris')
 
-    def settle(self):
+    def settle(self) -> None:
         """nothing may cut through anything else (collisions.py)"""
         self.space = collisions.Space()
         _base = (lambda r: self.site['bases'].get(str(r['bid']), 0.0)) if self.site else (lambda r: 0.0)
@@ -322,7 +328,7 @@ class TownBuilder:
         for k in ('decor', 'trims', 'openings'):  # (what stands in the next block was only there for the test)
             self.data[k] = [r for r in self.data[k] if not r.get('halo')]
 
-    def point_object(self, name, rows, index):
+    def point_object(self, name: str, rows: list[dict], index: Callable) -> bpy.types.Object:
         """rows: planned pieces; index: row -> number of the thing to instance"""
         me = bpy.data.meshes.new(name)
         me.from_pydata([r.get('p') or r['c'] for r in rows], [], [])
@@ -340,7 +346,7 @@ class TownBuilder:
             add_attr(me, k, 'POINT', [float(f(r)) for r in rows])
         return ob
 
-    def make_tree(self):
+    def make_tree(self) -> None:
         """the node tree that puts a building together"""
         ci, ti, ki = rank(self.cut_specs), rank(self.trim_keys), rank(self.kit_specs)
         self.openings = self.point_object('SB_Openings', self.data['openings'], lambda r: ci[r['c']])
@@ -363,7 +369,7 @@ class TownBuilder:
                     a, b = f'{l.from_node.name}.{l.from_socket.name}', f'{l.to_node.name}.{l.to_socket.name}'
                     raise RuntimeError(f'the node tree {ng.name} has a link that cannot be: {a} -> {b}')
 
-    def make_buildings(self):
+    def make_buildings(self) -> None:
         """one empty and its levels of detail per building"""
         for bid, st in sorted(self.buildings.items()):
             par = bpy.data.objects.new(f'B_{st["ref"]}', None)
@@ -409,7 +415,7 @@ class TownBuilder:
                 self.objects.append(ob)
         self.bid_of = {f'B_{b["ref"]}_LOD{self.closest}': b['bid'] for b in self.data['buildings']}
 
-    def missing_wall(self, bvh, bid, where=None):
+    def missing_wall(self, bvh: Any, bid: int, where: set | None = None) -> int:
         """square metres of the planned facade runs with nothing there (one ray per square metre)"""
         n = 0
         deep = [
@@ -454,7 +460,7 @@ class TownBuilder:
             key=lambda i: far(self.data['parts'][i]['poly']),
         )
 
-    def walled_up(self, bvh, bid, where=None):
+    def walled_up(self, bvh: Any, bid: int, where: set | None = None) -> int:
         """openings of the building that have wall in front of them"""
         n = 0
         for r in self.data['openings']:
@@ -468,7 +474,7 @@ class TownBuilder:
                     where.add(self.part_at(bid, r['p']))
         return n
 
-    def pick_solvers(self):
+    def pick_solvers(self) -> None:
         """try the other boolean solvers on the parts of every building that lost wall or has walled-up openings"""
         sol = self.footprints.data.attributes['solver'].data
         part_i = [i for i, p in enumerate(self.data['parts']) if p['bid'] in self.buildings]
@@ -518,7 +524,7 @@ class TownBuilder:
                 log(f'  {ob.name}: {time.time() - t0:.0f} s to cut its openings')
         log('walls cut with another solver:', ', '.join(fixed) or 'none')
 
-    def make_site(self):
+    def make_site(self) -> None:
         """terrain, streets, furniture; a flat piece of ground without a site"""
         self.origin = list(self.data['center_utm'])
         if self.site:
@@ -554,7 +560,7 @@ class TownBuilder:
             self.site_objects = [bpy.data.objects.new('Ground', me)]
             self.output.objects.link(self.site_objects[0])
 
-    def note_sources(self):
+    def note_sources(self) -> None:
         """where everything comes from, for whoever opens the model"""
         if self.data['crs'] != 'local':
             self.scene['catastro_center_utm'] = self.data['center_utm']
@@ -568,7 +574,7 @@ class TownBuilder:
         for ob in list(self.parents.values()) + self.objects + self.site_objects:
             ob['origin_utm_epsg25830'] = self.origin
 
-    def examine(self):
+    def examine(self) -> None:
         """counts triangles, and looks for walls that are missing and openings that are walled up"""
         dg = bpy.context.evaluated_depsgraph_get()
         ntri = {}
@@ -612,7 +618,7 @@ class TownBuilder:
             sum(v for k, v in self.triangles.items() if k.endswith(f'LOD{self.closest}') or k.startswith('Site_')),
         )
 
-    def export(self, webp, share, last):
+    def export(self, webp: bool, share: bool, last: bool) -> None:
         """the GLB. last: nothing is done afterwards, so the objects made for it can stay"""
         for m in bpy.data.materials:  # before the instances are taken apart: evaluated copies miss what is set later
             m['surface_material'] = surfaces.of(m.name)

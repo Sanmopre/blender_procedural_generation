@@ -163,6 +163,7 @@ def split(plan, site):
         }
 
         def crop(a0, b0, a1, b1):
+            """the heights below one block"""
             i0, j0 = max(0, round((a0 - T['x0']) / T['step'])), max(0, round((b0 - T['y0']) / T['step']))
             i1, j1 = (
                 min(T['nx'] - 1, round((a1 - T['x0']) / T['step'])),

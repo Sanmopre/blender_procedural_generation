@@ -14,6 +14,11 @@ z is relative to the eaves line at the wall. Outlines with crossing or nearly pa
 result is checked (area, one height per corner) and tried again with the edges moved by millimetres. None: no roof possible.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Callable
+
 import math, random
 
 from shapely import union_all
@@ -27,7 +32,7 @@ GRID = 0.001  # metres: the ends of the lines meet on it
 class Edge:
     __slots__ = ('c', 'd', 'i', 'n', 'w')
 
-    def __init__(self, a, b, w, i):
+    def __init__(self, a: tuple[float, float], b: tuple[float, float], w: float, i: int) -> None:
         L = math.dist(a, b)
         self.d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
         self.n = (-self.d[1], self.d[0])  # inwards: outer rings run counter-clockwise, holes clockwise
@@ -40,7 +45,7 @@ class Corner:
 
     __slots__ = ('alive', 'l', 'next', 'p', 'prev', 'r', 'reflex', 't', 'v')
 
-    def __init__(self, l, r, p, t):
+    def __init__(self, l: Edge, r: Edge, p: tuple[float, float], t: float) -> None:
         self.l, self.r, self.p, self.t, self.alive = l, r, p, t, True
         det = l.n[0] * r.n[1] - l.n[1] * r.n[0]
         if abs(det) < 1e-6:  # the same line, or a ridge that is complete
@@ -52,11 +57,11 @@ class Corner:
             self.v = ((l.w * r.n[1] - r.w * l.n[1]) / det, (l.n[0] * r.w - r.n[0] * l.w) / det)
             self.reflex = l.d[0] * r.d[1] - l.d[1] * r.d[0] < -1e-6
 
-    def at(self, t):
+    def at(self, t: float) -> tuple[float, float]:
         return self.p[0] + self.v[0] * (t - self.t), self.p[1] + self.v[1] * (t - self.t)
 
 
-def clean(poly, dist=0.15, ang=4.0):
+def clean(poly: list, dist: float = 0.15, ang: float = 4.0) -> list[tuple[float, float]]:
     """drop near-duplicate and near-collinear vertices (catastro is full of them)"""
     pts = [tuple(p) for p in poly]
     changed = True
@@ -209,7 +214,7 @@ def wavefront(loops, stop):
     return None
 
 
-def tidy(ring, w):
+def tidy(ring: list[tuple[float, float]], w: list[int]) -> tuple[list[tuple], list[int]]:
     """merges edges on one line; a very short or nearly straight neighbour takes the speed of the longer one"""
     ring, w = [tuple(p) for p in ring], list(w)
     k = 0
@@ -231,11 +236,11 @@ def tidy(ring, w):
     return ring, w
 
 
-def area(r):
+def area(r: list) -> float:
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(r, r[1:] + r[:1])) / 2
 
 
-def profile(shape, pitch):
+def profile(shape: str, pitch: float) -> list[tuple[float, float]]:
     """[(t, z), ...]: rise over the distance from the eaves; the last slope goes on"""
     p = math.tan(math.radians(pitch))
     if shape in ('mansard', 'gambrel'):
@@ -256,7 +261,17 @@ def reach(prof, z):
             return a + (z - za) * (b - a) / (zb - za)
 
 
-def _once(rings, w, prof, over, cap, free, jitter, rnd):
+def _once(
+    rings: list[list[tuple]],
+    w: list[list[int]],
+    prof: list[tuple[float, float]],
+    over: float,
+    cap: float,
+    free: Polygon | None,
+    jitter: float,
+    rnd: random.Random,
+) -> dict | None:
+    """the roof over these rings: edges move inwards by their weights until they meet"""
     loops, n = [], 0
     base = []
     for ring, ws in zip(rings, w):
@@ -307,6 +322,7 @@ def _once(rings, w, prof, over, cap, free, jitter, rnd):
     ]
 
     def owner(f):
+        """the edge that a face rises from"""
         q = f.representative_point()
         if rest and _winding(rest, q.x, q.y):
             return None
@@ -452,7 +468,7 @@ def _repaired(rings, eaves, pitch, over, cap, shape, free):
     return done if done['faces'] else None
 
 
-def gable_edges(ring, free_edges, shape, long_axis=None):
+def gable_edges(ring: list[tuple[float, float]], free_edges: list[int], shape: Any, long_axis: Any = None) -> list[int]:
     """which edges carry eaves when the map says the shape of the roof. free_edges: 1 for every edge that is not a party wall"""
     n = len(ring)
     if shape in (None, '', 'hipped', 'half-hipped', 'pyramidal', 'mansard', 'dome', 'onion', 'cone', 'round'):
@@ -478,12 +494,12 @@ def gable_edges(ring, free_edges, shape, long_axis=None):
     return [int(f and a) for f, a in zip(free_edges, along)]
 
 
-def _angle(ring, k):
+def _angle(ring: list[tuple[float, float]], k: int) -> float:
     a, b = ring[k], ring[(k + 1) % len(ring)]
     return math.atan2(b[1] - a[1], b[0] - a[0])
 
 
-def split_holes(P, cost=lambda p: 0.0):
+def split_holes(P: Polygon, cost: Callable = lambda p: 0.0) -> list[Polygon]:
     """a polygon with courtyards as touching pieces without holes. The cuts run through the middle of a courtyard; cost(point)
     says how bad it is to end one at that place of the outline (a street front would show the seam)"""
     if not P.interiors:

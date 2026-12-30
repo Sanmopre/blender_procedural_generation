@@ -56,6 +56,7 @@ def crop(G, b, m=16):
 
 
 def write(plan, folder, q):
+    """the plan of each block as a file -> [block]"""
     import airport_plan
 
     os.makedirs(folder, exist_ok=True)
@@ -83,6 +84,7 @@ def build(start, cs, work, out, n):
 
 
 def describe(q, plan, out, cs):
+    """district.json: what the tileset pipeline needs to know about the result"""
     import airport_plan, lod, share_textures, surfaces
 
     cx, cy, z0 = plan.cx, plan.cy, plan.G.z0

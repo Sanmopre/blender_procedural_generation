@@ -5,8 +5,17 @@ Every shop draws its own trade, name, front, colours, lettering, sign, awning an
 least of what stands nearby is taken: the same trade not within sight, never the same name twice, neighbours with other fronts and colours.
 A style weighs the trades with "buildings": {"trades": {"pub": 4, "electronics": 0}} (docs/make-a-style.md)."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 import math, random
 import shop_names
+
+if TYPE_CHECKING:
+    from facade import Facades
+
 
 TRADES = dict(
     pharmacy=3,
@@ -229,7 +238,7 @@ BRIGHT = {
 DEPTHS = (2.4, 1.6, 1.0)  # of the rooms; thinner houses get a picture behind the glass
 
 
-def ink(rnd, c):
+def ink(rnd: random.Random, c: str) -> str:
     return rnd.choice(
         ['gold', 'gold', 'white', 'cream']
         if c in DARK
@@ -237,7 +246,7 @@ def ink(rnd, c):
     )
 
 
-def apart(trade, weights):
+def apart(trade: str, weights: dict[str, float]) -> float:
     """metres before the same kind comes again: a bar on every corner, one antiques shop in the quarter"""
     return min(60, max(21, 40 * math.sqrt(3 / max(weights.get(trade, 3), 0.1))))
 
@@ -245,11 +254,12 @@ def apart(trade, weights):
 class Shops:
     """the shops of a town so far"""
 
-    def __init__(self, facades):
+    def __init__(self, facades: Facades) -> None:
         self.F, self.names, self.rooms, self.last = facades, set(), {}, None
 
     # ------------------------------------------------------------ room for a room
-    def depth(self, u, w):
+    def depth(self, u: float, w: float) -> float:
+        """metres of free space behind the window"""
         from shapely.geometry import Polygon
 
         F = self.F
@@ -272,6 +282,7 @@ class Shops:
 
     # ------------------------------------------------------------ one draw
     def draw(self, rnd, fam, st, near, w):
+        """draws one trade, by weight and by what is near"""
         weights = {**TRADES, **({'pub': 7, 'tobacco': 1} if st.get('lang') == 'en' else {}), **(st.get('trades') or {})}
         usual = dict(weights)
         for s, d in near:
@@ -310,6 +321,7 @@ class Shops:
         )
 
     def pick(self, rnd, fam, st, x, y, w):
+        """a trade that is not next door already"""
         near = [(s, math.dist((x, y), (s['x'], s['y']))) for s in self.F.shops]
         near = [q for q in near if q[1] < 90]
         best = None
@@ -333,6 +345,7 @@ class Shops:
 
     # ------------------------------------------------------------ the shop in its bay
     def place(self, u, bw, gh, fam):
+        """a whole shop in a bay of the ground floor: front, room, sign, awning"""
         F = self.F
         st = F.st
         x, y, _ = F.at(u)
@@ -535,14 +548,14 @@ class Shops:
                     seed=rnd.randrange(6),
                 )
 
-    def aside(self, p, u, bw):
+    def aside(self, p: dict, u: float, bw: float) -> None:
         """the hanging sign of a shop that goes on in the next bay moves away from the middle of its front"""
         if p['blade'] and (p['blade'][1] - p['u']) * (u - p['u']) > 0:
             i, at = p['blade']
             r = self.F.decor[i]
             r['p'] = self.F.at(2 * p['u'] - at, 0, r['p'][2])
 
-    def sign(self, p, k, st, w, x):
+    def sign(self, p: Any, k: dict, st: dict, w: float, x: float) -> None:
         """(again, wider, when the shop turns out to go on in the next bay)"""
         F = self.F
         rnd = random.Random(p['rnd'] + 1)
@@ -611,7 +624,8 @@ class Shops:
         else:
             p['i'] = len(F.decor) - 1
 
-    def blade(self, rnd, k, u, z, front):
+    def blade(self, rnd: random.Random, k: dict, u: float, z: float, front: str) -> None:
+        """the sign that stands out from the wall"""
         F = self.F
         t, r = k['trade'], rnd.random()
         c = k['c']

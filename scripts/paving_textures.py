@@ -131,6 +131,7 @@ def ids_fan(S):
 
 
 def ids_slabs(S, seed=3):
+    """which slab each pixel belongs to"""
     rnd = random.Random(seed)
     px = S / SIZE_M
     ids = np.zeros((S, S), np.int32)
@@ -204,6 +205,7 @@ def grey(lo, hi, warm=(1.02, 1.0, 0.96), var=0.02):
 
 
 def make_paving(root, S=4096):
+    """the pavements: setts, slabs, mosaic, brick, granite"""
     gran = [_scan(root, 'granite_tile'), _scan(root, 'granite_wall')]
     lime = [_scan(root, 'concrete_floor_02')]
     slab = lime
@@ -316,6 +318,7 @@ def make_paving(root, S=4096):
 
 
 def make_ground_decals(root, S=1024):
+    """leaves, stains and other loose things on the ground"""
     gen = os.path.join(root, 'textures', 'generated')
     rnd = random.Random(5)
     im = Image.new('RGBA', (S, S), (110, 78, 36, 0))

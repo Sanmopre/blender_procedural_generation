@@ -102,6 +102,7 @@ def ids_grid(S, a, b):
 
 
 def grounds(root, S=4096):
+    """lawn, sand, gravel, earth and field, without visible repetition"""
     quilt(root, 'pave_lawn', 'leafy_grass', seed=3, grade=_lawn, macro=0.22)
     quilt(root, 'pave_sand', 'dense_sand', seed=5, tint=(1.62, 1.48, 1.22), macro=0.10)
     quilt(root, 'pave_wet', 'damp_beach_sand', seed=6, tint=(1.12, 1.05, 0.92), macro=0.18)
@@ -176,6 +177,7 @@ def grounds(root, S=4096):
 
 
 def offices(gen, h=640, w=512):
+    """rooms of offices behind glass"""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     _u, v = x / w, y / h
     for i in range(6):
@@ -274,6 +276,7 @@ def offices(gen, h=640, w=512):
 
 
 def sea(gen):
+    """waves of the sea as bumps"""
     S = 1024
     y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S * math.tau
     h = np.zeros((S, S), np.float32)

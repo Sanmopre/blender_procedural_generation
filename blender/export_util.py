@@ -9,6 +9,10 @@ child object per instance; the children of one kit share one mesh datablock. God
 (godot/procedural_buildings_import.gd) then merges them into MultiMeshInstance3D nodes.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 import hashlib
 import bpy
 import numpy as np
@@ -16,7 +20,8 @@ import numpy as np
 import materials
 
 
-def _mesh_key(m):
+def _mesh_key(m: bpy.types.Mesh) -> str:
+    """a number that is the same for meshes that look the same"""
     nv, nl, npo = len(m.vertices), len(m.loops), len(m.polygons)
     co = np.empty(nv * 3, np.float32)
     m.vertices.foreach_get('co', co)
@@ -35,7 +40,7 @@ def _mesh_key(m):
     return h.hexdigest()
 
 
-def _grab(m):
+def _grab(m: bpy.types.Mesh) -> dict:
     """raw arrays of an evaluated mesh (copied: the depsgraph owns m)"""
     nv, nl, npo = len(m.vertices), len(m.loops), len(m.polygons)
     d = {
@@ -81,7 +86,8 @@ def _box_uv(d):
     return (np.stack([u, v], 1) / size[:, None]).astype(np.float32).ravel()
 
 
-def _build(name, d):
+def _build(name: str, d: dict) -> bpy.types.Mesh:
+    """a mesh from its arrays"""
     me = bpy.data.meshes.new(name)
     nv, nl, npo = len(d['co']) // 3, len(d['lv']), len(d['ls'])
     me.vertices.add(nv)
@@ -104,7 +110,9 @@ def _build(name, d):
     return me
 
 
-def instances_to_objects(kit_objs, coll, log=print):
+def instances_to_objects(
+    kit_objs: list, coll: bpy.types.Collection, log: Any = print
+) -> tuple[dict[str, bpy.types.Object], list[bpy.types.Object]]:
     """returns (holders, created objects); kit_objs are hidden from the export selection by the caller"""
     names = {o.name for o in kit_objs}
     bpy.context.view_layer.update()
@@ -153,7 +161,7 @@ def instances_to_objects(kit_objs, coll, log=print):
     return holders, created
 
 
-def swap_names(kit_objs, holders):
+def swap_names(kit_objs: list[bpy.types.Object], holders: dict[str, bpy.types.Object]) -> None:
     """give the export holders the GN objects' names (and back afterwards)"""
     for src in kit_objs:
         h = holders[src.name]
@@ -162,7 +170,7 @@ def swap_names(kit_objs, holders):
         h.name = n
 
 
-def bake(obs, coll):
+def bake(obs: list[bpy.types.Object], coll: bpy.types.Collection) -> dict[str, bpy.types.Object]:
     """plain copies of the generated objects. The exporter evaluates the whole scene again for every object that has a
     modifier, so nothing it sees may have one"""
     dg = bpy.context.evaluated_depsgraph_get()

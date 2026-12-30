@@ -10,6 +10,11 @@ Every piece is a small solid {'p': middle point, 'm': material key, 'v': vertice
 Heights are the ones of the site (0 = the ground at the centre).
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
 import math
 import statistics
 
@@ -17,12 +22,16 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import linemerge, unary_union
 from shapely.prepared import prep
 
+if TYPE_CHECKING:
+    from shapely.geometry import MultiPolygon
+
+
 RISER, TREAD = 0.16, 0.32
 CONCRETE, STONE, STEP, RUBBLE = 'wall:29', 'g_yard', 'g_plaza', 'wall:20'
 RAIL_H = 1.05
 
 
-def lines_of(g):
+def lines_of(g: LineString) -> list[LineString]:
     """all the lines in a shapely result"""
     if g.is_empty:
         return []
@@ -34,16 +43,16 @@ def lines_of(g):
 class Path:
     """a line with a direction and a left-hand normal at every distance"""
 
-    def __init__(self, line):
+    def __init__(self, line: LineString) -> None:
         self.line, self.L = line, line.length
 
-    def at(self, s):
+    def at(self, s: float) -> tuple[tuple[float, float], tuple[float, float]]:
         c = self.line.interpolate(min(max(s, 0.0), self.L))
         a, b = self.line.interpolate(max(s - 0.4, 0.0)), self.line.interpolate(min(s + 0.4, self.L))
         d = math.hypot(b.x - a.x, b.y - a.y) or 1.0
         return (c.x, c.y), (-(b.y - a.y) / d, (b.x - a.x) / d)
 
-    def side(self, s, o):
+    def side(self, s: float, o: float) -> tuple[float, float]:
         (x, y), n = self.at(s)
         return x + n[0] * o, y + n[1] * o
 
@@ -53,7 +62,7 @@ class Path:
 
 
 class Works:
-    def __init__(self):
+    def __init__(self) -> None:
         self.rows = []
 
     def solid(self, m, v, f):
@@ -150,7 +159,9 @@ def treads(h, L):
     return out
 
 
-def stairs(W, ways, terrain, build, keep_off, box):
+def stairs(
+    W: Works, ways: list[tuple[list, dict]], terrain: Callable, build: MultiPolygon, keep_off: Polygon, box: Polygon
+) -> Polygon:
     """returns the ground the stairs stand on"""
     taken = []
     edge = build.boundary
@@ -222,7 +233,7 @@ CAR = (
 )
 
 
-def is_bridge(t):
+def is_bridge(t: dict[str, str]) -> bool:
     try:
         layer = float(t.get('layer') or 0)
     except ValueError:

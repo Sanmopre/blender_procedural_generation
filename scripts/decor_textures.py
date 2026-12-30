@@ -69,6 +69,7 @@ def _curtain(h, w, seed, col, folds=11, dens=1.0):
 
 
 def make_panes(gen, h=640, w=512):
+    """pictures of rooms behind glass, by day"""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u, v = x / w, y / h
     for i in range(PANES):
@@ -131,6 +132,7 @@ def make_panes(gen, h=640, w=512):
 
 # ------------------------------------------------------------------ shop displays
 def make_displays(gen, h=800, w=1024):
+    """pictures of shop windows"""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     for i in range(DISPLAYS):
         rnd = random.Random(300 + i)
@@ -216,6 +218,7 @@ def make_displays(gen, h=800, w=1024):
 
 # ------------------------------------------------------------------ azulejos
 def make_azulejos(tex, S=1024, n=4):
+    """four painted tiles, with bumps"""
     t = S // n
     y, x = np.mgrid[0:t, 0:t].astype(np.float32)
     u, v = (x + 0.5) / t - 0.5, (y + 0.5) / t - 0.5
@@ -297,6 +300,7 @@ def make_azulejos(tex, S=1024, n=4):
 
 # ------------------------------------------------------------------ grime
 def make_grime(gen, S=512):
+    """dirt that runs down below sills and ledges"""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32)
     u, v = x / S, y / S
     st = 0.6 * _noise(S, S, (2, 46), 1) + 0.4 * _noise(S, S, (4, 110), 2)
@@ -319,6 +323,7 @@ def make_grime(gen, S=512):
 
 # ------------------------------------------------------------------ geraniums
 def make_geranium(gen, S=512):
+    """four bunches of geraniums for the balconies"""
     out = Image.new('RGBA', (S * 2, S * 2), (52, 78, 30, 0))
     for k in range(4):
         rnd = random.Random(70 + k)

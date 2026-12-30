@@ -11,6 +11,13 @@ Wear.kerbs one row per kerb stone: {p: middle, a, b: its two ends [x, y, outward
 Style keys (street): wear 0..1.5, how much of it all (default 1); 0 leaves the ground as new.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Callable
+from collections.abc import Iterator
+from typing import TYPE_CHECKING
+
 import math, random
 import numpy as np
 from PIL import Image, ImageDraw
@@ -19,17 +26,25 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import substring, unary_union
 from shapely.prepared import prep
 
+if TYPE_CHECKING:
+    from shapely.geometry import GeometryCollection
+    from shapely.geometry import MultiPolygon
+    from shapely.geometry.base import BaseGeometry
+    from shapely.prepared import PreparedGeometry
+    from street_life import StreetLife
+
+
 LANE = 0.045  # the most a driving lane may differ from the terrain
 KERB = 0.18  # width of a kerb stone
 Z = dict(patch=4, seal=7, paint=10, track=13, dirt=16, crack=19, spot=22, leaf=26)  # the opaque ones lie lowest
 
 
-def smooth(t):
+def smooth(t: float | np.ndarray) -> float | np.ndarray:
     t = np.clip(t, 0, 1)
     return t * t * (3 - 2 * t)
 
 
-def lattice(x, y, cell, seed):
+def lattice(x: Any, y: Any, cell: float, seed: int) -> float | np.ndarray:
     """soft noise -1..1 of the place itself, the same whatever is around it"""
 
     def corner(i, j):
@@ -45,7 +60,7 @@ def lattice(x, y, cell, seed):
     ) * b
 
 
-def parts(g, kind):
+def parts(g: BaseGeometry, kind: str) -> list[BaseGeometry]:
     return [
         h
         for q in getattr(g, 'geoms', [g])
@@ -57,7 +72,18 @@ def parts(g, kind):
 class Relief:
     CELL = 0.25
 
-    def __init__(self, box, carr, solid, lanes, crossings, drains, k=1.0, seed=0, works=None):
+    def __init__(
+        self,
+        box: Polygon,
+        carr: Polygon,
+        solid: MultiPolygon,
+        lanes: list[LineString],
+        crossings: list[dict],
+        drains: list[LineString],
+        k: float = 1.0,
+        seed: int = 0,
+        works: GeometryCollection | None = None,
+    ) -> None:
         """solid, works: what the ground has to meet as it is (buildings; stairs and bridges, on the road too); lanes: [middle line of a lane]"""
         self.k, self.seed, self.box = k, seed, box
         x0, y0, x1, y1 = box.bounds
@@ -73,7 +99,8 @@ class Relief:
         self.rut = self.distance(ruts, True)
         self.ends = [(p, LineString([c['a'], c['b']])) for c in crossings for p in (c['a'], c['b'])]
 
-    def distance(self, geom, outside=False):
+    def distance(self, geom: BaseGeometry, outside: bool = False) -> np.ndarray:
+        """metres to the edge of a shape, on the grid"""
         im = Image.new('L', self.n, 0)
         d = ImageDraw.Draw(im)
 
@@ -98,7 +125,7 @@ class Relief:
             else np.full(a.shape, 99, np.float32)
         )
 
-    def at(self, field, x, y):
+    def at(self, field: np.ndarray, x: Any, y: Any) -> float | np.ndarray:
         j, i = (
             np.clip((np.asarray(v, float) - o) / self.CELL, 0, n - 1.001)
             for v, o, n in ((y, self.y0, self.n[1]), (x, self.x0, self.n[0]))
@@ -109,14 +136,15 @@ class Relief:
             field[j0 + 1, i0] * (1 - a) + field[j0 + 1, i0 + 1] * a
         ) * b
 
-    def road(self, x, y):
+    def road(self, x: Any, y: Any) -> float | np.ndarray:
         d = self.at(self.inside, x, y)
         fall = -0.032 + 0.046 * (1 - (1 - np.clip(d / 3.2, 0, 1)) ** 2)
         sag = 0.006 * lattice(x, y, 3.7, self.seed + 1) + 0.003 * lattice(x, y, 1.4, self.seed + 2)
         rut = -0.007 * np.exp(-((self.at(self.rut, x, y) / 0.33) ** 2))
         return self.k * (fall + (sag + rut) * smooth(d / 0.8)) * smooth(self.at(self.edge, x, y) / 2.5)
 
-    def walk(self, x, y):
+    def walk(self, x: float | np.ndarray, y: float | np.ndarray) -> float | np.ndarray:
+        """how much the pavement rises or sinks at these points"""
         x, y = np.asarray(x, float), np.asarray(y, float)
         z = 0.008 * lattice(x, y, 3.1, self.seed + 3) + 0.005 * lattice(x, y, 1.3, self.seed + 4)
         z = z - 0.024 * smooth((lattice(x, y, 2.3, self.seed + 5) - 0.45) / 0.4)  # sunken places
@@ -135,7 +163,15 @@ class Relief:
         return z * smooth(self.at(self.wall, x, y) / 0.9) * smooth(self.at(self.edge, x, y) / 2.5)
 
 
-def strip(pts, width, tile, u0=0.0, step=1.2, flip=False, whole=True):
+def strip(
+    pts: list[list] | LineString,
+    width: float,
+    tile: float,
+    u0: float = 0.0,
+    step: float = 1.2,
+    flip: bool = False,
+    whole: bool = True,
+) -> Iterator[list[list]]:
     """quads along a line, u along it (one unit every `tile` metres), v 1 on its left side (flip: on its right). whole: the picture spans the
     width; else it keeps its proportions"""
     l = pts if isinstance(pts, LineString) else LineString(pts)
@@ -166,7 +202,7 @@ def strip(pts, width, tile, u0=0.0, step=1.2, flip=False, whole=True):
         yield [[*B[i], u, vb], [*B[i + 1], w, vb], [*A[i + 1], w, va], [*A[i], u, va]]
 
 
-def sheet(x, y, a, b, yaw, uv=None):
+def sheet(x: float, y: float, a: Any, b: float, yaw: float, uv: float | None = None) -> list[list[float]]:
     """one rectangle, a by b half sizes. uv: metres per unit (a picture that repeats); without, the picture fills it once"""
     c, s = math.cos(yaw), math.sin(yaw)
 
@@ -182,7 +218,7 @@ def sheet(x, y, a, b, yaw, uv=None):
 
 
 class Wear:
-    def __init__(self, c, relief, lanes, lines):
+    def __init__(self, c: dict, relief: Relief, lanes: list[tuple[LineString, float]], lines: list[dict]) -> None:
         """c: the plan of the furniture (prep_site.py); lanes: [(middle line in the direction of travel, width)]; lines: markings"""
         self.c, self.f, self.lanes, self.lines = c, relief, lanes, lines
         self.rnd = random.Random(c['seed'] + 311)
@@ -193,22 +229,22 @@ class Wear:
         self.walk = unary_union([c['side'], c['ped']]).intersection(self.box)
         self.junctions = c['junctions']
 
-    def much(self, x, y):
+    def much(self, x: float, y: float) -> float:
         return self.st(x, y).get('wear', 1.0)
 
-    def yes(self, p, x, y):
+    def yes(self, p: float, x: float, y: float) -> bool:
         return self.rnd.random() < p * self.much(x, y)
 
-    def put(self, m, on, z, quads):
+    def put(self, m: str, on: str, z: str, quads: Iterator[list] | list[list]) -> None:
         for q in quads:
             self.rows.append({'m': m, 'on': on, 'z': Z[z], 'q': [[round(float(v), 4) for v in p] for p in q]})
 
-    def along(self, geom, least=0.4):
+    def along(self, geom: BaseGeometry, least: float = 0.4) -> list[LineString]:
         """the pieces of a line that lie in the site"""
         return [l for l in parts(geom.intersection(self.box), 'LineString') if l.length > least]
 
     # ------------------------------------------------------------ road
-    def paint(self):
+    def paint(self) -> None:
         """centre and edge lines, parking bays, zebras. The same rhythm everywhere: 3 m of dash, 4.5 m of gap"""
         for l in self.lines:
             L, w = LineString(l['pts']), l['w']
@@ -254,7 +290,8 @@ class Wear:
                     [sheet(p.x, p.y, 0.25, c['w'] / 2, t, 4.0)],
                 )
 
-    def wheels(self):
+    def wheels(self) -> None:
+        """the two tracks that tyres darken in each lane"""
         rnd = self.rnd
         for L, _w in self.lanes:
             for l in self.along(L):
@@ -291,7 +328,7 @@ class Wear:
                             )
                             self.put('track', 'r', 'track', strip(curve.offset_curve(o), 0.6, 8.0, rnd.random()))
 
-    def brake(self, L, end, p):
+    def brake(self, L: LineString, end: float, p: float) -> None:
         rnd = self.rnd
         n = rnd.uniform(2.5, 7.5)
         q = L.interpolate(max(end, 0))
@@ -302,7 +339,7 @@ class Wear:
             if rnd.random() < 0.85:
                 self.put('skid', 'r', 'track', strip(l.offset_curve(s + rnd.uniform(-0.04, 0.04)), 0.21, l.length))
 
-    def mended(self):
+    def mended(self) -> None:
         """patches, trenches of pipes with their bitumen joints, cracks"""
         rnd = self.rnd
         road = prep(self.c['carr'].buffer(-0.36))
@@ -343,7 +380,7 @@ class Wear:
                             rnd.uniform(3, 11),
                         )
 
-    def crack(self, p, t, n):
+    def crack(self, p: Point, t: float, n: float) -> None:
         d = (math.cos(t) * n / 2, math.sin(t) * n / 2)
         l = LineString([(p.x - d[0], p.y - d[1]), (p.x + d[0], p.y + d[1])])
         filled = self.rnd.random() < 0.45
@@ -351,7 +388,7 @@ class Wear:
             'seal' if filled else 'split', 'r', 'seal' if filled else 'crack', strip(l, 0.25, 4.0, self.rnd.random())
         )
 
-    def patch(self, x, y, a, b, t, road):
+    def patch(self, x: float, y: float, a: float, b: float, t: float, road: PreparedGeometry) -> None:
         c, s = math.cos(t), math.sin(t)
         P = [(x + c * u * a - s * v * b, y + s * u * a + c * v * b) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         if not road.contains(Polygon(P)):
@@ -361,7 +398,7 @@ class Wear:
             for p, q in zip(P, P[1:] + P[:1]):
                 self.put('seal', 'r', 'seal', strip([p, q], 0.16, 4.0, self.rnd.random()))
 
-    def trench(self, p, t, half):
+    def trench(self, p: Point, t: float, half: float) -> None:
         d = (math.cos(t) * 25, math.sin(t) * 25)
         l = LineString([(p.x - d[0], p.y - d[1]), (p.x + d[0], p.y + d[1])]).intersection(self.c['carr'].buffer(-0.1))
         l = next((g for g in parts(l, 'LineString') if g.distance(p) < 0.1), None)
@@ -373,7 +410,7 @@ class Wear:
         for o in (-half, half):
             self.put('seal', 'r', 'seal', strip(l.offset_curve(o), 0.16, 4.0, self.rnd.random()))
 
-    def parked(self):
+    def parked(self) -> None:
         """what drips from an engine while the car stands"""
         rnd = self.rnd
         for g in parts(self.c['park_zone'].intersection(self.box), 'Polygon'):
@@ -384,7 +421,8 @@ class Wear:
                     self.put(f'oil_{rnd.randrange(3)}', 'r', 'spot', [sheet(x, y, r, r, rnd.uniform(0, 6.28))])
 
     # ------------------------------------------------------------ gutter and kerb
-    def gutter(self, trees):
+    def gutter(self, trees: list) -> None:
+        """dirt, moss and leaves along the kerb"""
         rnd = self.rnd
         T = unary_union([Point(p).buffer(6) for p in trees]) if trees else Polygon()
         T = prep(T)
@@ -428,7 +466,7 @@ class Wear:
                         ),
                     )
 
-    def channel(self):
+    def channel(self) -> None:
         """dirt, moss and leaves along the drain of a pedestrian street"""
         rnd = self.rnd
         for L in self.c.get('drains', []):
@@ -486,7 +524,7 @@ class Wear:
                             ),
                         )
 
-    def border(self):
+    def border(self) -> None:
         """where paving ends in grass or earth: moss creeps in, tufts grow over the edge"""
         rnd = self.rnd
         self.edge = []
@@ -504,6 +542,7 @@ class Wear:
                     ]
 
     def stones(self):
+        """cuts the kerb into stones, some of them chipped or sunk"""
         rnd = self.rnd
         for pts in self.c['curb_lines']:
             L = LineString(pts)
@@ -546,7 +585,7 @@ class Wear:
                     )
 
     # ------------------------------------------------------------ paving
-    def paving(self, spots, busy):
+    def paving(self, spots: list[dict], busy: list) -> None:
         """spots: stains {k, x, y, r, yaw} the street planner strewed; busy: places where people stand (doors of shops, benches)"""
         rnd = self.rnd
         for r in spots:
@@ -631,7 +670,7 @@ class Wear:
                     for q, w in zip(g, g[1:] + g[:1]):
                         self.put('split', 'w', 'crack', strip([q[:2], w[:2]], 0.10, 4.0, rnd.random()))
 
-    def yards(self):
+    def yards(self) -> None:
         """concrete yards: what drips from trucks, cracks, places mended"""
         rnd = self.rnd
         for g in parts(self.c.get('concrete', Polygon()).intersection(self.box).buffer(-0.9), 'Polygon'):
@@ -655,7 +694,7 @@ class Wear:
                             [sheet(x, y, rnd.uniform(0.4, 0.9), rnd.uniform(0.3, 0.7), self.c['angle'], 3.0)],
                         )
 
-    def weeds(self, put):
+    def weeds(self, put: Callable) -> None:
         """tufts in the joints: at the foot of walls and behind the kerb. put: StreetLife.put"""
         rnd = self.rnd
         spots = [
@@ -681,7 +720,7 @@ class Wear:
                         k=rnd.randrange(9),
                     )
 
-    def run(self, life):
+    def run(self, life: StreetLife) -> None:
         """life: the StreetLife of this place, after its run; the weeds go to its pieces"""
         trees = [(p['x'], p['y']) for p in life.props if p['k'] in (0, 11)] + [
             r['p'][:2] for r in life.c.get('given', []) if r['k'].startswith('tree|')

@@ -6,11 +6,21 @@ A style sets how much of each kind it has with street["clutter"]: 1 is an ordina
 "bills" (posters) belong to the walls: scripts/facade.py.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 import json, math, random
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.prepared import prep
 from shapely.strtree import STRtree
+
+if TYPE_CHECKING:
+    from shapely.prepared import PreparedGeometry
+    from street_life import StreetLife
+
 
 DEFAULT = {
     'bikes': 1,
@@ -27,7 +37,7 @@ DEFAULT = {
 }
 
 
-def amount(street, kind):
+def amount(street: dict, kind: str) -> float:
     """how much of a kind a style's "street" settings ask for"""
     v = street.get('clutter', {})
     return v.get(kind, DEFAULT[kind]) if isinstance(v, dict) else v
@@ -76,7 +86,7 @@ DEEP = {
 }  # how far pieces stick out of a wall
 
 
-def box_at(x, y, yaw, L, W, o=0.0):
+def box_at(x: float, y: float, yaw: float, L: float, W: float, o: float = 0.0) -> Polygon:
     """rectangle L along yaw, W across it; o: its middle lies that far to the left of (x, y)"""
     c, s = math.cos(yaw), math.sin(yaw)
     x, y = x - s * o, y + c * o
@@ -91,7 +101,7 @@ def box_at(x, y, yaw, L, W, o=0.0):
 class Wall:
     """one run of facade, seen like the facade planner does: u along it, out of it, up from the ground floor"""
 
-    def __init__(self, g, base):
+    def __init__(self, g: dict, base: float) -> None:
         (x0, y0), (x1, y1) = g['start'], g['end']
         self.g, self.x, self.y, self.base = g, x0, y0, base
         self.L = math.dist((x0, y0), (x1, y1))
@@ -100,13 +110,13 @@ class Wall:
         self.holes, self.things = [], []
         self.line = LineString([(x0, y0), (x1, y1)])
 
-    def at(self, u, out=0.0):
+    def at(self, u: float, out: float = 0.0) -> tuple[float, float]:
         return self.x + self.dx * u - self.dy * out, self.y + self.dy * u + self.dx * out
 
-    def uv(self, x, y):
+    def uv(self, x: Any, y: float) -> tuple[float, float]:
         return (x - self.x) * self.dx + (y - self.y) * self.dy, -(x - self.x) * self.dy + (y - self.y) * self.dx
 
-    def plain(self, u, z0, z1, w=0.3):
+    def plain(self, u: float, z0: float, z1: float, w: float = 0.3) -> bool:
         """whether the wall is bare there"""
         return (
             w < u < self.L - w
@@ -117,7 +127,8 @@ class Wall:
 
 
 class Clutter:
-    def __init__(self, life):
+    def __init__(self, life: StreetLife) -> None:
+        """life: the streets as street_life.py planned them, with all that stands there already"""
         c = self.c = life.c
         self.life, self.rnd = life, random.Random(c['seed'] + 4242)
         self.shapes, self.holes = [], []  # footprints of what is placed here; pits in the pavement
@@ -139,15 +150,16 @@ class Clutter:
             else Point(1e6, 0).buffer(1)
         )
 
-    def how(self, kind, x, y):
+    def how(self, kind: str, x: float, y: float) -> float:
         return amount(self.life.st_at(x, y), kind)
 
-    def most(self, kind):
+    def most(self, kind: str) -> float:
         """the highest amount in any style that is used here"""
         return max((amount(s, kind) for s in self.c.get('styles_here') or [self.life.st]), default=0)
 
     # ------------------------------------------------------------ the fronts
-    def _walls(self):
+    def _walls(self) -> None:
+        """the fronts at street level with the stretches that doors and windows take"""
         by = {}
         for g in self.c.get('segments', []):
             if math.dist(g['start'], g['end']) > 1.0:
@@ -197,7 +209,14 @@ class Clutter:
         self.keep_p = prep(self.keep)
 
     # ------------------------------------------------------------ placing
-    def ok(self, shape, area=None, gap=0.12, doors=True, solid=True):
+    def ok(
+        self,
+        shape: Polygon,
+        area: PreparedGeometry | None = None,
+        gap: float = 0.12,
+        doors: bool = True,
+        solid: bool = True,
+    ) -> bool:
         """whether something with this footprint can stand here"""
         if (
             not self.box.contains(shape)
@@ -218,11 +237,11 @@ class Clutter:
             for a, b, r in self.life.solid
         )
 
-    def keep_off(self, shape):
+    def keep_off(self, shape: Polygon) -> None:
         x, y = shape.centroid.coords[0]
         self.shapes.append((shape, x, y, max(math.dist((x, y), p) for p in shape.exterior.coords)))
 
-    def claim(self, shape):
+    def claim(self, shape: Polygon) -> None:
         self.keep_off(shape)
         m = list(shape.minimum_rotated_rectangle.exterior.coords)
         a, b = sorted(zip(m[:2], m[1:3]), key=lambda e: math.dist(*e), reverse=True)
@@ -235,19 +254,30 @@ class Clutter:
             t = L * ((i + 0.5) / n - 0.5)
             self.life.take(cx + ux * t, cy + uy * t, r)
 
-    def put(self, kit, x, y, /, yaw=0.0, z=None, up=0.0, sx=1.0, **kw):
+    def put(
+        self,
+        kit: str,
+        x: float,
+        y: float,
+        /,
+        yaw: float = 0.0,
+        z: float | None = None,
+        up: float = 0.0,
+        sx: float = 1.0,
+        **kw,
+    ) -> None:
         self.life.put(kit, x, y, yaw=yaw, z=z, up=up, **kw)
         if sx != 1.0:
             self.life.rows[-1]['s'] = [round(sx, 4), 1, 1]
 
-    def at_kerb(self, x, y, along):
+    def at_kerb(self, x: float, y: float, along: float) -> bool:
         """whether a place in the parking lane has a straight kerb beside it (at a junction the lane opens up)"""
         c, s = math.cos(along), math.sin(along)
         ends = [Point(x + c * u, y + s * u) for u in (-2.2, 0, 2.2)]
         d = [self.c['curb'].distance(p) for p in ends]
         return max(d) < 1.9 and max(d) - min(d) < 0.5 and all(math.dist((x, y), j) > 11 for j in self.c['junctions'])
 
-    def curb_points(self, step=1.0, inside=2.5):
+    def curb_points(self, step: float = 1.0, inside: float = 2.5) -> list[dict]:
         """samples along the kerbs, in random order: straight, away from corners and junctions"""
         q = [
             s
@@ -262,12 +292,12 @@ class Clutter:
         """width that is left between something that ends `off` metres from the road edge and the houses"""
         return q['W'] - off
 
-    def fronts(self):
+    def fronts(self) -> list[Wall]:
         w = [w for w in self.walls if w.g['street'] and w.g['z0'] <= 0.01 and w.L > 2.0]
         self.rnd.shuffle(w)
         return w
 
-    def street_width(self, w, u, reach=14.0):
+    def street_width(self, w: Wall, u: float, reach: float = 14.0) -> float:
         """open ground in front of a wall, up to the next house or the road"""
         a, b = w.at(u, 0.1), w.at(u, reach)
         r = LineString([a, b])
@@ -279,7 +309,7 @@ class Clutter:
         return d
 
     # ------------------------------------------------------------ first the big things (before the parked cars and the terraces)
-    def scaffolds(self):
+    def scaffolds(self) -> None:
         """one front in about thirty is being repaired"""
         done = []
         if not self.most('scaffold'):
@@ -334,7 +364,7 @@ class Clutter:
                 break
         self.sites = done
 
-    def skips(self):
+    def skips(self) -> None:
         """builders' skips and site toilets take a parking space, close to the scaffolding when there is some"""
         pk = self.c['park_zone']
         if pk.is_empty or not self.most('works'):
@@ -487,7 +517,7 @@ class Clutter:
                             self.claim(a)
                 break
 
-    def parked_mopeds(self):
+    def parked_mopeds(self) -> None:
         """rows of scooters across the parking lane"""
         pk = self.c['park_zone']
         if pk.is_empty or not self.most('mopeds'):
@@ -516,7 +546,7 @@ class Clutter:
                                 n += 1
                     s += r.uniform(24, 46) if n else 8
 
-    def moped(self, x, y, yaw):
+    def moped(self, x: float, y: float, yaw: float) -> None:
         r = self.rnd
         self.put(
             'moped',
@@ -529,7 +559,8 @@ class Clutter:
         )
 
     # ------------------------------------------------------------ then the small ones
-    def bike(self, x, y, yaw, tip=0.0):
+    def bike(self, x: float, y: float, yaw: float, tip: float = 0.0) -> None:
+        """one parked bicycle, locked or lying"""
         r = self.rnd
         st = r.choice(['city', 'city', 'sport'])
         self.put(
@@ -543,7 +574,8 @@ class Clutter:
             tip=tip,
         )
 
-    def bikes(self):
+    def bikes(self) -> None:
+        """bicycles at racks, posts and walls"""
         r = self.rnd
         for p in self.life.props:
             d = self.how('bikes', p['x'], p['y'])
@@ -590,7 +622,7 @@ class Clutter:
                     self.claim(shape)
                     break
 
-    def free_beside(self, shape, post):
+    def free_beside(self, shape: Polygon, post: dict[str, float]) -> bool:
         """like ok(), but the post itself may be there"""
         keep = self.life.solid
         self.life.solid = [q for q in keep if math.hypot(q[0] - post['x'], q[1] - post['y']) > 0.05]
@@ -606,7 +638,7 @@ class Clutter:
             )
         ) or (good and not self.house.intersects(shape.buffer(CLEAR)))
 
-    def scooters(self):
+    def scooters(self) -> None:
         """shared electric scooters near the kerb, a few mopeds along the walls of streets without parking"""
         r = self.rnd
         last = []
@@ -681,6 +713,7 @@ class Clutter:
                 self.claim(shape)
 
     def deliveries(self):
+        """parcels, crates and hand trucks in front of open shops"""
         r = self.rnd
         for s in self.life.shops:
             if not s['open'] or r.random() > 0.38 * self.how('deliveries', s['x'], s['y']):
@@ -732,7 +765,8 @@ class Clutter:
                 self.put('gas_bottles', *p, yaw=a, seed=r.randrange(4))
                 self.claim(shape)
 
-    def columns(self):
+    def columns(self) -> None:
+        """advertising columns on wide pavements"""
         if not self.most('columns'):
             return
         r, done = self.rnd, []
@@ -757,7 +791,7 @@ class Clutter:
                 done.append((x, y))
 
     # ------------------------------------------------------------ overhead
-    def ground_under(self, a, b):
+    def ground_under(self, a: tuple[float, float], b: tuple[float, float]) -> tuple[float, bool]:
         """(highest ground below a wire, whether it crosses a road)"""
         l = LineString([a, b])
         return max(
@@ -841,7 +875,7 @@ class Clutter:
                 )
                 done.append(a)
 
-    def poles(self):
+    def poles(self) -> None:
         """villages, suburbs, yards: a line of poles beside the road, with a wire to the houses"""
         if not self.most('poles'):
             return
@@ -918,7 +952,7 @@ class Clutter:
                 a = math.atan2(y1 - y0, x1 - x0)
                 self.put('pole_wires', (x0 + x1) / 2, (y0 + y1) / 2, yaw=a, z=z0 + h, sx=D / Lk, L=Lk, n=n, dz=dz)
 
-    def drop(self, x, y, z):
+    def drop(self, x: float, y: float, z: float) -> None:
         """the wire from a pole to the closest house"""
         best = None
         for w in self.walls:
@@ -956,14 +990,14 @@ class Clutter:
             )
 
     # ------------------------------------------------------------
-    def early(self):
+    def early(self) -> None:
         self.sites = []
         self.works()
         self.scaffolds()
         self.skips()
         self.parked_mopeds()
 
-    def late(self):
+    def late(self) -> None:
         self.columns()
         self.bikes()
         self.scooters()

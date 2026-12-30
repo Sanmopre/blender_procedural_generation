@@ -24,6 +24,10 @@ Parts of real places may carry "map": {height, roof_height, roof_shape, roof_col
 and buildings "kind" and "name" (scripts/landmarks.py: churches, markets, town halls...).
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterator
+
 import argparse, itertools, math, os, re, sys
 from dataclasses import dataclass, field
 
@@ -68,7 +72,7 @@ NAMED = {
 }
 
 
-def _pseg(p, a, b):
+def _pseg(p: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> float:
     ax, ay = a
     bx, by = b
     px, py = p
@@ -78,7 +82,7 @@ def _pseg(p, a, b):
     return math.hypot(px - ax - u * dx, py - ay - u * dy)
 
 
-def area(poly):
+def area(poly: list[tuple[float, float]]) -> float:
     a = 0
     for i in range(len(poly)):
         x0, y0 = poly[i]
@@ -87,7 +91,7 @@ def area(poly):
     return a / 2
 
 
-def convex(poly, tol=0.02):
+def convex(poly: list[tuple[float, float]], tol: float = 0.02) -> bool:
     n = len(poly)
     for i in range(n):
         p0, p1, p2 = poly[i - 1], poly[i], poly[(i + 1) % n]
@@ -98,7 +102,7 @@ def convex(poly, tol=0.02):
     return True
 
 
-def inside(pt, poly):
+def inside(pt: tuple[float, float], poly: list[tuple[float, float]]) -> bool:
     x, y = pt
     c = False
     n = len(poly)
@@ -112,7 +116,7 @@ def inside(pt, poly):
     return c
 
 
-def plot_of(b):
+def plot_of(b: dict) -> dict[str, float]:
     """what the rules of a style ask about a real building"""
     q = [clean(p['exterior']) for part in b['parts'] if part['floors_above'] > 0 for p in part['polys']]
     q = [r if area(r) > 0 else r[::-1] for r in q if len(r) > 2]
@@ -135,7 +139,7 @@ def roof_cover(P):
     return k
 
 
-def facing(s, e, st):
+def facing(s: tuple[float, float], e: tuple[float, float], st: dict) -> int | None:
     """1 the run looks where the building looks (its street, by default), 0 a side, -1 the back"""
     if st.get('front') is None:
         return None
@@ -160,7 +164,7 @@ class Options:
 class TownPlanner:
     """buildings of a map or a layout -> the plan of their models. run() takes the steps in order; each leaves its result in the planner"""
 
-    def __init__(self, source, osm, o):
+    def __init__(self, source: dict, osm: dict, o: Options) -> None:
         """source: the buildings (scripts/extract_catastro.py, scripts/layout.py, scripts/district.py); osm: the streets, or {}"""
         self.source, self.osm, self.o = source, osm, o
         self.preset, self.zones, self.presets = o.preset, o.zones, {}
@@ -189,7 +193,7 @@ class TownPlanner:
         self.facades = facade.Facades()
         self.style_of, self.base_of, self.pavement_of = {}, {}, {}
 
-    def run(self):
+    def run(self) -> dict:
         """all the steps; -> the plan"""
         self.zone_styles()
         self.read_parts()
@@ -204,7 +208,7 @@ class TownPlanner:
         self.dress_roofs()
         return self.result()
 
-    def read_streets(self):
+    def read_streets(self) -> None:
         """street lines (any highway=*) in the frame of this place"""
         dx, dy = self.osm['center_utm'][0] - self.cx, self.osm['center_utm'][1] - self.cy
         for w in self.osm['ways']:
@@ -249,13 +253,13 @@ class TownPlanner:
                                 p['floors_above'] = max(1, round(p['floors_above'] * want / had))
             print('styles by zone:', count)
 
-    def street_near(self, p):
+    def street_near(self, p: tuple[float, float]) -> float:
         """1 where a seam in the wall would be seen"""
         return (
             1.0 if self.street_lines and any(_pseg(p, a, b) < 12 for a, b, _ in self.street_grid.at(*p, 12.0)) else 0.2
         )
 
-    def outlines(self, q):
+    def outlines(self, q: dict[str, list[list]]) -> list[list[tuple]]:
         """a polygon of the map as rings without holes: one with courtyards becomes touching pieces, whose walls inside vanish"""
         ring = [(x - self.cx, y - self.cy) for x, y in q['exterior']]
         holes = [
@@ -276,11 +280,11 @@ class TownPlanner:
             )
         ]
 
-    def bld_centroid(self, b):
+    def bld_centroid(self, b: dict) -> tuple[float, float]:
         pts = [p for f in b['footprint'] for p in f['exterior']]
         return sum(p[0] for p in pts) / len(pts) - self.cx, sum(p[1] for p in pts) / len(pts) - self.cy
 
-    def faces_street(self, s, e):
+    def faces_street(self, s: tuple[float, float], e: tuple[float, float]) -> bool:
         """facade run s->e (left = outward): is there an OSM street/path within ~12 m in front of it?"""
         if not self.street_lines:
             return True
@@ -292,7 +296,7 @@ class TownPlanner:
                 return True
         return False
 
-    def read_parts(self):
+    def read_parts(self) -> None:
         """every part of every building as rings, those near the centre cleaned and designed"""
         self.core = {
             bi
@@ -401,7 +405,7 @@ class TownPlanner:
                 if p['b'] not in self.chosen and p['floors'] > 0 and _box.intersects(Polygon(p['poly']).buffer(0)):
                     self.chosen[p['b']] = self.source['buildings'][p['b']]
 
-    def choose_styles(self):
+    def choose_styles(self) -> None:
         """the looks of every building: family, colours, height of the floors..."""
         own_boxes = {}
         for p in self.pieces:
@@ -446,7 +450,7 @@ class TownPlanner:
         for bi, st in self.styles.items():
             self.fit_storeys(bi, st)
 
-    def fit_storeys(self, bi, st):
+    def fit_storeys(self, bi: float, st: dict) -> None:
         """mapped heights: the storeys of the tallest part that has one become a little higher or lower"""
         q = [
             P
@@ -461,7 +465,7 @@ class TownPlanner:
             k = (wall - st['ground_h']) / (P['floors'] - 1) / st['upper_h']
             st['upper_h'] = round(st['upper_h'] * min(max(k, 0.88), 1.22), 1)
 
-    def part_height(self, P):
+    def part_height(self, P: dict) -> float:
         """height of the walls above the ground floor"""
         st = self.styles.get(P['b'])
         if P['floors'] <= 0:
@@ -470,7 +474,7 @@ class TownPlanner:
             return P['map']['wall']
         return st['ground_h'] + (P['floors'] - 1) * st['upper_h'] if st else GROUND_H_RES + (P['floors'] - 1) * UPPER_H
 
-    def set_heights(self):
+    def set_heights(self) -> None:
         """how high the walls of every part are"""
         for P in self.pieces:
             P['H'] = self.part_height(P)
@@ -488,7 +492,7 @@ class TownPlanner:
         self.ground = lambda x, y: height(x, y) - middle
         self.set_bases()
 
-    def pavement(self, bi):
+    def pavement(self, bi: int) -> float:
         """height of the pavement over the ground, as in prep_site.py"""
         name = self.styles[bi].get('zone') if bi in self.styles else None
         look = self.presets.get(name, {}) if self.zones and name else self.preset
@@ -544,7 +548,7 @@ class TownPlanner:
                 self.styles[bi]['base'] = round(self.base[bi], 3)
                 self.styles[bi]['found'] = round(self.base[bi] - lo + 1.2, 2)
 
-    def over(self, j, bi):
+    def over(self, j: int, bi: int) -> float:
         """height of the walls of part j above the ground floor of the building bi"""
         Q = self.pieces[j]
         return (
@@ -553,7 +557,8 @@ class TownPlanner:
             else Q['H']
         )
 
-    def lookup(self, pt, self_idx):
+    def lookup(self, pt: tuple[float, float], self_idx: float | None) -> int | None:
+        """the roof piece at a point, other than its own"""
         best = None
         for j in self.piece_grid.at(pt[0], pt[1], 0.1):
             if j == self_idx:
@@ -691,7 +696,7 @@ class TownPlanner:
                 c['same' if self.pieces[j]['b'] == P['b'] else 'other'] += 1 / n
         return c
 
-    def tiled(self, P):
+    def tiled(self, P: dict) -> str | None:
         """does the part get tiles or slates? The map wins over the style"""
         st = self.styles[P['b']]
         if P['rf'] or P['floors'] <= 0:
@@ -701,7 +706,7 @@ class TownPlanner:
             return None
         return (shape or 'any') if shape or st['pitched'] else None
 
-    def cover(self, group, shape):
+    def cover(self, group: list[int], shape: str) -> list[dict]:
         """the roof over parts of one building that end at the same height"""
         P = self.pieces[group[0]]
         st = self.styles[P['b']]
@@ -785,7 +790,7 @@ class TownPlanner:
             )
         return rows
 
-    def make_roofs(self):
+    def make_roofs(self) -> None:
         """tiled roofs over any outline (scripts/roofs.py)"""
         groups = {}
         for i, P in enumerate(self.pieces):
@@ -816,7 +821,7 @@ class TownPlanner:
                             )
                         )
 
-    def street_name(self, s, e):
+    def street_name(self, s: tuple[float, float], e: tuple[float, float]) -> str:
         """name of the closest street, shortened like on the tiles: CALLE PUERTO -> C/ PUERTO"""
         m = ((s[0] + e[0]) / 2, (s[1] + e[1]) / 2)
         close = [(_pseg(m, a, b), n) for a, b, n in self.street_grid.at(*m, 25.0) if n]
@@ -827,7 +832,7 @@ class TownPlanner:
             n = n.replace(a, b)
         return n if len(n) < 26 else n[:25].rsplit(' ', 1)[0]
 
-    def inner_corner(self, g, p, tol=0.45):
+    def inner_corner(self, g: dict, p: tuple[float, float], tol: float = 0.45) -> int:
         """does another exposed wall come out of the facade run g next to its end p (concave corner)?"""
         L = math.dist(g['start'], g['end'])
         n = (-(g['end'][1] - g['start'][1]) / L, (g['end'][0] - g['start'][0]) / L)
@@ -843,7 +848,7 @@ class TownPlanner:
         j = self.lookup(q, g['part_i'])
         return 1 if j is not None and self.pieces[j]['floors'] > g['first_floor'] else 0
 
-    def on_roof(self, g):
+    def on_roof(self, g: dict) -> int:
         """does the facade run rise out of a tiled roof (a lower part with a pitched roof right in front of it)?"""
         if g['z0'] < 0.5:
             return 0
@@ -857,7 +862,7 @@ class TownPlanner:
                 return 1
         return 0
 
-    def index_walls(self):
+    def index_walls(self) -> None:
         """to find the walls and parts next to a place"""
         for g in self.segments:
             for a, b in ((g['start'], g['end']), (g['end'], g['start'])):
@@ -874,7 +879,7 @@ class TownPlanner:
         self.base_of = {self.bids[bi]: z for bi, z in self.base.items() if bi in self.bids}
         self.pavement_of = {self.bids[bi]: self.pavement(bi) for bi in self.styles}
 
-    def dress_walls(self):
+    def dress_walls(self) -> None:
         """every window, door, moulding and ornament of the walls (scripts/facade.py)"""
         for si, g in enumerate(self.segments):
             (ax, ay), (bx, by_) = g['start'], g['end']
@@ -1002,7 +1007,7 @@ class TownPlanner:
                             st,
                         )
 
-    def buildings(self):
+    def buildings(self) -> list[dict]:
         """the looks of every building, with its number"""
         bl_out = []
         for bi in sorted(self.chosen):
@@ -1011,7 +1016,7 @@ class TownPlanner:
             bl_out.append(st)
         return bl_out
 
-    def result(self):
+    def result(self) -> dict:
         """the plan, as blender/build.py and prep_site.py read it"""
         return {
             'center_utm': [self.cx, self.cy],
@@ -1029,7 +1034,7 @@ class TownPlanner:
             'shops': self.facades.shops,
         }
 
-    def summary(self):
+    def summary(self) -> Iterator[str]:
         """what was planned, for the log"""
         f, bases = self.facades, self.base.values()
         yield f'facades: {len(f.openings)} openings, {len(f.trims)} mouldings, {len(f.decor)} pieces of {len({d["k"] for d in f.decor})} kinds'
@@ -1039,7 +1044,7 @@ class TownPlanner:
         yield f'buildings {len(self.chosen)}, parts {len(self.parts)}, pitched {sum(p["roof"] for p in self.parts)}, segments {len(self.segments)}, with windows {sum(s["windows"] for s in self.segments)}'
 
 
-def options(argv):
+def options(argv: list[str]) -> tuple:
     """the command line -> (arguments, Options)"""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('source')
@@ -1061,7 +1066,7 @@ def options(argv):
     return a, Options(a.radius, tuple(a.offset), a.ring, a.block, a.middle, a.dem, preset, zones)
 
 
-def main():
+def main() -> None:
     a, o = options(sys.argv[1:])
     planner = TownPlanner(read_json(a.source), read_json(a.osm) if a.osm else {}, o)
     write_json(a.out, plans.check(planner.run(), plans.TownPlan, 'the plan of the buildings'), indent=1)

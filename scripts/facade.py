@@ -17,6 +17,11 @@ The Spanish families, picked by year and use (or by the weights of the style pre
 More families (lofts, towers, houses, cottages, sheds...) live in families.py.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Callable
+
 import json, math, random
 from typing import ClassVar
 import families, shops
@@ -35,7 +40,7 @@ WALLS = {
 }
 
 
-def rule(preset, plot):
+def rule(preset: dict, plot: dict[str, float]) -> None:
     """first of the "real" rules of a style that fits a building of a real place. plot: area (m2), simple (convex outline), floors"""
     for r in (preset or {}).get('real', []):
         lo, hi = r.get('area', [0, 1e9])
@@ -45,7 +50,7 @@ def rule(preset, plot):
     return None
 
 
-def family(year, use, rnd, preset=None):
+def family(year: int, use: str, rnd: random.Random, preset: dict | None = None) -> str:
     if preset and preset.get('families'):  # weights given by the style
         return rnd.choices(list(preset['families']), list(preset['families'].values()))[0]
     if 'publicServices' in use:
@@ -195,7 +200,7 @@ LIT = (0.35, 0.10, 0.15, 0.20, 0.20)  # windows that stay dark at night, and the
 
 
 class Facades:
-    def __init__(self):
+    def __init__(self) -> None:
         self.openings, self.trims, self.decor = [], [], []
         self.holes = []  # openings of the current run: u0, u1, z0, z1
         self.rolled = []  # its closed roller shutters: middle, width, height, where their face lies
@@ -206,7 +211,7 @@ class Facades:
         self.feet = []
 
     # ------------------------------------------------------------ slopes: g['gz'] = pavement in front of the run, every metre or so
-    def street_z(self, u):
+    def street_z(self, u: float) -> float:
         """pavement at u, relative to the ground floor"""
         z = self.g.get('gz')
         if not z:
@@ -219,17 +224,17 @@ class Facades:
         z = self.g.get('gz')
         return bool(z) and max(max(z), -min(z)) > 0.06
 
-    def shift(self, u, z):
+    def shift(self, u: float, z: float) -> float:
         """how far something of the ground floor moves with the pavement"""
         if not self.sloped() or z >= self.st['ground_h'] * 0.92 or self.st['family'] == 'tower':
             return 0.0
         return round(min(self.street_z(u), 0.35), 2)
 
-    def buried(self, u, z, sill=0.6):
+    def buried(self, u: float, z: float, sill: float = 0.6) -> bool:
         return self.sloped() and self.street_z(u) > z + sill
 
     # ------------------------------------------------------------ local frame of the current run
-    def at(self, u, out=0.0, z=0.0):
+    def at(self, u: float, out: float = 0.0, z: float = 0.0) -> list[float]:
         g = self.g
         return [
             round(g['sx'] + g['dx'] * u - g['dy'] * out, 4),
@@ -252,7 +257,10 @@ class Facades:
         'weather',
     )
 
-    def put(self, kit, u, z, /, out=0.0, s=(1, 1, 1), yaw=0.0, **kw):
+    def put(
+        self, kit: str, u: float, z: float, /, out: float = 0.0, s: tuple[float, ...] = (1, 1, 1), yaw: Any = 0.0, **kw
+    ) -> None:
+        """places a piece at u along the wall and height z, unless it would be below the ground"""
         if kit not in self.STAYS:
             if self.buried(u, z + (kw.get('z') or 0)):
                 return
@@ -270,7 +278,7 @@ class Facades:
             }
         )
 
-    def pane(self, u, z, /, i=0, **kw):
+    def pane(self, u: float, z: float, /, i: int = 0, **kw) -> None:
         """a window picture. Two homes in three light up at night, some earlier and longer than others (materials.py, LIT_SHARE)"""
         p = self.at(u, 0, z)
         home = random.Random(
@@ -281,7 +289,8 @@ class Facades:
             'pane', u, z, i=2 * when + i % 2, lit=True, **kw
         )
 
-    def cut(self, u, z, /, **kw):
+    def cut(self, u: float, z: float, /, **kw) -> None:
+        """cuts an opening, moved with the ground on a slope"""
         if self.buried(u, z + (kw.get('z') or 0)):
             return
         d = self.shift(u, z)
@@ -298,7 +307,7 @@ class Facades:
             }
         )
 
-    def strip(self, m, u0, u1, y0, y1, z0, z1, op=1):
+    def strip(self, m: str, u0: float, u1: float, y0: float, y1: float, z0: float, z1: float, op: int = 1) -> None:
         """a moulding. The plinth (everything below 1.3 m) follows a sloping pavement in steps"""
         gz = self.g.get('gz')
         if gz and op == 1 and z0 < -1 and self.sloped():
@@ -312,7 +321,7 @@ class Facades:
             return
         self._strip(m, u0, u1, y0, y1, z0, z1, op)
 
-    def lower_windows(self):
+    def lower_windows(self) -> None:
         """where the street falls away by a storey or more: windows between the door down there and the ground floor"""
         feet, self.feet = self.feet, []
         top = self.st['ground_h'] - 0.5
@@ -325,7 +334,7 @@ class Facades:
                     u, 0, min(1.1, w), 1.35, k, fr=min(self.st['fr'], 4), sur='flat', leaves=2 if w > 0.9 else 1
                 )
 
-    def _strip(self, m, u0, u1, y0, y1, z0, z1, op=1):
+    def _strip(self, m: str, u0: float, u1: float, y0: float, y1: float, z0: float, z1: float, op: int = 1) -> None:
         self.trims.append(
             {
                 'm': m,
@@ -337,11 +346,11 @@ class Facades:
             }
         )
 
-    def frieze(self):
+    def frieze(self) -> bool:
         """a public building with a name has a plain band for it under the cornice; the windows of the top floor are lower there"""
         return bool((self.st.get('centre') or {}).get('sign')) and self.g['floors'] > 1 and self.st['upper_h'] >= 2.9
 
-    def clear(self, u0, u1, z0, z1, mould=0.38):
+    def clear(self, u0: float, u1: float, z0: float, z1: float, mould: float = 0.38) -> bool:
         """no opening of this run, with the mouldings around it, and no pilaster in this piece of wall"""
         return not any(
             a - mould < u1 and b + mould > u0 and c - 0.05 < z1 and d + mould > z0 for a, b, c, d in self.holes
@@ -349,8 +358,22 @@ class Facades:
 
     # ------------------------------------------------------------ openings
     def window(
-        self, u, z, w, h, sill, arch='flat', fr=0, sur='none', hood=None, rec=0.20, blind=None, simple=False, **frame
-    ):
+        self,
+        u: float,
+        z: float,
+        w: float,
+        h: float,
+        sill: float,
+        arch: str = 'flat',
+        fr: float = 0,
+        sur: Any = 'none',
+        hood: str | None = None,
+        rec: float = 0.20,
+        blind: bool | None = None,
+        simple: bool = False,
+        **frame,
+    ) -> None:
+        """an opening with glass, frame, sill, surround and hood"""
         rnd = self.rnd
         if self.buried(u, z, sill):
             return
@@ -386,7 +409,9 @@ class Facades:
                 rec=rec,
             )
 
-    def upper_cell(self, u, z, bw, kind, f, top, above, flowers):
+    def upper_cell(
+        self, u: float, z: float, bw: float, kind: str, f: int, top: bool, above: str, flowers: float
+    ) -> None:
         """one bay of one upper floor. kind: W window, B balcony, M glazed bay, L long balcony door"""
         st, rnd, fam = self.st, self.rnd, self.st['family']
         fr, sur = st['fr'], st['sur']
@@ -519,7 +544,7 @@ class Facades:
             elif fam != 'civic' and rnd.random() < 0.10:
                 self.ac(u, z + 0.12)
 
-    def balcony_set(self, u, z, w, d):
+    def balcony_set(self, u: float, z: float, w: float, d: float) -> None:
         """a chair or two and a towel on a deep terrace"""
         rnd = self.rnd
         if rnd.random() < 0.7:
@@ -527,16 +552,16 @@ class Facades:
         else:
             self.balcony_life(u, z, w * 0.5, d)
 
-    def edge(self, g, st):
+    def edge(self, g: dict[str, float], st: dict) -> None:
         """a whole edge of a roof (run() sees only the pieces that are not covered by a neighbour)"""
         self.g, self.st, self.bid = g, st, g['bid']
         self.rnd = random.Random(st['seed'] * 17 + g['seg'])
         families.edge(self, g, st)
 
-    def ac(self, u, z):
+    def ac(self, u: float, z: float) -> None:
         self.put('aircon', u, z, seed=self.rnd.randrange(2))
 
-    def balcony_life(self, u, z, w, d):
+    def balcony_life(self, u: float, z: float, w: float, d: float) -> None:
         rnd = self.rnd
         if rnd.random() < 0.45:
             self.put(
@@ -549,7 +574,7 @@ class Facades:
             )
 
     # ------------------------------------------------------------ age
-    def age(self, g, st):
+    def age(self, g: dict, st: dict) -> None:
         """stains on the bare wall between the openings: runs below the roof line and the balconies, damp at the foot, plaster that fell off"""
         if st['wall_mat'] not in PLASTER | BRICK:
             return
@@ -621,7 +646,7 @@ class Facades:
         'factory': 1.4,
     }
 
-    def marks(self, g, st):
+    def marks(self, g: dict, st: Any) -> None:
         """on the bare wall at arm's height, away from windows, pipes and lamps, and on closed roller shutters. st['graffiti'], st['bills']: how much"""
         k = self.SPARED.get(st['family'], 1)
         spray, bills = st.get('graffiti', 0) * k, st.get('bills', 0) * k
@@ -725,7 +750,7 @@ class Facades:
                 )
 
     # ------------------------------------------------------------ one run of facade
-    def run(self, g, st, street_name):
+    def run(self, g: dict, st: dict, street_name: str) -> None:
         """g: segment with sx, sy, dx, dy, yaw, L, z0, z1, floors, ff, win, street, bid, roof, gz"""
         self.holes, self.piers, self.first, self.feet = [], [], len(self.decor), []
         self.first_trim, self.rolled = len(self.trims), []
@@ -736,7 +761,8 @@ class Facades:
         self.age(g, st)
         self.marks(g, st)
 
-    def dress(self, g, st, street_name):
+    def dress(self, g: dict, st: dict, street_name: str) -> None:
+        """everything on one wall g of a building with the style st"""
         self.g, self.st, self.bid = g, st, g['bid']
         self.rnd = rnd = random.Random(st['seed'] * 31 + g['seg'])
         fam, L, z0, z1, H = st['family'], g['L'], g['z0'], g['z1'], st['upper_h']
@@ -833,6 +859,7 @@ class Facades:
         self.wall_stuff(g, st, nb, bw, kinds, street_name)
 
     def columns(self, nb, bw, fam, floors):
+        """what stands above each other: which of the nb bays has windows, balconies or a bay window"""
         rnd = self.rnd
         c = (nb - 1) / 2
         out = []
@@ -861,7 +888,8 @@ class Facades:
         return out
 
     # ------------------------------------------------------------ ground floor
-    def ground(self, g, st, nb, bw, kinds):
+    def ground(self, g: dict, st: dict, nb: int, bw: float, kinds: list[Callable]) -> None:
+        """the ground floor: door, shops, garages, windows"""
         rnd, fam, L = self.rnd, st['family'], g['L']
         gh = st['ground_h']
         door = rnd.randrange(nb) if nb < 4 else nb // 2
@@ -949,12 +977,13 @@ class Facades:
                     self.put('grime', edge + q * (i + 0.5) / n, 0.02, out=out, s=(q / n / 2.5, 1, 1), L=2.5)
             edge = max(edge, b)
 
-    def shop(self, u, bw, gh, fam):
+    def shop(self, u: float, bw: float, gh: float, fam: str) -> None:
         """a shop in the bay around u (shops.py)"""
         self.town.place(u, bw, gh, fam)
 
     # ------------------------------------------------------------ mouldings
-    def trim(self, g, st, wall):
+    def trim(self, g: dict, st: dict, wall: str) -> None:
+        """plinth, bands and cornice"""
         fam, L, z0, z1, H, gh = st['family'], g['L'], g['z0'], g['z1'], st['upper_h'], st['ground_h']
         flat = not g['roof']
         low = z0 <= 0.01
@@ -1026,7 +1055,8 @@ class Facades:
                 self.put('quoins', 0, max(zq, z0), n=n, side=1)
                 self.put('quoins', L, max(zq, z0), n=n, side=-1)
 
-    def parapet(self, g, st, wall):
+    def parapet(self, g: dict, st: dict, wall: str) -> None:
+        """balustrade or wall with urns on top"""
         L, z1, fam = g['L'], g['z1'], st['family']
         if g['street'] and g['win'] and fam in ('eclectic', 'civic') and L > 2.5:
             n = max(1, round(L / 2.2))
@@ -1042,7 +1072,8 @@ class Facades:
             self.strip('cornice' if fam != 'andaluz' else 'stone', -0.04, L + 0.04, -0.29, 0.05, z1 + 1.0, z1 + 1.08, 2)
 
     # ------------------------------------------------------------ loose things between the bays
-    def wall_stuff(self, g, st, nb, bw, kinds, street_name):
+    def wall_stuff(self, g: dict, st: dict, nb: int, bw: float, kinds: list[Callable], street_name: str) -> None:
+        """what hangs on the piers between the bays: pilasters, flower pots, lamps, street names"""
         rnd, fam, L, gh, H = self.rnd, st['family'], g['L'], st['ground_h'], st['upper_h']
         low = g['z0'] <= 0.01
         for b in range(1, nb):  # on the piers between two bays
@@ -1219,7 +1250,8 @@ class Facades:
         return a[2] + s * (b[2] - a[2]) + t * (c[2] - a[2])
 
     # ------------------------------------------------------------ flat roofs
-    def roof(self, poly, z, st, bid):
+    def roof(self, poly: list[tuple[float, float]], z: float, st: dict, bid: int) -> None:
+        """what stands on a flat roof: stairs, tanks, aerials, laundry, air conditioning"""
         from shapely.geometry import Polygon, Point
 
         self.g = {'sx': 0, 'sy': 0, 'dx': 1, 'dy': 0, 'yaw': 0}

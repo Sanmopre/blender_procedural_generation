@@ -18,7 +18,16 @@ g['front']: 1 the run looks at the street, 0 a side, -1 the back.  Walls and roo
 M['tile'] / M['top'] of blender/materials.py.
 """
 
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import TYPE_CHECKING
+
 import math
+
+if TYPE_CHECKING:
+    from facade import Facades
+
 
 BASE = {
     'fr': 0,
@@ -100,7 +109,7 @@ DEFAULTS = {
 }
 
 
-def bays(g, st, margin=0.5, deep=0.35):
+def bays(g: dict, st: dict, margin: float = 0.5, deep: float = 0.35) -> tuple[float, float, int]:
     """(start, bay width, number) of the bays, clear of inner corners"""
     m0, m1 = g['in_s'] * deep, g['in_e'] * deep
     L = g['L'] - m0 - m1
@@ -108,13 +117,14 @@ def bays(g, st, margin=0.5, deep=0.35):
     return m0, L / n, n
 
 
-def floors(g, st):
+def floors(g: dict, st: dict) -> Iterator[tuple[int, float]]:
     for f in range(g['ff'], g['floors']):
         yield f, 0.0 if f == 0 else st['ground_h'] + (f - 1) * st['upper_h']
 
 
 # ======================================================================== city
 def loft(F, g, st):
+    """old warehouse turned into homes: brick, large windows with many bars, fire stairs"""
     rnd, L, gh, H = F.rnd, g['L'], st['ground_h'], st['upper_h']
     z0, z1, low, street = g['z0'], g['z1'], g['z0'] < 0.01, g['street']
     wall = f'wall:{st["wall_mat"]}'
@@ -198,12 +208,13 @@ def shop_row(F, g, st, m0, bw, n):
             F.window(u, 0, round(min(1.8, bw - 0.8), 1), 1.8, 0.95, fr=st['fr'], leaves=2, handle=False)
 
 
-def parapet(F, g, st, wall, cap='cornice', h=1.0):
+def parapet(F: Facades, g: dict, st: dict, wall: str, cap: str = 'cornice', h: float = 1.0) -> None:
     F.strip(wall, 0, g['L'], -0.25, 0, g['z1'] - 0.05, g['z1'] + h, 2)
     F.strip(cap, -0.04, g['L'] + 0.04, -0.29, 0.05, g['z1'] + h, g['z1'] + h + 0.08, 2)
 
 
 def condo(F, g, st):
+    """new block of flats with wide balconies"""
     rnd, L, gh, H = F.rnd, g['L'], st['ground_h'], st['upper_h']
     wall = f'wall:{st["wall_mat"]}'
     street = g['street']
@@ -315,6 +326,7 @@ def tower(F, g, st):
 
 # ======================================================================== houses
 def casing(F, u, z, w, h, sill, st, shutters=False, **kw):
+    """a window with a flat wooden frame around it, as on wooden houses"""
     F.window(
         u,
         z,
@@ -335,7 +347,8 @@ def casing(F, u, z, w, h, sill, st, shutters=False, **kw):
         F.put('shutters', u, z, w=w, h=h, z=sill, fr=[4, 2, 3, 1, 4, 3][st.get('accent', 0)], out=0.03)
 
 
-def gutters(F, g, board='frame:0'):
+def gutters(F: Facades, g: dict, board: str = 'frame:0') -> None:
+    """gutter below the eaves and its downpipe"""
     if g['roof'] and g.get('eave') and (g['win'] or g['z0'] < 0.1):
         L = g['L']
         n = max(1, round(L / 2))
@@ -364,7 +377,7 @@ GABLE = {
 }
 
 
-def edge(F, g, st):
+def edge(F: Facades, g: dict[str, float], st: dict) -> None:
     """a gable: overhanging roof edge, window or timber frame in the triangle"""
     fam, L, z1 = st['family'], g['L'], g['z1']
     if fam not in GABLE or L < 2:
@@ -393,6 +406,7 @@ def edge(F, g, st):
 
 
 def house(F, g, st):
+    """detached wooden house"""
     rnd, L, _gh, _H = F.rnd, g['L'], st['ground_h'], st['upper_h']
     front, low = g['front'], g['z0'] < 0.01
     gutters(F, g)
@@ -481,7 +495,8 @@ def house(F, g, st):
 LINTEL = {18: 'wood', 19: 'stone', 20: 'wood', 21: 'stone', 22: 'wood'}
 
 
-def cottage(F, g, st):
+def cottage(F: Facades, g: dict, st: dict) -> None:
+    """village house of stone or plaster"""
     rnd, L = F.rnd, g['L']
     front, low = g['front'], g['z0'] < 0.01
     if st['roof_mat'] != 5:
@@ -531,7 +546,7 @@ def cottage(F, g, st):
         )
 
 
-def timber(F, g, st):
+def timber(F: Facades, g: dict, st: dict) -> None:
     """half-timbering: a frame of posts, sill and lintel rails per bay, laid on the render"""
     rnd, L, gh, H = F.rnd, g['L'], st['ground_h'], st['upper_h']
     low, _z1 = g['z0'] < 0.01, g['z1']
@@ -619,7 +634,8 @@ def timber(F, g, st):
             )
 
 
-def church(F, g, st):
+def church(F: Facades, g: dict, st: dict) -> None:
+    """small church of the villages"""
     L, z0, z1, front = g['L'], g['z0'], g['z1'], g['front']
     role = g['part_role']
     gutters(F, g, 'stone')
@@ -670,7 +686,7 @@ def church(F, g, st):
             F.put('buttress', min(max(b * bw, 0.35), L - 0.35), 0, h=round(z1 * 0.8, 2))
 
 
-def barn(F, g, st):
+def barn(F: Facades, g: dict, st: dict) -> None:
     L, front = g['L'], g['front']
     if not g['win']:
         return
@@ -685,7 +701,8 @@ def barn(F, g, st):
 
 
 # ======================================================================== industry
-def shed(F, g, st):
+def shed(F: Facades, g: dict, st: dict) -> None:
+    """industrial hall of sheet metal"""
     _rnd, L, z1, front, low = F.rnd, g['L'], g['z1'], g['front'], g['z0'] < 0.01
     acc = ['sign:2', 'sign:0', 'cont_lid:0', 'sign:1', 'frame:4', 'frame:3'][st.get('accent', 0)]
     if g['part_role'] == 'office':
@@ -746,7 +763,8 @@ def shed(F, g, st):
         F.put('downpipe', min(max(b * q, 0.3), L - 0.3), 0.02, h=round(z1 - 0.3, 2), bands=1)
 
 
-def factory(F, g, st):
+def factory(F: Facades, g: dict, st: dict) -> None:
+    """brick factory with tall windows"""
     _rnd, L, gh, H, low = F.rnd, g['L'], st['ground_h'], st['upper_h'], g['z0'] < 0.01
     wall = f'wall:{st["wall_mat"]}'
     parapet(F, g, st, wall, 'stone', 0.9)
@@ -790,7 +808,8 @@ def factory(F, g, st):
 
 
 # ======================================================================== seaside
-def medit(F, g, st):
+def medit(F: Facades, g: dict, st: dict) -> None:
+    """white house at the sea"""
     rnd, L, gh, _H = F.rnd, g['L'], st['ground_h'], st['upper_h']
     wall = f'wall:{st["wall_mat"]}'
     street = g['street']
@@ -861,7 +880,8 @@ def medit(F, g, st):
         )
 
 
-def resort(F, g, st):
+def resort(F: Facades, g: dict, st: dict) -> None:
+    """hotel with a balcony for every room"""
     rnd, L, gh, H = F.rnd, g['L'], st['ground_h'], st['upper_h']
     wall = f'wall:{st["wall_mat"]}'
     street = g['street']
@@ -973,7 +993,7 @@ ROOF = {
 }
 
 
-def sawtooth(F, poly, z, st, bid):
+def sawtooth(F: Facades, poly: list[tuple[float, float]], z: float, st: dict, bid: int) -> bool:
     """rows of north lights over a rectangular flat roof"""
     e = max(zip(poly, poly[1:] + poly[:1]), key=lambda s: math.dist(*s))
     L = math.dist(*e)

@@ -6,10 +6,20 @@ Inputs: Footprints object (n-gon per building part, face attrs height/roof/bid/w
         Building ID (-1 = all)
 """
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from gn import Tree
 
+if TYPE_CHECKING:
+    from gn import S
+    import bpy
 
-def uv_group(M, UVS):
+
+def uv_group(M: dict[str, bpy.types.Material], UVS: dict[str, float]) -> Any:
+    """node group that gives every face flat texture coordinates in metres of its material"""
     t = Tree('SB_PlanarUV', ins=[('Geometry', 'GEO')], outs=[('Geometry', 'GEO')])
     g = t.inp('Geometry')
     g = t.store(g, 'fn', t.normal(), 'FLOAT_VECTOR', 'FACE')
@@ -29,7 +39,15 @@ def uv_group(M, UVS):
     return t.tree
 
 
-def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
+def build(
+    M: dict,
+    K: dict,
+    uv_tree: Any,
+    MATLIST: list[bpy.types.Material],
+    TRIM_MATS: list[bpy.types.Material],
+    party: bool = True,
+) -> Any:
+    """the node group that makes the buildings: footprints in, walls with their openings, roofs and pieces out"""
     MID = {m.name: float(i) for i, m in enumerate(MATLIST)}
     t = Tree(
         'SB_Generate',
@@ -200,6 +218,7 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
     # solver) walled up the windows of whole buildings or lost their walls. Even so each solver fails on a few parts:
     # build.py measures the result and picks another one for those ('solver' of the footprint)
     def cut_part(_, i):
+        """one part of a building with its openings cut out"""
         part = t.separate(mass, A('pid', 'INT').eq(i), 'FACE')[0]
         part = t.n('GeometryNodeMergeByDistance', {'Geometry': part, 'Distance': 0.0002})[0]
         # (only the openings within a metre of this part: a palace of ten parts and 500 windows took minutes)
@@ -274,7 +293,7 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
     return t.tree
 
 
-def pitched_roofs(t, faces, M):
+def pitched_roofs(t: Tree, faces: S, M: dict) -> S:
     """For each part face: start from a box, intersect with one half-space per footprint edge:
     a vertical plane (offset outward by the overhang on eave edges) and, on eave edges, the roof
     slope plane. Convex footprints only (prep.py guarantees)."""

@@ -5,19 +5,22 @@ Origin at ground level, +Z up, +X along the curb (direction of the curb line), +
 collisions.PROP_BOX.
 """
 
+from __future__ import annotations
+
+
 import math
 import bpy
 import materials
 from meshkit import Mesh, rounded
 
 
-def arc(cx, cy, r, a0, a1, n):
+def arc(cx: float, cy: float, r: float, a0: float, a1: float, n: int) -> list[tuple[float, float]]:
     return [
         (cx + r * math.cos(a0 + (a1 - a0) * i / n), cy + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)
     ]
 
 
-def bollard(mk, M, v=0):
+def bollard(mk: Mesh, M: dict, v: int = 0) -> None:
     """cast-iron Madrid bollard: foot, tapered shaft with rings, domed head"""
     mk.lathe(
         [
@@ -49,7 +52,7 @@ def bollard(mk, M, v=0):
     )
 
 
-def bench(mk, M, v=0):
+def bench(mk: Mesh, M: dict, v: int = 0) -> None:
     """wooden slats on two cast-iron frames that curl up at the arms; the sitter faces -Y (away from the road)"""
     w, ir = M['bench_wood'], M['bollard']
     near = mk.lod == 0
@@ -58,6 +61,7 @@ def bench(mk, M, v=0):
     slats = [(y, z, a) for (y, z), a in zip(seat, (0.28, 0.06, -0.05, -0.04, 0.03))] + [(y, z, 1.31) for y, z in back]
 
     def board(y, z, a, b, t=0.032):
+        """one board of the bench, turned by a"""
         c, s = math.cos(a), math.sin(a)
         e = 0.007 if near else 0
         P = (
@@ -153,7 +157,7 @@ def bench(mk, M, v=0):
                 )
 
 
-def bin_(mk, M, v=0):
+def bin_(mk: Mesh, M: dict, v: int = 0) -> None:
     """papelera: a round bin with vertical ribs, a hood and an ash tray, hanging from a post"""
     m, d = M['bin'], M['bollard']
     y = 0.15
@@ -200,7 +204,7 @@ def bin_(mk, M, v=0):
         mk.pad(-0.055, 0.055, y + 0.168, y + 0.1765, 0.55, 0.66, 0.012, M['frame'][0])
 
 
-def fountain(mk, M, v=0):
+def fountain(mk: Mesh, M: dict, v: int = 0) -> None:
     """fuente de agua: fluted cast-iron column with a grated basin and a brass push tap towards the road"""
     m = M['fountain']
     n = 16
@@ -457,7 +461,7 @@ def container(mk, M, v=0):
         )  # pedal
 
 
-def bike_rack(mk, M, v=0):
+def bike_rack(mk: Mesh, M: dict, v: int = 0) -> None:
     """aparcabicis: four galvanised hoops in a row along X, across the curb"""
     n = (9, 5, 3)[mk.lod]
     for x in (-1.35, -0.45, 0.45, 1.35):
@@ -475,7 +479,7 @@ def bike_rack(mk, M, v=0):
                 mk.lathe([(0.062, 0), (0.062, 0.008), (0.030, 0.010), (0.028, 0.022)], x, y, M['steel'], 14)
 
 
-def sign(mk, M, v=0):
+def sign(mk: Mesh, M: dict, v: int = 0) -> None:
     """traffic sign on a galvanised pole; the face looks along -X (towards traffic moving in +X).
     v: 0 S-13 paso de peatones (square), 1 R-308 estacionamiento prohibido (round)"""
     S, B = M['steel'], M['sign_back']
@@ -522,7 +526,7 @@ def sign(mk, M, v=0):
                 mk.tube([(x + 0.012, y, h), (0.004, y, h)], 0.006, S, 6)
 
 
-def meter(mk, M, v=0):
+def meter(mk: Mesh, M: dict, v: int = 0) -> None:
     """parquimetro (SER regulated parking): ticket machine with a sloping panel, a solar roof and its blue P"""
     b, t, S = M['meter'], M['meter_top'], M['steel']
     near = mk.lod == 0
@@ -593,7 +597,7 @@ def meter(mk, M, v=0):
         mk.lathe([(0.012, 0), (0.012, 0.006)], 0.07, 0.0935, S, 10, z=0.45, axis='y')
 
 
-def planter(mk, M, v=0):
+def planter(mk: Mesh, M: dict, v: int = 0) -> None:
     """jardinera: concrete trough on two feet with a clipped shrub and a few flowers"""
     import random
     from nature_kits import puff

@@ -120,6 +120,7 @@ def load(path):
     turn = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)  # front +X, up +Y -> front +Y, up +Z
 
     def walk(i, R, t, inside):
+        """goes through the nodes of the model with their positions"""
         x = g['nodes'][i]
         name = x.get('name', '')
         r = quat(x.get('rotation', (0, 0, 0, 1))) * np.array(x.get('scale', (1, 1, 1)))
@@ -387,6 +388,7 @@ def wheels(P, W):
 
 
 def make(path, name):
+    """one vehicle at its levels of detail -> assets/vehicles/<name>.npz"""
     import seen  # (bpy brings mathutils)
 
     P, N, C, I, W, plates = load(path)

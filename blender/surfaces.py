@@ -165,5 +165,5 @@ def known(name):
     return next((s for s, words in FIRST + RULES if any(re.search(w, n) for w in words)), None)
 
 
-def of(name):
+def of(name: str) -> str:
     return known(name) or 'generic'

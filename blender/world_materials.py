@@ -1,13 +1,28 @@
 """Materials of the styles beyond the Spanish city: called at the end of materials.build(M). The numbers of the walls (M['wall']),
 roofs (M['tile'], M['top']) and ground classes are the ones used by scripts/families.py, scripts/places.py and styles/*.json."""
 
+from __future__ import annotations
+
+from collections.abc import Callable
+
 import os, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
 from tree_table import BARK, FRUIT, LEAF
 
 
-def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
+def extend(
+    M: dict,
+    pbr: Callable,
+    flat: Callable,
+    picture: Callable,
+    cutout: Callable,
+    decal: Callable,
+    GEN: str,
+    UV_SCALE: dict[str, float],
+) -> dict:
+    """adds the materials of the other styles: claddings, brick, metal, crops, signs"""
+
     # ---- walls 12.. (0-11 are the Spanish ones)
     def side(n, t):
         return pbr(f'Siding_{n}', 'exterior_wall_cladding_03', tint=t, uv=2.4)

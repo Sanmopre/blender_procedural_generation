@@ -7,6 +7,11 @@ Site_Wear               what is seen from far: paint, wheel tracks, patches and 
 Ground_<x>_<y>_LOD0/1   the rest, in cells of CELL metres: LOD0 everything, LOD1 without the smallest things and with plain kerb stones
 """
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Callable
+
 import collections, math, random
 import bpy
 import numpy as np
@@ -22,10 +27,10 @@ KERB = 0.18
 class Soup:
     """triangles by material, with shared corners"""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.v, self.n, self.uv, self.f, self.m, self.mats, self.known = [], [], [], [], [], [], {}
 
-    def add(self, mat, corners):
+    def add(self, mat: bpy.types.Material, corners: list[tuple[float, ...]]) -> None:
         """corners: [(x, y, z, nx, ny, nz, u, v)] of a convex face"""
         if mat not in self.mats:
             self.mats.append(mat)
@@ -45,7 +50,7 @@ class Soup:
             self.f.append(ids)
             self.m.append(k)
 
-    def mesh(self, name):
+    def mesh(self, name: str) -> bpy.types.Mesh:
         me = bpy.data.meshes.new(name)
         me.from_pydata(self.v, [], self.f)
         for m in self.mats:
@@ -59,7 +64,7 @@ class Soup:
         return me
 
 
-def ground_triangles(ob, road, other):
+def ground_triangles(ob: bpy.types.Object, road: set[str], other: set[str]) -> dict:
     """[(points, normals)] of the ground that looks up, in cells of a metre: {(on, i, j): [...]}"""
     me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
     me.calc_loop_triangles()
@@ -92,7 +97,7 @@ def ground_triangles(ob, road, other):
     return cells
 
 
-def cut(poly, x0, y0, x1, y1):
+def cut(poly: list[tuple[float, float]], x0: float, y0: float, x1: float, y1: float) -> list[tuple[float, float]]:
     """the part of a polygon on the left of a line"""
     r, side = [], [(x1 - x0) * (p[1] - y0) - (y1 - y0) * (p[0] - x0) for p in poly]
     for i, p in enumerate(poly):
@@ -105,7 +110,7 @@ def cut(poly, x0, y0, x1, y1):
     return r
 
 
-def lay(cells, row, emit):
+def lay(cells: dict, row: dict, emit: Callable) -> None:
     """the picture of a row on the ground: emit(corners) for every piece"""
     q, up = row['q'], row['z'] / 1000
     for T in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
@@ -151,7 +156,7 @@ def lay(cells, row, emit):
                             emit(out)
 
 
-def stone(soup, mat, r, near):
+def stone(soup: Soup, mat: bpy.types.Material, r: dict, near: bool) -> None:
     """one kerb stone: rounded towards the road, a little out of line with its neighbours, some with chipped edges"""
     rnd = random.Random(r['c'])
     old = r['c'] > 0
@@ -219,7 +224,17 @@ def stone(soup, mat, r, near):
                 face([s[0], s[i], s[i + 1]], [w[0], w[i], w[i + 1]])
 
 
-def build(site, ground, M, road, other, curb, coll, log=print, closest=0):
+def build(
+    site: dict,
+    ground: bpy.types.Object,
+    M: dict,
+    road: set[str],
+    other: set[str],
+    curb: bpy.types.Material,
+    coll: bpy.types.Collection,
+    log: Any = print,
+    closest: int = 0,
+) -> list[bpy.types.Object]:
     """road, other: names of the materials of the carriageway and of everything else that lies open"""
     cells = ground_triangles(ground, road, other)
     far, near = Soup(), collections.defaultdict(lambda: (Soup(), Soup()))

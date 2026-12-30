@@ -69,6 +69,7 @@ def plain(w, h, name, rnd):
 
 
 def matter(w, h, n, rnd):
+    """surface of a material: bread, wood, cloth, paper..."""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u, v = x / w, y / h
     s = sum(map(ord, n))
@@ -185,6 +186,7 @@ WORDS = [
 
 
 def pack(w, h, i, rnd):
+    """front of a packet"""
     a, b = C[BRIGHT[(i * 5) % 18]], C[BRIGHT[(i * 7 + 3) % 18]]
     im = Image.new('RGB', (w, h), a)
     d = ImageDraw.Draw(im)
@@ -231,6 +233,7 @@ def pack(w, h, i, rnd):
 
 
 def label(w, h, i, rnd):
+    """label of a bottle or jar"""
     a = C[['cream', 'white', 'wine', 'black', 'cream', 'gold', 'white', 'green'][i % 8]]
     dark = sum(a) < 380
     ink = C['gold'] if dark else C[['wine', 'navy', 'choc', 'green'][i % 4]]
@@ -252,6 +255,7 @@ def label(w, h, i, rnd):
 
 
 def spines(w, h, i, rnd):
+    """a row of books"""
     im = Image.new('RGB', (w, h), (26, 18, 14))
     d = ImageDraw.Draw(im)
     x = 0
@@ -277,6 +281,7 @@ def spines(w, h, i, rnd):
 
 
 def cover(w, h, i, rnd):
+    """cover of a book"""
     a, b, c = (C[BRIGHT[(i * k + o) % 18]] for k, o in ((5, 1), (7, 4), (11, 9)))
     im = Image.new('RGB', (w, h), a)
     d = ImageDraw.Draw(im)
@@ -329,6 +334,7 @@ def person_art(d, cx, y0, y1, skin, hair, cloth, w):
 
 
 def magazine(w, h, i, rnd):
+    """cover of a magazine"""
     a = C[BRIGHT[(i * 7) % 18]]
     im = Image.new('RGB', (w, h), mix(a, (255, 255, 255), 0.35))
     d = ImageDraw.Draw(im)
@@ -369,6 +375,7 @@ def magazine(w, h, i, rnd):
 
 
 def poster(w, h, i, rnd):
+    """poster for a shop window"""
     if i < 6:
         return magazine(w, h, [0, 1, 4, 5, 8, 9][i], rnd)
     a, b, c = (C[BRIGHT[(i * k + o) % 18]] for k, o in ((5, 2), (11, 1), (7, 7)))
@@ -429,6 +436,7 @@ MENU = {
 
 
 def menu(w, h, i, rnd):
+    """board with dishes and prices"""
     im = shade(Image.new('RGB', (w, h), (38, 42, 42)), i, 0.2, 8, 8)
     d = ImageDraw.Draw(im)
     t, rows = MENU[i]
@@ -455,7 +463,10 @@ def menu(w, h, i, rnd):
 
 
 def food(kind):
+    """draws food of this kind"""
+
     def f(w, h, i, rnd):
+        """one picture of it"""
         if kind == 'meat':
             im = Image.new('RGB', (w, h), (238, 238, 234))
             d = ImageDraw.Draw(im)
@@ -615,6 +626,7 @@ def food(kind):
 
 
 def cloth(w, h, i, rnd):
+    """folded cloth with its pattern"""
     a, b = (
         C[['navy', 'white', 'wine', 'sand', 'olive', 'cream', 'black', 'sky', 'rose'][i % 9]],
         C[['white', 'blue', 'cream', 'brown', 'mustard', 'red', 'gold', 'navy', 'pink'][i % 9]],
@@ -640,6 +652,7 @@ def cloth(w, h, i, rnd):
 
 
 def home(w, h, i, rnd):
+    """picture of a house or a room for the window of an estate agent"""
     im = Image.new('RGB', (w, h), (250, 250, 250))
     d = ImageDraw.Draw(im)
     H = h * 0.66
@@ -674,6 +687,7 @@ def home(w, h, i, rnd):
 
 
 def screen(w, h, i, rnd):
+    """a lit screen"""
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u, v = x / w, y / h
     a, b = (
@@ -695,6 +709,7 @@ def screen(w, h, i, rnd):
 
 
 def pill(w, h, i, rnd):
+    """packet of medicine"""
     a = C[['blue', 'green', 'red', 'teal', 'orange', 'purple', 'sky', 'rose'][i % 8]]
     im = Image.new('RGB', (w, h), (246, 247, 248))
     d = ImageDraw.Draw(im)
@@ -718,7 +733,10 @@ def pill(w, h, i, rnd):
 
 
 def odd(name):
+    """draws one of the things that no other function draws"""
+
     def f(w, h, i, rnd):
+        """one picture of it"""
         im = Image.new('RGB', (w, h), (214, 216, 218))
         d = ImageDraw.Draw(im)
 
@@ -833,6 +851,7 @@ def petals(d, cx, cy, r0, r1, n, wide, c, rnd, ph=0.0):
 
 
 def leaves(d, w, h, rnd, n, c=(52, 96, 40), y0=0.55):
+    """n leaves that rise from the lower edge"""
     for _ in range(n):
         x, y, a, l = (
             w * rnd.gauss(0.5, 0.15),
@@ -856,6 +875,7 @@ def leaves(d, w, h, rnd, n, c=(52, 96, 40), y0=0.55):
 
 
 def flower(kind, w, h, i, rnd):
+    """a bunch of flowers"""
     im = Image.new('RGBA', (w, h), (52, 84, 36, 0))
     d = ImageDraw.Draw(im)
     if kind == 'green':
@@ -947,6 +967,7 @@ HOURS = {
 
 
 def sticker(name, w, h, rnd):
+    """sign or sticker on the glass, without background"""
     im = Image.new('RGBA', (w, h), (240, 238, 230, 0))
     d = ImageDraw.Draw(im)
     kind, *rest = name.split('_')
@@ -1018,6 +1039,7 @@ def solid(a, steps=24):
 
 
 def make_all():
+    """the picture with everything in the shops, and its list of places"""
     gen = os.path.join(ROOT, 'textures', 'generated')
     os.makedirs(gen, exist_ok=True)
     big = Image.new('RGB', (A.SIZE, A.SIZE), (110, 104, 98))

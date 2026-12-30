@@ -117,6 +117,7 @@ class Ground:
     STEP = 2.5
 
     def __init__(self, dem, crop, area, apron, floors):
+        """heights on a grid of STEP metres; the apron is made even, buildings stand on one height"""
         x0, y0, x1, y1 = area.buffer(12).bounds
         s = self.STEP
         self.x0, self.y0 = math.floor(x0), math.floor(y0)
@@ -217,6 +218,7 @@ def kind_of(b, area, apron_d, gate_d):
 
 
 def height_of(b, k, p):
+    """height of a building in metres: from the map, or usual for its kind and size"""
     _w, d = sides(p)
     if b.get('height') and float(b['height']) > 2.4:
         return max(
@@ -368,6 +370,7 @@ class Plan:
 
     # ------------------------------------------------------------ buildings
     def classify(self):
+        """which building is a terminal, hangar, cargo hall, tower..., from its type, its name and its size"""
         cand = []
         for b in self.q['buildings']:
             g = unary_union([self.poly(p) for p in b['polys']]) if b['polys'] else Polygon()
@@ -555,6 +558,7 @@ class Plan:
         self.z = self.G.at
 
     def roads(self):
+        """the roads of the land side with their widths, and those that lie on bridges"""
         self.ways = []
         for w in self.q['ways']:
             k = w['tags'].get('highway')
@@ -810,6 +814,7 @@ class Plan:
         self.taken += self.keep  # the service road stays free
 
     def dead_ends(self):
+        """a stand at the end of a taxiway that leads nowhere else"""
         for p, a, l in self.ends:
             for k in ('airliner', 'turboprop', 'bizjet', 'light_plane'):
                 back = next(
@@ -1195,6 +1200,7 @@ class Plan:
 
     # ------------------------------------------------------------ the rest of the air side
     def tower(self):
+        """a control tower where the map has none"""
         if any(h['kind'] == 'tower' for h in self.houses) or (
             self.part is not None and not self.q.get('tower') and self.terminals.is_empty
         ):
@@ -1832,6 +1838,7 @@ class Plan:
         ]
 
     def spec(self, h, ring, sides_, holes, i, whole, over):
+        """what blender/airport_halls.py needs to build one house, or a piece of a long one"""
         look = dict(self.q.get('look') or {}) if h['kind'] in ('terminal',) else {}
         r = random.Random(h['seed'])
         k = h['kind']

@@ -1,9 +1,18 @@
 """Pieces of landmarks (scripts/landmarks.py) and of tiled roofs (scripts/roofs.py), built with meshkit.
 Wall pieces: origin on the wall plane, +X along the wall, +Y outwards, +Z up. Roof pieces: +Y points down the slope."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math
 from facade_kits import P3, outline
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
 
 KITS: dict[str, Callable] = {}
 
@@ -13,7 +22,16 @@ def kit(f):
     return f
 
 
-def frusta(mk, prof, mat, n=4, turn=None, x=0.0, y=0.0, smooth=False):
+def frusta(
+    mk: Mesh,
+    prof: list[tuple[float, float]],
+    mat: bpy.types.Material,
+    n: int = 4,
+    turn: float | None = None,
+    x: float = 0.0,
+    y: float = 0.0,
+    smooth: bool = False,
+) -> None:
     """stacked rings of n sides, prof = [(half width, height)] from bottom to top"""
     turn = math.pi / n if turn is None else turn
     k = 1 / math.cos(math.pi / n)
@@ -30,7 +48,7 @@ def frusta(mk, prof, mat, n=4, turn=None, x=0.0, y=0.0, smooth=False):
     mk.add(vs, fs + [tuple(reversed(range(n))), tuple((len(prof) - 1) * n + i for i in range(n))], mat, smooth=smooth)
 
 
-def cross(mk, M, z, s=1.0, x=0.0, y=0.0):
+def cross(mk: Mesh, M: dict, z: float, s: float = 1.0, x: float = 0.0, y: float = 0.0) -> None:
     """ball, vane and cross on top of a spire"""
     mk.lathe(
         [
@@ -59,7 +77,7 @@ def cross(mk, M, z, s=1.0, x=0.0, y=0.0):
 
 # ======================================================================== on tiled roofs
 @kit
-def dormer(mk, M, p=0.445, fr=0, slate=0, w=1.3):
+def dormer(mk: Mesh, M: dict, p: float = 0.445, fr: int = 0, slate: int = 0, w: float = 1.3) -> None:
     """gabled dormer; z 0 = roof surface at its front, p = slope of the roof"""
     a, h, r = w / 2, 1.42, 0.42
     wall, tile, f = M['cornice'], M['tile'][2 if slate else 0], M['frame'][fr]
@@ -99,7 +117,7 @@ def dormer(mk, M, p=0.445, fr=0, slate=0, w=1.3):
 
 
 @kit
-def velux(mk, M, p=0.445, w=0.94, l=1.4):
+def velux(mk: Mesh, M: dict, p: float = 0.445, w: float = 0.94, l: float = 1.4) -> None:
     """roof window lying in the slope; z 0 = roof surface at its middle"""
     if mk.lod == 2 and not mk.mid:
         return
@@ -123,7 +141,7 @@ def velux(mk, M, p=0.445, w=0.94, l=1.4):
 
 
 @kit
-def roof_stack(mk, M, w=0, n=2):
+def roof_stack(mk: Mesh, M: dict, w: int = 0, n: int = 2) -> None:
     """chimney with n flues; z 0 = roof surface"""
     m = [M['cornice'], M['wall'][10], M['wall'][1]][w]
     a = 0.22 + 0.19 * n
@@ -142,7 +160,7 @@ def roof_stack(mk, M, w=0, n=2):
 
 
 @kit
-def roof_aerial(mk, M):
+def roof_aerial(mk: Mesh, M: dict) -> None:
     if mk.lod == 2:
         return
     m = M['steel']
@@ -158,7 +176,9 @@ def roof_aerial(mk, M):
 
 # ======================================================================== churches
 @kit
-def dome(mk, M, r=4.0, drum=3.0, st=0, wall='cornice', deep=1.2):
+def dome(
+    mk: Mesh, M: dict, r: float = 4.0, drum: float = 3.0, st: int = 0, wall: str = 'cornice', deep: float = 1.2
+) -> None:
     """drum with windows, ribbed dome and lantern; z 0 = a metre below its square base ends, which goes down into the roof by `deep`. st: 0 slate, 1 tiles"""
     k, _, i = wall.partition(':')
     w = M[k][int(i)] if i else M[k]
@@ -241,7 +261,7 @@ def dome(mk, M, r=4.0, drum=3.0, st=0, wall='cornice', deep=1.2):
 
 
 @kit
-def chapitel(mk, M, w=5.0, h=8.0, st=0):
+def chapitel(mk: Mesh, M: dict, w: float = 5.0, h: float = 8.0, st: int = 0) -> None:
     """slate spire of the towers of Castile: ogee roof, small dormers, open lantern and needle. st 1: plain tiled pyramid"""
     a = w / 2
     s = M['stone']
@@ -314,7 +334,8 @@ def chapitel(mk, M, w=5.0, h=8.0, st=0):
     cross(mk, M, h - 0.1, max(0.8, a * 0.32))
 
 
-def column(mk, M, x, y, r, z0, z1, m):
+def column(mk: Mesh, M: dict, x: float, y: float, r: float, z0: float, z1: float, m: bpy.types.Material) -> None:
+    """a column with base and capital"""
     h = z1 - z0
     if mk.lod == 2:
         mk.box(x - r, x + r, y - r, y + r, z0, z1, m)
@@ -343,7 +364,7 @@ def column(mk, M, x, y, r, z0, z1, m):
 
 
 @kit
-def church_portal(mk, M, w=2.0, h=3.6, H=8.0, st=0):
+def church_portal(mk: Mesh, M: dict, w: float = 2.0, h: float = 3.6, H: float = 8.0, st: float = 0) -> None:
     """stone portal round a door: columns, entablature, pediment and a niche with its saint (H: total height)"""
     s = M['stone']
     a = w / 2 + 0.30
@@ -409,7 +430,7 @@ def church_portal(mk, M, w=2.0, h=3.6, H=8.0, st=0):
 
 
 @kit
-def oculus(mk, M, r=1.0):
+def oculus(mk: Mesh, M: dict, r: float = 1.0) -> None:
     """round window"""
     mk.lathe(
         [(r + 0.28, -0.02), (r + 0.28, 0.10), (r + 0.14, 0.16), (r, 0.08), (r, 0.02)],
@@ -447,7 +468,7 @@ def oculus(mk, M, r=1.0):
 
 
 @kit
-def bell(mk, M, r=0.42):
+def bell(mk: Mesh, M: dict, r: float = 0.42) -> None:
     mk.lathe(
         [(r, 0), (r * 0.92, r * 0.18), (r * 0.66, r * 0.8), (r * 0.55, r * 1.35), (r * 0.3, r * 1.6), (0.03, r * 1.66)],
         0,
@@ -461,7 +482,7 @@ def bell(mk, M, r=0.42):
 
 
 @kit
-def espadana(mk, M, w=4.0, h=4.6, wall='cornice'):
+def espadana(mk: Mesh, M: dict, w: float = 4.0, h: float = 4.6, wall: str = 'cornice') -> None:
     """bell gable on top of a facade: two arches, a third one above, pediment and cross"""
     k, _, i = wall.partition(':')
     m = M[k][int(i)] if i else M[k]
@@ -507,7 +528,7 @@ def espadana(mk, M, w=4.0, h=4.6, wall='cornice'):
 
 # ======================================================================== public buildings
 @kit
-def fronton(mk, M, w=7.0, h=1.9, st=0):
+def fronton(mk: Mesh, M: dict, w: float = 7.0, h: float = 1.9, st: float = 0) -> None:
     """pediment over the cornice in the middle of a facade. st: 0 coat of arms, 1 clock"""
     a = w / 2
     m = M['cornice']
@@ -541,7 +562,7 @@ def fronton(mk, M, w=7.0, h=1.9, st=0):
 
 
 @kit
-def giant_order(mk, M, h=8.0, r=0.30, mat='stone'):
+def giant_order(mk: Mesh, M: dict, h: float = 8.0, r: float = 0.30, mat: str = 'stone') -> None:
     """engaged column with its pedestal, over several storeys"""
     m = M[mat]
     mk.box(-r * 1.7, r * 1.7, -0.05, r * 1.75, 0, 0.5, m, 0.02)
@@ -549,14 +570,14 @@ def giant_order(mk, M, h=8.0, r=0.30, mat='stone'):
 
 
 @kit
-def entablature(mk, M, w=6.0):
+def entablature(mk: Mesh, M: dict, w: float = 6.0) -> None:
     m = M['stone']
     for y, z0, z1 in ((0.50, 0, 0.28), (0.44, 0.28, 0.62), (0.62, 0.62, 0.74), (0.80, 0.74, 0.92)):
         mk.box(-w / 2 - (y - 0.5), w / 2 + (y - 0.5), -0.05, y, z0, z1, m, 0.012)
 
 
 @kit
-def hall_window(mk, M, w=3.0, h=5.0, z=0.9, rec=0.28):
+def hall_window(mk: Mesh, M: dict, w: float = 3.0, h: float = 5.0, z: float = 0.9, rec: float = 0.28) -> None:
     """big arched window of a market hall or station, small iron panes"""
     y = -rec + 0.05 if mk.lod < 2 else 0.012
     o = outline(w, h, z, 'round', seg=20 if mk.lod == 0 else 8)
@@ -589,7 +610,7 @@ def hall_window(mk, M, w=3.0, h=5.0, z=0.9, rec=0.28):
 
 
 @kit
-def monitor(mk, M, L=12.0, w=3.2, h=1.7, deep=1.6):
+def monitor(mk: Mesh, M: dict, L: float = 12.0, w: float = 3.2, h: float = 1.7, deep: float = 1.6) -> None:
     """glazed lantern along the ridge of a hall"""
     a, b = L / 2, w / 2
     f, t = M['frame'][2], M['tile'][2]
@@ -611,7 +632,7 @@ def monitor(mk, M, L=12.0, w=3.2, h=1.7, deep=1.6):
 
 
 @kit
-def lettering(mk, M, text='', w=8.0, h=0.42):
+def lettering(mk: Mesh, M: dict, text: str = '', w: float = 8.0, h: float = 0.42) -> None:
     """name of a building in metal letters on its frieze"""
     if mk.lod < 2:
         mk.text(text, h * 1.35, M['letters'], y=0.02, depth=0.04, maxw=w)

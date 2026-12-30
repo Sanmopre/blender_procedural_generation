@@ -11,6 +11,9 @@ design(building, centre, streets) is called by prep.py before anything else and 
 style. The facades of the families below are drawn by the functions at the end, like those of families.py.
 """
 
+from __future__ import annotations
+
+
 import math, random
 
 from shapely.geometry import LineString, Point, Polygon
@@ -34,11 +37,11 @@ CIVIC = {
 FAMILIES = ('iglesia', 'mercado')
 
 
-def polygons(g):
+def polygons(g: Polygon) -> list[Polygon]:
     return [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and q.area > 0.5]
 
 
-def sound(g, w=0.7):
+def sound(g: Polygon, w: float = 0.7) -> Polygon:
     """without spikes and strips narrower than w, which no wall and no roof can follow"""
     return g.buffer(-w / 2, join_style='mitre').buffer(w / 2, join_style='mitre').intersection(g.buffer(0.001))
 
@@ -73,6 +76,7 @@ def _front(P, streets, across=None):
     """(a, b) the edge where the main door is: towards a street, long, and at the end of the axis `across` if given"""
 
     def score(e):
+        """how much a side looks like the front: long, and towards a street"""
         a, b = e
         L = math.dist(a, b)
         n = (b[1] - a[1]) / L, -(b[0] - a[0]) / L
@@ -123,6 +127,7 @@ def _top(kit, c, z, yaw=0.0, **kw):
 
 
 def church(b, P, rest, centre, streets, rnd, spec):
+    """a real church: nave, aisles, apse and a tower, inside the outline from the map"""
     ax, _L, W = _axis(P)
     mapped = [p for p in b['parts'] if (p.get('map') or {}).get('height')]
     wall = spec.get('wall_mat', rnd.choice([10, 7, 10, 1]))
@@ -278,6 +283,7 @@ def church(b, P, rest, centre, streets, rnd, spec):
 
 
 def market(b, P, rest, centre, streets, rnd, spec):
+    """market hall of iron and glass"""
     ax, L, _W = _axis(P)
     known = max(((p.get('map') or {}).get('height') or 0 for p in b['parts']), default=0)
     H = min(max(known - 2.0, 6.5), 12.0)
@@ -329,6 +335,7 @@ def market(b, P, rest, centre, streets, rnd, spec):
 
 
 def civic(b, P, rest, centre, streets, rnd, spec):
+    """town hall, palace, school, museum...: one front with a middle part and a cornice"""
     kind = b['kind']
     front = _front(P, streets)
     a, e = front
@@ -387,6 +394,7 @@ def name_on_wall(name, most):
 
 
 def design(b, centre, streets):
+    """the plan of one landmark, or None for an ordinary building"""
     kind = b['kind']
     make = church if kind in CHURCH else market if kind in HALL else civic if kind in CIVIC else None
     above = [p for p in b['parts'] if p['floors_above'] > 0]
@@ -427,6 +435,7 @@ def _pier_strips(F, g, st, us, z0, z1, m, w=0.34, d=0.16):
 
 
 def iglesia(F, g, st):
+    """the walls of a church"""
     L, z0, z1, role = g['L'], g['z0'], g['z1'], g['part_role']
     wall, low, brick = f'wall:{st["wall_mat"]}', g['z0'] < 0.01, st['wall_mat'] in (4, 5, 10)
     trim = 'stone' if brick else 'cornice'
@@ -515,6 +524,7 @@ def iglesia(F, g, st):
 
 
 def mercado(F, g, st):
+    """the walls of a market hall"""
     L, z0, z1, low = g['L'], g['z0'], g['z1'], g['z0'] < 0.01
     wall = f'wall:{st["wall_mat"]}'
     if not g['win'] or L < 2:

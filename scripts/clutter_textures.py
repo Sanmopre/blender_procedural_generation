@@ -16,6 +16,7 @@ OUT = os.path.join(ROOT, 'assets', 'clutter')
 
 
 def font(n, s):
+    """the font n in size s"""
     return ImageFont.truetype(
         os.path.join(
             FONTS,
@@ -153,6 +154,7 @@ INK = [
 
 
 def tag(w, h, i, text, fnt, scrawl=False):
+    """one graffiti signature"""
     rnd = random.Random(40 + i)
     im = Image.new('RGBA', (w, h), (*INK[i % 8], 0))
     m = word(w, h, text, fnt, int(h * 0.8), rnd.uniform(2, 11), 0.25, rnd.uniform(0.80, 0.94), rnd)
@@ -262,6 +264,7 @@ def piece(w, h, i, text):
 
 
 def stencil(w, h, i):
+    """one figure sprayed through a stencil"""
     m = Image.new('L', (w, h))
     d = ImageDraw.Draw(m)
     c = w / 2
@@ -359,6 +362,7 @@ def paper(im, seed, torn=0.0, ragged=1.0):
 
 
 def poster(w, h, i):
+    """one poster for an invented event"""
     im = Image.new('RGB', (w, h), (236, 230, 214))
     d = ImageDraw.Draw(im)
     c = w / 2
@@ -483,6 +487,7 @@ def poster(w, h, i):
 
 
 def notice(w, h, top, col):
+    """a notice with a title and lines of text"""
     im = Image.new('RGB', (w, h), col)
     d = ImageDraw.Draw(im)
     d.rectangle([10, 10, w - 11, h - 11], outline=(250, 250, 246), width=6)
@@ -505,6 +510,7 @@ def notice(w, h, top, col):
 
 
 def sign(name, w, h):
+    """one traffic sign of the roadworks"""
     im = Image.new('RGBA', (w, h))
     d = ImageDraw.Draw(im)
     c = w / 2

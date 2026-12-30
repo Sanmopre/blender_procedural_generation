@@ -14,8 +14,17 @@ may carry what maps do not know:
 usage: python scripts/layout.py <style> <out_buildings.json> <out_streets.json> [--seed N]
 """
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 import json, math, os, random, sys
 from shapely.geometry.polygon import orient
+
+if TYPE_CHECKING:
+    from shapely.geometry import Polygon
+
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plans
@@ -24,7 +33,7 @@ from files import read_json, write_json
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def load_style(name):
+def load_style(name: str) -> dict:
     """a style by the name of its file in styles/, or by its path, checked"""
     path = name if name.endswith('.json') else os.path.join(ROOT, 'styles', f'{name}.json')
     if not os.path.exists(path):
@@ -33,20 +42,20 @@ def load_style(name):
     return plans.check(read_json(path), plans.Style, path)
 
 
-def polys(g):
+def polys(g: Polygon) -> list[Polygon]:
     return [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'Polygon' and h.area > 0.5]
 
 
-def ring(p):
+def ring(p: Polygon) -> list[list[float]]:
     return [[round(x, 3), round(y, 3)] for x, y in list(orient(p, 1).exterior.coords)[:-1]]
 
 
-def spec(kit, **kw):
+def spec(kit: str, **kw) -> str:
     return kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False)
 
 
 class Layout:
-    def __init__(self, style, seed=None):
+    def __init__(self, style: dict, seed: Any = None) -> None:
         self.style = style
         self.p = style['layout']
         self.rnd = random.Random(seed if seed is not None else style.get('seed', 1))
@@ -59,7 +68,7 @@ class Layout:
         self.ground = None  # class of the ground outside the streets
 
     # ------------------------------------------------------------ writers
-    def road(self, pts, hw='residential', name='', **tags):
+    def road(self, pts: list[tuple[float, float]], hw: str = 'residential', name: str = '', **tags) -> None:
         """nodes at equal positions are shared, so crossing streets make a junction"""
         ids = []
         for x, y in pts:
@@ -77,11 +86,11 @@ class Layout:
             }
         )
 
-    def tag(self, x, y, **t):
+    def tag(self, x: float, y: float, **t) -> None:
         self.nid += 1
         self.nodes.append({'id': self.nid, 'xy': [x, y], 'tags': t})
 
-    def surface(self, cls, geom):
+    def surface(self, cls: str, geom: Polygon) -> None:
         for g in polys(geom):
             self.surfaces.append(
                 {
@@ -91,7 +100,7 @@ class Layout:
                 }
             )
 
-    def put(self, kit, x, y, /, yaw=0.0, s=1.0, up=0.0, **kw):
+    def put(self, kit: str, x: float, y: float, /, yaw: float = 0.0, s: float = 1.0, up: float = 0.0, **kw) -> None:
         self.rows.append(
             {'k': spec(kit, **kw), 'x': round(x, 3), 'y': round(y, 3), 'yaw': round(yaw, 4), 's': s, 'up': up}
         )
@@ -99,10 +108,10 @@ class Layout:
     def model(self, n, x, y, /, yaw=0.0, s=1.0, ratio=0.5, up=0.0, **kw):
         self.put('model', x, y, yaw=yaw, s=s, up=up, n=n, ratio=ratio, **kw)
 
-    def fence(self, kit, pts, L, **kw):
+    def fence(self, kit: str, pts: list[tuple[float, float]], L: float, **kw) -> None:
         self.fences.append({'k': spec(kit, L=L, **kw), 'pts': [[round(x, 3), round(y, 3)] for x, y in pts], 'L': L})
 
-    def building(self, parts, use='residential', year=1970, **style):
+    def building(self, parts: list[tuple], use: str = 'residential', year: int = 1970, **style) -> None:
         """parts: [(polygon, floors, roof or None[, role])]. roof: eaves or axis (ridge direction), pitch, cap, over (overhang) and,
         when the roof covers another outline than the walls, poly"""
         rows = []
@@ -142,7 +151,7 @@ class Layout:
         )
 
     # ------------------------------------------------------------ land
-    def relief(self, step=1.0):
+    def relief(self, step: float = 1.0) -> dict:
         x0, y0, x1, y1 = (v + (-20 if i < 2 else 20) for i, v in enumerate(self.box))
         nx, ny = int((x1 - x0) / step) + 1, int((y1 - y0) / step) + 1
         return {
@@ -153,7 +162,8 @@ class Layout:
         }
 
     # ------------------------------------------------------------ results
-    def save(self, cat, osm):
+    def save(self, cat: str, osm: str) -> None:
+        """writes the invented place the way extract_catastro.py and extract_osm.py write a real one"""
         meta = {'center': [0, 0], 'crs': 'local', 'site_box': list(self.box)}
         write_json(cat, {**meta, 'buildings': self.buildings})
         write_json(
@@ -185,7 +195,7 @@ class Layout:
         )
 
 
-def main():
+def main() -> None:
     a = sys.argv[1:]
     seed = None
     if '--seed' in a:

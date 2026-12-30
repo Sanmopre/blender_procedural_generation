@@ -19,12 +19,23 @@ kinds: 0 street tree, 1 bench, 2 litter bin, 3 bollard, 4 fountain, 5 lamp post,
        13 road light (tall, its arm over the lanes; it also has h and arm, and prep_site.py makes a street piece of it)
 """
 
+from __future__ import annotations
+
+from typing import Any
+from collections.abc import Callable
+from collections.abc import Iterator
+from typing import TYPE_CHECKING
+
 import math, random
 from shapely.geometry import Point, LineString
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
 import tree_table
+
+if TYPE_CHECKING:
+    from shapely.geometry.base import BaseGeometry
+
 
 R = {
     0: 0.68,
@@ -89,7 +100,7 @@ MAIN = ('motorway', 'trunk', 'primary', 'secondary', 'tertiary')  # and these, h
 
 
 class Planner:
-    def __init__(self, c):
+    def __init__(self, c: dict) -> None:
         """c: dict with side, curb, ped, green, yard, carr, BUILD, BOX, curb_lines, crossings, roads,
         ped_lines, walls, junctions (points), osm_points, surface_z (fn), seed"""
         self.c = c
@@ -131,7 +142,8 @@ class Planner:
         self._sample_curbs()
 
     # ------------------------------------------------------------------ helpers
-    def free(self, x, y, k):
+    def free(self, x: float, y: float, k: int) -> bool:
+        """is there room for a piece of kind k?"""
         for p in self.props:
             d = math.hypot(p['x'] - x, p['y'] - y)
             pk = p['k']
@@ -147,7 +159,19 @@ class Planner:
                 return False
         return True
 
-    def add(self, k, x, y, yaw, v=0, s=1.0, z=None, check=True, sp=None):
+    def add(
+        self,
+        k: int,
+        x: float,
+        y: float,
+        yaw: float,
+        v: int = 0,
+        s: float = 1.0,
+        z: float | None = None,
+        check: bool = True,
+        sp: str | None = None,
+    ) -> bool:
+        """places one piece of furniture when there is room -> whether it did"""
         if k in (self.skip if self.style_at is None else self.style_at(x, y).get('skip', [])):
             return False
         if check:
@@ -184,11 +208,11 @@ class Planner:
             return self.cross_zone_p.contains(Point(x, y))
         return self.cross_zone.distance(Point(x, y)) < pad
 
-    def near_junction(self, x, y, d):
+    def near_junction(self, x: float, y: float, d: float) -> bool:
         return any(math.hypot(x - jx, y - jy) < d for jx, jy in self.junc)
 
     # ------------------------------------------------------------------ curb sampling (1 m)
-    def _sample_curbs(self):
+    def _sample_curbs(self) -> None:
         """for every curb line (road on the LEFT): samples with position, tangent, right normal (sidewalk side),
         usable sidewalk width from the road edge, whether the sidewalk ends at a facade, corner flag, parking flag"""
         self.lines = []
@@ -247,12 +271,12 @@ class Planner:
                 )
             self.lines.append({'L': L, 'S': S, 'i': li, 'phase': self.rnd.uniform(0, LAMP_EVERY)})
 
-    def sample_at(self, line, s):
+    def sample_at(self, line: dict, s: float) -> dict[str, float]:
         S = line['S']
         i = int(min(max(s - 0.5, 0), len(S) - 1))
         return S[i]
 
-    def sweep(self, line, every, phase, ok, window=3):
+    def sweep(self, line: dict, every: float, phase: float, ok: Callable, window: int = 3) -> Iterator[dict | None]:
         """yield samples every `every` metres (searching +-window m for one that passes `ok`)"""
         s = phase
         while s < line['L'].length:
@@ -263,11 +287,11 @@ class Planner:
                     break
             s += every
 
-    def at(self, q, off):
+    def at(self, q: Any, off: float) -> tuple[float, float]:
         """point at distance `off` from the road edge, into the sidewalk"""
         return q['x'] + q['nx'] * off, q['y'] + q['ny'] * off
 
-    def street_ok(self, q, need):
+    def street_ok(self, q: dict[str, float], need: tuple[float, float]) -> bool:
         x, y = self.at(q, need[0])
         return (
             (not q['corner'])
@@ -327,7 +351,8 @@ class Planner:
         if left:
             print('measured trees without a place:', left)
 
-    def osm_points(self):
+    def osm_points(self) -> None:
+        """the furniture that the map knows"""
         mp = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
         for p in self.c['osm_points']:
             k = mp.get(p['kind'])
@@ -349,7 +374,7 @@ class Planner:
                 continue
             self.add(k, x, y, yaw)
 
-    def nearest_yaw(self, x, y):
+    def nearest_yaw(self, x: float, y: float) -> float:
         best, by = 1e9, 0.0
         for line in self.lines:
             for q in line['S'][::2]:
@@ -358,7 +383,7 @@ class Planner:
                     best, by = d, q['yaw']
         return by
 
-    def nearest_line(self, x, y):
+    def nearest_line(self, x: float, y: float) -> int:
         best, n = 1e9, 0
         for line in self.lines:
             for q in line['S'][::2]:
@@ -367,10 +392,12 @@ class Planner:
                     best, n = d, line['i']
         return n
 
-    def trees_here(self, x, y, key='trees', default=None):
+    def trees_here(self, x: float, y: float, key: str = 'trees', default: list[str] | None = None) -> list[str]:
         return (self.style_at(x, y) if self.style_at else self.c.get('style', {})).get(key) or default or STREET_TREES
 
-    def plant(self, k, x, y, species, lo=0.78, hi=1.06, wall=0.7):
+    def plant(
+        self, k: int, x: float, y: float, species: list[str], lo: float = 0.78, hi: float = 1.06, wall: float = 0.7
+    ) -> bool:
         """a tree of the first of these species that has room there: its crown stays `wall` metres off the facades (balconies) and
         out of the way of the traffic"""
         p = Point(x, y)
@@ -385,7 +412,7 @@ class Planner:
                 return ok
         return False
 
-    def crossings(self):
+    def crossings(self) -> None:
         """bollards (2 each side of every zebra end) + one S-13 sign per crossing"""
         for c, _cw in zip(self.c['crossings'], self.cross):
             half = c['w'] / 2
@@ -409,7 +436,7 @@ class Planner:
                             x, y = self.at(q, CURB_W + 0.22)
                             signed = self.add(9, x, y, q['yaw'], v=0)
 
-    def ped_entrances(self):
+    def ped_entrances(self) -> None:
         """bollards across the mouth of pedestrian / living streets"""
         ped, road = self.c['ped'], self.c['carr'].union(self.c['curb'])
         if ped.is_empty:
@@ -430,7 +457,7 @@ class Planner:
                         self.add(3, x, y, math.atan2(ty, tx))
                         break
 
-    def road_lights(self):
+    def road_lights(self) -> None:
         """tall lights on the pavement along the wider roads, staggered on both sides, the arm reaching 1 m over the lanes"""
         roads = [
             (
@@ -471,7 +498,7 @@ class Planner:
                     break
                 s += ROAD_LIGHT_EVERY
 
-    def lamps(self):
+    def lamps(self) -> None:
         """lamp posts every ~22 m (random phase per curb); wall lanterns where the sidewalk is too narrow"""
         for line in self.lines:
             s = line['phase']
@@ -543,7 +570,7 @@ class Planner:
                 if not self.near_junction(x, y, 10):
                     self.add(1, x, y, q['yaw'])  # backrest to the road
 
-    def containers(self):
+    def containers(self) -> None:
         """waste container groups in the parking lane (Madrid style), max CAP groups"""
         groups = 0
         for line in self.lines:
@@ -640,7 +667,18 @@ class Planner:
                     side = -side
                     s += 14.0
 
-    def _scatter(self, area, step, keep, k, spacing_build, spacing_wall, scale, species=YARD_TREES):
+    def _scatter(
+        self,
+        area: BaseGeometry,
+        step: float,
+        keep: float,
+        k: int,
+        spacing_build: float,
+        spacing_wall: float,
+        scale: tuple[float, float],
+        species: list[str] = YARD_TREES,
+    ) -> None:
+        """trees over an area, about `step` metres apart"""
         if area.is_empty:
             return
         ap = prep(area)
@@ -667,7 +705,7 @@ class Planner:
             self.rnd.shuffle(l)
             self.plant(k, x, y, l + ['fruit', 'orange'], *scale)
 
-    def yard_trees(self):
+    def yard_trees(self) -> None:
         """a few trees in private yards (patios de manzana), away from facades and walls; none in small
         light wells (patios de luces)"""
         y = self.c['yard']
@@ -696,12 +734,13 @@ class Planner:
                 a = t['yaw']
                 self.add(1, t['x'] + math.cos(a) * 1.9, t['y'] + math.sin(a) * 1.9, a + math.pi / 2)
 
-    def park_trees(self):
+    def park_trees(self) -> None:
         self._scatter(
             self.c['green'].intersection(self.c['BOX']), 4.0, 0.55, 11, 3.0, 1.5, (0.85, 1.1), species=OPEN_TREES
         )
 
-    def run(self):
+    def run(self) -> list[dict]:
+        """plans all furniture -> [piece]"""
         known = self.c.get('surveyed')  # every tree of the place is given
         if known:
             self.measured_trees()

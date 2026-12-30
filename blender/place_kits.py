@@ -1,9 +1,19 @@
 """Things that stand around in the styles: streets, gardens, villages, yards, beach. Origin on the ground, +Y = front."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math, random
 from street_kits import _cloth
 from vehicle_kits import loft
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
 
 KITS: dict[str, Callable] = {}
 
@@ -21,12 +31,13 @@ def legs(mk, x, y, h, t, m):
 
 # ======================================================================== street
 @kit
-def traffic_light(mk, M, arm=0):
+def traffic_light(mk: Mesh, M: dict, arm: float = 0) -> None:
     """signal post; the drivers' lamps look to +Y, the pedestrians' ones to -X. arm: metres of the mast arm over the road (+X)"""
     p = M['metal_trim']
     mk.lathe([(0.16, 0), (0.16, 0.05), (0.09, 0.10), (0.075, 3.4 if not arm else 5.7)], 0, 0, p, 12)
 
     def head(x, y, z, ax, on, n=3):
+        """the lights, one of them on"""
         t = type(mk)(mk.lod)
         h = 0.30 * n
         t.box(-0.15, 0.15, -0.10, 0.08, 0, h + 0.04, M['plastic_dark'], 0.02)
@@ -63,7 +74,7 @@ def traffic_light(mk, M, arm=0):
 
 
 @kit
-def street_light(mk, M, h=9, arm=1.5, c=0):
+def street_light(mk: Mesh, M: dict, h: float = 9, arm: float = 1.5, c: int = 0) -> None:
     """tall road light: a tapered steel post, the arm (metres) towards +Y over the lanes, a flat lamp that shines down"""
     f = M['steel'] if c == 0 else M['alu_dark']
     n = (16, 10, 6)[mk.lod]
@@ -84,7 +95,7 @@ def street_light(mk, M, h=9, arm=1.5, c=0):
 
 
 @kit
-def bus_shelter(mk, M, k=0):
+def bus_shelter(mk: Any, M: Any, k: Any = 0) -> None:
     """steel frame with a thin round-edged roof, glass at the back and one end, a lit poster at the other, a slatted bench"""
     f, G, S = M['metal_trim'], M['rail_glass'], M['steel']
     w = 1.9
@@ -148,7 +159,7 @@ def bus_shelter(mk, M, k=0):
 
 
 @kit
-def park_bench(mk, M):
+def park_bench(mk: Mesh, M: dict) -> None:
     """the bench of the streets, turned to look towards +Y"""
     from props_kits import bench
 
@@ -158,14 +169,14 @@ def park_bench(mk, M):
 
 
 @kit
-def kerb_seat(mk, M, L=2.0):
+def kerb_seat(mk: Mesh, M: dict, L: float = 2.0) -> None:
     """low granite wall to sit on around a lawn"""
     mk.box(-L / 2, L / 2, -0.22, 0.22, -0.1, 0.42, M['dado'][5], 0.02)
     mk.box(-L / 2 + 0.15, L / 2 - 0.15, -0.24, 0.24, 0.42, 0.47, M['deck'], 0.008)
 
 
 @kit
-def sculpture(mk, M, h=5.2):
+def sculpture(mk: Mesh, M: dict, h: float = 5.2) -> None:
     """polished steel ribbon on a granite disc"""
     mk.lathe([(2.4, -0.1), (2.4, 0.28), (2.3, 0.34)], 0, 0, M['dado'][5], 40, smooth=False)
     n = 46 if mk.lod == 0 else 22
@@ -190,7 +201,7 @@ def sculpture(mk, M, h=5.2):
 
 
 @kit
-def food_truck(mk, M, name='TACOS'):
+def food_truck(mk: Mesh, M: dict, name: str = 'TACOS') -> None:
     """an old van with a serving hatch on its right side (+X)"""
     from vehicle_kits import vehicle
 
@@ -237,7 +248,7 @@ def food_truck(mk, M, name='TACOS'):
 
 # ======================================================================== gardens
 @kit
-def garden_table(mk, M, c=0):
+def garden_table(mk: Mesh, M: dict, c: int = 0) -> None:
     """table for four with folding chairs under a parasol"""
     from world_kits import garden_chair
     from street_kits import parasol
@@ -270,7 +281,7 @@ def garden_table(mk, M, c=0):
 
 
 @kit
-def bbq(mk, M):
+def bbq(mk: Mesh, M: dict) -> None:
     """kettle barbecue on three legs with an ash pan, wheels and a side board"""
     D = M['plastic_dark']
     S = M['chrome']
@@ -317,7 +328,7 @@ def bbq(mk, M):
 
 
 @kit
-def pool(mk, M, w=6.4, d=3.3):
+def pool(mk: Mesh, M: dict, w: float = 6.4, d: float = 3.3) -> None:
     """sunk look without a hole: water a hand below a raised stone edge"""
     a, b = w / 2, d / 2
     e = 0.38
@@ -342,7 +353,14 @@ def pool(mk, M, w=6.4, d=3.3):
     )
 
 
-def cushion(mk, path, w, t, mat, seams=()):
+def cushion(
+    mk: Mesh,
+    path: list[tuple[float, float]],
+    w: float,
+    t: float,
+    mat: bpy.types.Material,
+    seams: tuple[float, ...] = (),
+) -> None:
     """soft pad, w wide and t thick, along a path [(y, z)] of its underside; seams: where along it (0..1) it is stitched down"""
     from meshkit import rounded
 
@@ -378,7 +396,7 @@ def cushion(mk, path, w, t, mat, seams=()):
     mk.skin(R, mat, crease=1.1)
 
 
-def lounger(mk, M, x, y, seed=0, yaw=0.0, z=0.0):
+def lounger(mk: Mesh, M: dict, x: float, y: float, seed: Any = 0, yaw: float = 0.0, z: float = 0.0) -> None:
     """sun lounger with a raised back and a stitched pad"""
     t = type(mk)(mk.lod)
     f = M['frame'][0] if seed % 2 else M['deck']
@@ -423,7 +441,8 @@ def lounger(mk, M, x, y, seed=0, yaw=0.0, z=0.0):
 
 
 @kit
-def trampoline(mk, M):
+def trampoline(mk: Mesh, M: dict) -> None:
+    """garden trampoline"""
     n = 24 if mk.lod == 0 else 12
 
     def ring(r, z):
@@ -443,7 +462,8 @@ def trampoline(mk, M):
 
 
 @kit
-def swing(mk, M):
+def swing(mk: Mesh, M: dict) -> None:
+    """wooden swing with two seats"""
     w = M['timber']
     for x in (-1.5, 1.5):
         for y in (-0.9, 0.9):
@@ -465,7 +485,8 @@ def swing(mk, M):
 
 
 @kit
-def garden_shed(mk, M, c=0):
+def garden_shed(mk: Mesh, M: dict, c: int = 0) -> None:
+    """small wooden shed"""
     w = M['fence_wood'][c]
     a, b = 1.35, 1.05
     mk.box(-a, a, -b, b, 0.08, 2.0, w)
@@ -486,7 +507,7 @@ def garden_shed(mk, M, c=0):
 
 
 @kit
-def board_fence(mk, M, L=2.0, c=0):
+def board_fence(mk: Mesh, M: dict, L: float = 2.0, c: int = 0) -> None:
     w = M['fence_wood'][c]
     mk.box(-L / 2 - 0.05, -L / 2 + 0.05, -0.05, 0.05, -0.4, 1.88, w, 0.008)
     n = round(L / 0.145) if mk.lod < 2 else 1
@@ -501,7 +522,7 @@ def board_fence(mk, M, L=2.0, c=0):
 
 
 @kit
-def picket(mk, M, L=2.0):
+def picket(mk: Mesh, M: dict, L: float = 2.0) -> None:
     w = M['frame'][0]
     mk.box(-L / 2 - 0.05, -L / 2 + 0.05, -0.05, 0.05, -0.3, 1.05, w, 0.008)
     mk.box(-L / 2 - 0.065, -L / 2 + 0.065, -0.065, 0.065, 1.05, 1.09, w)
@@ -516,7 +537,7 @@ def picket(mk, M, L=2.0):
 
 
 @kit
-def mailbox(mk, M, num=1):
+def mailbox(mk: Mesh, M: dict, num: int = 1) -> None:
     """rural mailbox with a round top, its door and its flag, on a braced post"""
     m = M['door_col'][num % 6]
     W = M['frame'][0]
@@ -552,7 +573,7 @@ def mailbox(mk, M, num=1):
 
 
 @kit
-def wheelie(mk, M, c=0):
+def wheelie(mk: Mesh, M: Any, c: Any = 0) -> None:
     """240 l bin on two wheels, its handle at the back (-Y)"""
     from meshkit import rounded
 
@@ -609,7 +630,7 @@ def wheelie(mk, M, c=0):
 
 # ======================================================================== village
 @kit
-def drystone(mk, M, L=1.0, st=0):
+def drystone(mk: Mesh, M: dict, L: float = 1.0, st: int = 0) -> None:
     """rubble wall, one metre"""
     rnd = random.Random(st * 7 + 3)
     w = M['wall'][20 if st == 0 else 19]
@@ -623,7 +644,7 @@ def drystone(mk, M, L=1.0, st=0):
 
 
 @kit
-def post_rail(mk, M, L=2.0):
+def post_rail(mk: Mesh, M: dict, L: float = 2.0) -> None:
     w = M['fence_wood'][1]
     mk.box(-L / 2 - 0.06, -L / 2 + 0.06, -0.05, 0.05, -0.4, 1.15, w, 0.01)
     for z in (0.35, 0.68, 1.0):
@@ -631,7 +652,8 @@ def post_rail(mk, M, L=2.0):
 
 
 @kit
-def well(mk, M):
+def well(mk: Mesh, M: dict) -> None:
+    """stone well with a roof and its bucket"""
     s = M['wall'][20]
     n = 20
     mk.lathe(
@@ -663,7 +685,8 @@ def well(mk, M):
 
 
 @kit
-def hand_cart(mk, M):
+def hand_cart(mk: Mesh, M: dict) -> None:
+    """wooden cart with two wheels"""
     w = M['fence_wood'][0]
     mk.box(-0.6, 0.6, -1.0, 1.0, 0.62, 0.68, w)
     for x in (-0.6, 0.57):
@@ -704,7 +727,7 @@ def hand_cart(mk, M):
 
 
 @kit
-def trough(mk, M):
+def trough(mk: Mesh, M: dict) -> None:
     s = M['wall'][20]
     [
         mk.box(*q, 0, 0.55, s, 0.02)
@@ -719,7 +742,8 @@ def trough(mk, M):
 
 
 @kit
-def gravestone(mk, M, st=0):
+def gravestone(mk: Mesh, M: dict, st: int = 0) -> None:
+    """headstone, cross or slab (st)"""
     m = M['wall'][[19, 29, 20][st]]
     if st == 2:
         mk.box(-0.09, 0.09, -0.07, 0.07, 0, 1.25, m, 0.015)
@@ -737,7 +761,7 @@ def gravestone(mk, M, st=0):
 
 
 @kit
-def wood_pile(mk, M):
+def wood_pile(mk: Mesh, M: dict) -> None:
     """split logs against a wall (y 0), under a little roof"""
     rnd = random.Random(4)
     w = M['fence_wood'][1]
@@ -781,6 +805,7 @@ def hay_bale(mk, M, st=0):
     near = mk.lod == 0
 
     def wisps(n, on):
+        """loose stalks that stand out of the bale"""
         for _ in range(n if near else 0):
             p, d = on()
             a = [rnd.uniform(-1, 1) for _ in range(3)]
@@ -882,7 +907,7 @@ def hay_bale(mk, M, st=0):
 
 
 @kit
-def sheep(mk, M, seed=0):
+def sheep(mk: Any, M: Any, seed: int = 0) -> None:
     """a sheep that grazes or looks up"""
     rnd = random.Random(seed)
     g = seed % 2
@@ -1000,7 +1025,7 @@ def sheep(mk, M, seed=0):
 
 # ======================================================================== industry
 @kit
-def container(mk, M, c=0, seed=0):
+def container(mk: Mesh, M: dict, c: int = 0, seed: int = 0) -> None:
     """20-foot container, 6.06 x 2.44 x 2.59, length along X"""
     m = M['container'][c]
     a, b, h = 3.03, 1.22, 2.59
@@ -1041,7 +1066,8 @@ def container(mk, M, c=0, seed=0):
 
 
 @kit
-def chimney_stack(mk, M, h=24.0):
+def chimney_stack(mk: Mesh, M: dict, h: float = 24.0) -> None:
+    """brick chimney of a factory"""
     n = 28 if mk.lod == 0 else 14
     b = M['wall'][26]
     mk.lathe(
@@ -1071,7 +1097,8 @@ def chimney_stack(mk, M, h=24.0):
 
 
 @kit
-def silo(mk, M, r=2.4, h=10.0, st=0):
+def silo(mk: Mesh, M: dict, r: float = 2.4, h: float = 10.0, st: int = 0) -> None:
+    """round silo on legs, of steel or painted"""
     m = M['tank'] if st == 0 else M['frame'][0]
     n = 30 if mk.lod == 0 else 14
     f = M['steel']
@@ -1121,7 +1148,7 @@ def silo(mk, M, r=2.4, h=10.0, st=0):
 
 
 @kit
-def pallets(mk, M, seed=0):
+def pallets(mk: Mesh, M: dict, seed: int = 0) -> None:
     """stack of pallets, or a pallet with wrapped boxes"""
     w = M['fence_wood'][0]
 
@@ -1153,7 +1180,7 @@ def pallets(mk, M, seed=0):
 
 
 @kit
-def drums(mk, M, seed=0):
+def drums(mk: Mesh, M: dict, seed: int = 0) -> None:
     """200 l steel drums"""
     m = [
         M['door_col'][1],
@@ -1202,7 +1229,7 @@ def drums(mk, M, seed=0):
 
 
 @kit
-def ibc(mk, M, seed=0):
+def ibc(mk: Mesh, M: dict, seed: int = 0) -> None:
     """1000 l tank in its cage on a pallet"""
     f = M['steel']
     w = M['frame'][0]
@@ -1236,7 +1263,8 @@ def ibc(mk, M, seed=0):
 
 
 @kit
-def chainlink(mk, M, L=2.5):
+def chainlink(mk: Mesh, M: dict, L: float = 2.5) -> None:
+    """one piece of chain-link fence with barbed wire"""
     f = M['steel']
     mk.tube([(-L / 2, 0, -0.2), (-L / 2, 0, 2.05), (-L / 2, 0.28, 2.35)], 0.03, f, 6)
     for z in (0.08, 2.0):
@@ -1267,13 +1295,14 @@ def chainlink(mk, M, L=2.5):
 
 
 @kit
-def gate_post(mk, M):
+def gate_post(mk: Mesh, M: dict) -> None:
     mk.box(-0.12, 0.12, -0.12, 0.12, -0.2, 2.3, M['steel'], 0.01)
     mk.box(-0.13, 0.13, -0.13, 0.13, 1.7, 1.95, M['machine_yellow'])
 
 
 @kit
-def flood_mast(mk, M, h=9.0):
+def flood_mast(mk: Mesh, M: dict, h: float = 9.0) -> None:
+    """mast with three floodlights"""
     f = M['steel']
     mk.lathe([(0.16, 0), (0.15, 0.2), (0.07, h)], 0, 0, f, 10)
     mk.box(-0.8, 0.8, -0.05, 0.05, h - 0.05, h + 0.05, f)
@@ -1291,7 +1320,8 @@ def flood_mast(mk, M, h=9.0):
 
 
 @kit
-def pipe_rack(mk, M, L=10.0):
+def pipe_rack(mk: Mesh, M: dict, L: float = 10.0) -> None:
+    """frames that carry pipes across a yard"""
     f = M['steel']
     n = max(2, round(L / 3.5))
     for i in range(n + 1):
@@ -1313,7 +1343,7 @@ def pipe_rack(mk, M, L=10.0):
 
 # ======================================================================== seaside
 @kit
-def sea(mk, M, w=60.0, d=20.0, z=0):
+def sea(mk: Mesh, M: dict, w: float = 60.0, d: float = 20.0, z: float = 0) -> None:
     """gently swelling water with a line of foam at the +Y edge"""
     nx, ny = (60, 26) if mk.lod == 0 else (24, 10)
 
@@ -1340,7 +1370,7 @@ def sea(mk, M, w=60.0, d=20.0, z=0):
 
 
 @kit
-def surf(mk, M, w=60.0, amp=1.2, seed=0, z=0.0):
+def surf(mk: Mesh, M: dict, w: float = 60.0, amp: float = 1.2, seed: int = 0, z: float = 0.0) -> None:
     """ragged band of foam"""
     rnd = random.Random(seed)
     n = 150 if mk.lod == 0 else 50
@@ -1358,7 +1388,7 @@ def surf(mk, M, w=60.0, amp=1.2, seed=0, z=0.0):
 
 
 @kit
-def sea_wall(mk, M, L=2.0):
+def sea_wall(mk: Mesh, M: dict, L: float = 2.0) -> None:
     s = M['stone']
     mk.box(-L / 2, L / 2, -0.22, 0.22, -1.6, 0.46, M['wall'][31])
     mk.box(-L / 2, L / 2, -0.27, 0.27, 0.46, 0.56, s, 0.012)
@@ -1370,7 +1400,7 @@ def sea_wall(mk, M, L=2.0):
 
 
 @kit
-def beach_steps(mk, M, w=3.0, n=7):
+def beach_steps(mk: Mesh, M: dict, w: float = 3.0, n: int = 7) -> None:
     for i in range(n):
         mk.box(-w / 2, w / 2, 0.32 * i, 0.32 * (i + 1), -1.8, -0.15 * (i + 1), M['stone'], 0.01)
     for x in (-w / 2 - 0.12, w / 2 + 0.12):
@@ -1378,7 +1408,8 @@ def beach_steps(mk, M, w=3.0, n=7):
 
 
 @kit
-def promenade_lamp(mk, M):
+def promenade_lamp(mk: Mesh, M: dict) -> None:
+    """white lamp post with two round lamps"""
     f = M['frame'][0]
     mk.lathe([(0.16, 0), (0.16, 0.3), (0.08, 0.45), (0.05, 3.8), (0.07, 3.9)], 0, 0, f, 12)
     for s in (-1, 1):
@@ -1394,7 +1425,7 @@ def promenade_lamp(mk, M):
 
 
 @kit
-def beach_set(mk, M, c=0):
+def beach_set(mk: Mesh, M: dict, c: int = 0) -> None:
     """thatched or cloth parasol with two sun loungers"""
     near = mk.lod == 0
     if c % 3 == 0:
@@ -1500,7 +1531,7 @@ def beach_set(mk, M, c=0):
 
 
 @kit
-def towel_spot(mk, M, c=0, seed=0):
+def towel_spot(mk: Mesh, M: dict, c: int = 0, seed: int = 0) -> None:
     """a towel on the sand with a cool box or a ball"""
     from street_kits import _cloth
 
@@ -1580,7 +1611,8 @@ def towel_spot(mk, M, c=0, seed=0):
 
 
 @kit
-def lifeguard(mk, M):
+def lifeguard(mk: Mesh, M: dict) -> None:
+    """wooden tower of the lifeguards"""
     w = M['frame'][0]
     r = M['sign'][0]
     for x in (-0.8, 0.8):
@@ -1613,7 +1645,8 @@ def lifeguard(mk, M):
 
 
 @kit
-def beach_bar(mk, M, name='LA OLA'):
+def beach_bar(mk: Mesh, M: dict, name: str = 'LA OLA') -> None:
+    """wooden bar on the beach with its thatched roof and name"""
     w = M['deck']
     t = M['fence_wood'][0]
     mk.box(-3.4, 3.4, -2.6, 2.6, -0.4, 0.16, w)
@@ -1646,7 +1679,7 @@ def beach_bar(mk, M, name='LA OLA'):
 
 
 @kit
-def barrel(mk, M):
+def barrel(mk: Mesh, M: dict) -> None:
     """oak barrel with bowed staves, hoops and a bung"""
     w = M['fence_wood'][0]
     n = (24, 12, 8)[mk.lod]
@@ -1679,13 +1712,14 @@ def barrel(mk, M):
 
 
 @kit
-def road_barrier(mk, M):
+def road_barrier(mk: Mesh, M: dict) -> None:
     """concrete barrier, 2 m, with its joints, lifting slots and a reflector"""
     c = M['wall'][29]
     near = mk.lod == 0
     e = 0.025 if near else 0
 
     def P(i):
+        """cross-section of the concrete barrier, i smaller"""
         return [
             (-0.30 + i, 0.0),
             (0.30 - i, 0),

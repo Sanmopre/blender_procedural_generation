@@ -3,10 +3,18 @@ A face stays when a ray from any of its sample points gets away from the piece i
 leaves let the rays through and are never left out themselves. The answers are kept in textures/generated/seen/ (they are the same in
 every block of a district)."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import hashlib, math, os
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+
+if TYPE_CHECKING:
+    import bpy
+
 
 DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'textures', 'generated', 'seen')
 VERSION = b'4'
@@ -113,7 +121,7 @@ DIRS = [
 _clear: dict = {}
 
 
-def clear(m):
+def clear(m: bpy.types.Material) -> bool:
     """does light get through this material?"""
     if m is None:
         return False
@@ -123,7 +131,7 @@ def clear(m):
     return _clear[m.name]
 
 
-def keep(vs, fs, solid, name):
+def keep(vs: list[tuple], fs: list[tuple[int, ...]], solid: list[bool], name: str) -> np.ndarray:
     """for every face: may somebody see it? solid: per face, False = lets light through"""
     h = hashlib.blake2b(VERSION + name.encode(), digest_size=16)
     h.update(np.round(np.asarray(vs, np.float32), 4).tobytes())

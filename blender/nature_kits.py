@@ -1,23 +1,43 @@
 """Shrubs, hedges, crops, tree pits (the trees themselves: tree_kits.py): leaves as textured cards whose normals point out of the crown, so that the
 light falls on the whole crown and not on every card. Origin on the ground."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math, random
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
 
 KITS: dict[str, Callable] = {}
 
 
-def kit(f):
+def kit(f: Callable) -> Callable:
     KITS[f.__name__] = f
     return f
 
 
-def cell(rnd):
+def cell(rnd: random.Random) -> tuple[float, ...]:
     c = rnd.randrange(4)
     return (c % 2) * 0.5 + 0.005, (c // 2) * 0.5 + 0.005, (c % 2) * 0.5 + 0.495, (c // 2) * 0.5 + 0.495
 
 
-def leaf(mk, p, s, m, rnd, centre, up=0.35, uv=None, flat=False):
+def leaf(
+    mk: Any,
+    p: tuple[float, ...],
+    s: float,
+    m: Any,
+    rnd: random.Random,
+    centre: tuple[float, ...],
+    up: float = 0.35,
+    uv: Any = None,
+    flat: bool = False,
+) -> None:
     """one square card at p, turned at random; centre: middle of the crown (for the normals)"""
     a, b = rnd.uniform(0, math.tau), rnd.uniform(-1.1, 1.1) if not flat else rnd.uniform(1.1, 1.5)
     x = (math.cos(a) * s / 2, math.sin(a) * s / 2, 0)
@@ -41,7 +61,17 @@ def leaf(mk, p, s, m, rnd, centre, up=0.35, uv=None, flat=False):
     mk.card(*P, m, u, n=N)
 
 
-def puff(mk, m, c, r, n, s, rnd, centre, shell=0.55):
+def puff(
+    mk: Mesh,
+    m: bpy.types.Material,
+    c: tuple[float, ...],
+    r: tuple[float, ...],
+    n: int,
+    s: float,
+    rnd: random.Random,
+    centre: tuple[float, float, float],
+    shell: float = 0.55,
+) -> None:
     """leaf cards in the outer part of an ellipsoid. r: radii"""
     for _ in range(n):
         z = rnd.uniform(-0.85, 1)
@@ -58,7 +88,7 @@ def puff(mk, m, c, r, n, s, rnd, centre, shell=0.55):
         )
 
 
-def tuft(mk, M, x, y, z, s, rnd, sp='hedge'):
+def tuft(mk: Mesh, M: dict, x: float, y: float, z: float, s: float, rnd: random.Random, sp: str = 'hedge') -> None:
     for _ in range({0: 9, 1: 5, 2: 2}[mk.lod]):
         a = rnd.uniform(0, 6.28)
         leaf(
@@ -72,7 +102,7 @@ def tuft(mk, M, x, y, z, s, rnd, sp='hedge'):
 
 
 @kit
-def tree_pit(mk, M):
+def tree_pit(mk: Mesh, M: dict) -> None:
     """alcorque: a square of soil in the pavement with a granite edge and an iron grate round the stem"""
     mk.box(-0.62, 0.62, -0.62, 0.62, -0.06, 0.012, M['dirt'])
     for x0, x1, y0, y1 in (
@@ -102,7 +132,7 @@ def tree_pit(mk, M):
 
 
 @kit
-def shrub(mk, M, seed=0, flower=False):
+def shrub(mk: Mesh, M: dict, seed: int = 0, flower: bool = False) -> None:
     """a round garden bush: a dark inside, a dense coat of small leaves, some shoots that stand out"""
     rnd = random.Random(seed + 7)
     near = mk.lod == 0
@@ -149,7 +179,7 @@ def shrub(mk, M, seed=0, flower=False):
 
 
 @kit
-def hedge(mk, M, L=1.5, h=1.15):
+def hedge(mk: Mesh, M: dict, L: float = 1.5, h: float = 1.15) -> None:
     """clipped hedge, one module: two layers of leaves, the inner one darker, no bare block to be seen"""
     rnd = random.Random(5)
     w = 0.30
@@ -242,7 +272,7 @@ def flower_bed(mk, M, seed=0):
 
 
 @kit
-def crop_row(mk, M, seed=0):
+def crop_row(mk: Mesh, M: dict, seed: int = 0) -> None:
     """1.2 m of vegetables"""
     rnd = random.Random(seed)
     for i in range(4):
@@ -256,7 +286,7 @@ def crop_row(mk, M, seed=0):
 
 
 @kit
-def pot_plant(mk, M, v=0):
+def pot_plant(mk: Mesh, M: dict, v: int = 0) -> None:
     """a plant in a pot for balconies and roofs, about .4 m wide and .8 m tall: a few hundred triangles instead of a scan's 20,000"""
     rnd = random.Random(v + 50)
     r = (0.17, 0.15, 0.19, 0.14)[v % 4]

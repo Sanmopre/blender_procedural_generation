@@ -1,6 +1,10 @@
 """The inside of every kind of shop, seen through its window: ROOMS says what each one is made of, shop_room() puts it together.
 A room is w wide, h high, d deep behind the glass; `door` is the piece of its width that the door needs (kept free)."""
 
+from __future__ import annotations
+
+from typing import Any
+
 import math
 from shop_goods import Room, A, size
 import shop_views
@@ -409,7 +413,8 @@ KEEPER = {
 }
 
 
-def lamps(R, x0, x1, d, h, kind, door=None):
+def lamps(R: Room, x0: float, x1: float, d: float, h: float, kind: str, door: list[float] | None = None) -> None:
+    """lamps in rows below the ceiling"""
     n = max(1, round((x1 - x0) / 1.3))
     M = R.M
     rows = [-0.45, -d * 0.62] if d > 1.5 else [-d * 0.45]
@@ -446,7 +451,8 @@ def lamps(R, x0, x1, d, h, kind, door=None):
             R.globe(x, y, h - H + (0.05 if kind != 'chandelier' else 0.16), 0.045)
 
 
-def figure_place(R, x, y, yaw, trade, v):
+def figure_place(R: Room, x: float, y: float, yaw: float, trade: str, v: int) -> None:
+    """somebody who works there, dressed for the trade"""
     r = R.rnd
     t = KEEPER.get(trade) or (
         'c_' + r.choice(['white', 'navy', 'olive', 'sky', 'wine', 'black', 'mustard']),
@@ -839,7 +845,17 @@ def interior(R, trade, w, d, h, door, v):
         R.quad(*q, c, level=1, uv=(u[2], u[1], u[0], u[3]))
 
 
-def shop_room(mk, M, t, w, h, d, v=0, door=None, only=False):
+def shop_room(
+    mk: Any,
+    M: dict,
+    t: str,
+    w: float,
+    h: float,
+    d: float,
+    v: int = 0,
+    door: list[float] | None = None,
+    only: bool = False,
+) -> None:
     """what is seen through the window of a shop: the room itself from close by, its picture from afar or where the house is too thin"""
     if mk.lod or d < 0.8:
         a = w / 2 - 0.01

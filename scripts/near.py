@@ -4,10 +4,10 @@ import collections, math
 
 
 class Grid:
-    def __init__(self, cell=8.0):
+    def __init__(self, cell: float = 8.0) -> None:
         self.cell, self.cells, self.n = cell, collections.defaultdict(list), 0
 
-    def add(self, item, x0, y0, x1=None, y1=None):
+    def add(self, item: int | tuple, x0: float, y0: float, x1: float | None = None, y1: float | None = None) -> None:
         """item: anything, found by the box it is added with"""
         C = self.cell
         x1, y1 = x0 if x1 is None else x1, y0 if y1 is None else y1
@@ -17,11 +17,11 @@ class Grid:
             for j in range(math.floor(y0 / C), math.floor(y1 / C) + 1):
                 self.cells[i, j].append(e)
 
-    def at(self, x, y, reach=0.0):
+    def at(self, x: float, y: float, reach: float = 0.0) -> list:
         """the items whose box may be within reach of the point, in the order in which they were added"""
         return self.around(x - reach, y - reach, x + reach, y + reach)
 
-    def around(self, x0, y0, x1, y1):
+    def around(self, x0: float, y0: float, x1: float, y1: float) -> list:
         C = self.cell
         a, b = math.floor(x0 / C), math.floor(y0 / C)
         c, d = math.floor(x1 / C), math.floor(y1 / C)

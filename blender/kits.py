@@ -1,6 +1,14 @@
 """Kit pieces made of nodes, instanced by main_tree.py on the tiled roofs. Origin at roof level, +Z up."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from gn import Tree
+
+if TYPE_CHECKING:
+    import bpy
 
 
 def bars(t, axis, a0, a1, fixed, z0, z1, spacing, th, mat, skip_ends=True):
@@ -21,7 +29,7 @@ def bars(t, axis, a0, a1, fixed, z0, z1, spacing, th, mat, skip_ends=True):
     return t.setmat(t.realize(t.instance(pts, bar)), mat)
 
 
-def kit_chimney(name, M, wall):
+def kit_chimney(name: str, M: dict, wall: bpy.types.Material) -> Any:
     """chimney; origin at roof level, extends 1.2 m below to sit on sloped roofs"""
     t = Tree(name, outs=[('Geometry', 'GEO')])
     parts = [
@@ -34,7 +42,8 @@ def kit_chimney(name, M, wall):
     return t.tree
 
 
-def kit_antenna(name, M):
+def kit_antenna(name: str, M: dict) -> Any:
+    """television aerial of the flat roofs"""
     t = Tree(name, outs=[('Geometry', 'GEO')])
     iron = M['alu_dark']
     parts = [t.box(-0.02, 0.02, -0.02, 0.02, 0, 3.2, iron)]
@@ -51,7 +60,7 @@ def kit_antenna(name, M):
     return t.tree
 
 
-def build_all(M):
+def build_all(M: dict) -> dict:
     """what is still made of nodes: the roof antenna and the chimneys that main_tree scatters on tiled roofs (the
     facade pieces are in facade_kits.py)"""
     return {

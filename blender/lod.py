@@ -5,6 +5,14 @@ Every exported LOD object carries glTF extras  lod_group, lod (0 = closest), lod
 these ranges to GeometryInstance3D.visibility_range_* on import (same table, keep both in sync).
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import bpy
+
+
 RANGES = {
     'Buildings': [(0, 70), (70, 180), (180, 500), (500, 4000)],
     'Trees': [(0, 45), (45, 170), (170, 12000)],
@@ -15,7 +23,7 @@ RANGES = {
 }
 
 
-def tag(ob, group, lod):
+def tag(ob: bpy.types.Object, group: str, lod: int) -> None:
     ob['lod_group'] = group
     ob['lod'] = lod
     ob['lod_range'] = list(RANGES[group][lod])

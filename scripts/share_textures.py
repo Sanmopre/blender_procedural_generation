@@ -11,12 +11,16 @@ usage: python scripts/share_textures.py <model.glb ...> [--dir textures] [--prun
   --godot: write Godot's import settings next to the pictures (compressed in video memory, with mipmaps)
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 import glob, hashlib, json, os, struct, sys
 
 EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/ktx2': 'ktx2'}
 
 
-def read_glb(path):
+def read_glb(path: str) -> tuple[dict, bytes]:
     with open(path, 'rb') as f:
         b = f.read()
     magic, version, _ = struct.unpack_from('<4sII', b)
@@ -28,7 +32,8 @@ def read_glb(path):
     return g, b[at + 8 : at + 8 + struct.unpack_from('<I', b, at)[0]] if at < len(b) else b''
 
 
-def write_glb(path, g, blob):
+def write_glb(path: str, g: dict, blob: bytes) -> None:
+    """writes the JSON and the binary part as a GLB"""
     js = json.dumps(g, separators=(',', ':'), ensure_ascii=False).encode()
     js += b' ' * (-len(js) % 4)
     blob += b'\0' * (-len(blob) % 4)
@@ -43,12 +48,12 @@ def write_glb(path, g, blob):
     os.replace(path + '.part', path)
 
 
-def place(view):
+def place(view: Any) -> dict[str, int]:
     """where the bytes of a buffer view are in the file: the view itself, or its compressed form"""
     return view.get('extensions', {}).get('EXT_meshopt_compression', view)
 
 
-def share(path, folder='textures'):
+def share(path: str, folder: str = 'textures') -> tuple[int, ...]:
     """-> (pictures moved out, their bytes, how many of them were there already)"""
     g, blob = read_glb(path)
     views, moved, size, known = g.get('bufferViews', []), set(), 0, 0
@@ -104,6 +109,7 @@ def share(path, folder='textures'):
 
 
 def prune(directory, folder='textures'):
+    """deletes the pictures that no GLB of the folder uses"""
     used = set()
     for f in glob.glob(os.path.join(directory, '*.glb')):
         used |= {

@@ -2,9 +2,19 @@
 is where the stop bar of a stand is; the nose towards +Y. No type of any maker is copied exactly, and the airlines are invented
 (scripts/airport_textures.py paints the skins). Four levels of detail: mk.lod 0 to 3."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math
 from vehicle_kits import loft
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
 
 KITS: dict[str, Callable] = {}
 
@@ -14,7 +24,7 @@ def kit(f):
     return f
 
 
-def curve(pts):
+def curve(pts: list[tuple[float, float]]) -> Callable:
     """smooth through the points, without overshoot"""
     from vehicle_kits import curve
 
@@ -25,16 +35,19 @@ class Tube:
     """a fuselage: top line, bottom line and half width along it; s metres from the nose, a degrees around it from the keel over
     the right side"""
 
-    def __init__(self, L, nose, top, bottom, width):
+    def __init__(
+        self, L: float, nose: float, top: list[tuple], bottom: list[tuple], width: list[tuple[float, float]]
+    ) -> None:
         self.L, self.nose, self.top, self.bot, self.w = L, nose, curve(top), curve(bottom), curve(width)
 
-    def at(self, s, a, o=0.0):
+    def at(self, s: float, a: float, o: float = 0.0) -> tuple[float, ...]:
         t, b, w = self.top(s), self.bot(s), self.w(s)
         h = (t - b) / 2
         q = math.radians(a)
         return ((w + o) * math.sin(q), self.nose - s, (t + b) / 2 - (h + o) * math.cos(q))
 
-    def skin(self, mk, mat, stations, n):
+    def skin(self, mk: Any, mat: Any, stations: list, n: int) -> None:
+        """the surface between these cross-sections, n faces around"""
         vs, uv, fs = [], [], []
         for s in stations:
             for k in range(n + 1):
@@ -50,7 +63,7 @@ class Tube:
         mk.add(vs, [f[::-1] for f in fs] if not self.out(vs, fs) else fs, mat, uvs=uv, smooth=True, closed=False)
 
     @staticmethod
-    def out(vs, fs):
+    def out(vs: list[tuple[float, ...]], fs: list) -> bool:
         """whether the faces look away from the axis"""
         a, b, c = (vs[fs[len(fs) // 2][i]] for i in range(3))
         n = [
@@ -82,7 +95,7 @@ class Tube:
         mk.add(vs, fs if nx * a[0] + nz * (a[2] - zc) > 0 else [f[::-1] for f in fs], mat, smooth=True, closed=False)
 
 
-def section(n, t=0.12, camber=0.02):
+def section(n: int, t: float = 0.12, camber: float = 0.02) -> list[tuple[float, float]]:
     """outline of a wing section, from the trailing edge over the top to the nose and back below: [(x from the nose, height)] of a chord 1"""
 
     def q(x):
@@ -95,7 +108,17 @@ def section(n, t=0.12, camber=0.02):
     return [(x, m(x) + q(x)) for x in xs] + [(x, m(x) - q(x)) for x in xs[-2:0:-1]]
 
 
-def blade(mk, M, stations, mats, n, side=1, upright=False, thin=0.12, uv=None):
+def blade(
+    mk: Mesh,
+    M: dict,
+    stations: list[tuple],
+    mats: tuple[bpy.types.Material, bpy.types.Material | None],
+    n: int,
+    side: float = 1,
+    upright: bool = False,
+    thin: float = 0.12,
+    uv: Any = None,
+) -> None:
     """a wing or a fin. stations: [(span, s of the leading edge, chord, height, twist)], in the frame of the aircraft (y = -s); mats: skin, bare
     metal of the leading edge or None"""
     prof = section(n, thin)
@@ -117,7 +140,7 @@ def blade(mk, M, stations, mats, n, side=1, upright=False, thin=0.12, uv=None):
                 mk.uv[f] = [((y1 - mk.v[i][1]) / (y1 - y0), (mk.v[i][2] - z0) / (z1 - z0)) for i in mk.f[f]]
 
 
-def tyres(mk, M, x, y, r, w, gap, n=2):
+def tyres(mk: Mesh, M: dict, x: float, y: float, r: float, w: float, gap: float, n: int = 2) -> None:
     """a pair of wheels on one axle across the aircraft"""
     for i in range(n):
         c = x + (i - (n - 1) / 2) * gap
@@ -147,7 +170,17 @@ def tyres(mk, M, x, y, r, w, gap, n=2):
     mk.tube([(x - gap / 2, y, r), (x + gap / 2, y, r)], r * 0.13, M['steel'], 8)
 
 
-def nacelle(mk, M, x, y, z, R, L, skin, lip):
+def nacelle(
+    mk: Mesh,
+    M: dict,
+    x: float,
+    y: float,
+    z: float,
+    R: float,
+    L: float,
+    skin: bpy.types.Material,
+    lip: bpy.types.Material,
+) -> None:
     """a fan engine; y: its intake"""
     seg = (40, 22, 12, 8)[mk.lod]
 
@@ -227,7 +260,7 @@ def nacelle(mk, M, x, y, z, R, L, skin, lip):
             )
 
 
-def lamp(mk, m, x, y, z, r=0.06):
+def lamp(mk: Mesh, m: bpy.types.Material, x: float, y: float, z: float, r: float = 0.06) -> None:
     if mk.lod < 2:
         mk.lathe([(r * 0.3, -r), (r, -r * 0.4), (r, r * 0.4), (r * 0.3, r)], x, y, m, 8, z=z)
 
@@ -475,7 +508,7 @@ def airliner(mk, M, c=0):
 
 
 @kit
-def turboprop(mk, M, c=0):
+def turboprop(mk: Mesh, M: dict, c: int = 0) -> None:
     """high-wing propeller aircraft for 70 passengers: 27.2 m long, 27 m wide"""
     N, nw, R, zc = 27.17, 1.72, 1.435, 2.28
     F = Tube(
@@ -655,7 +688,7 @@ def turboprop(mk, M, c=0):
 
 
 @kit
-def bizjet(mk, M, c=0):
+def bizjet(mk: Mesh, M: dict, c: int = 0) -> None:
     """business jet with its engines at the tail: 15.9 m long, 16 m wide"""
     N, nw, R, zc = 15.9, 2.35, 0.92, 1.62
     W, B = [M['aero_white'], M['aero_navy']][c % 2], M['chrome']
@@ -763,7 +796,7 @@ def bizjet(mk, M, c=0):
 
 
 @kit
-def light_plane(mk, M, c=0):
+def light_plane(mk: Mesh, M: dict, c: int = 0) -> None:
     """four-seat high-wing propeller aircraft: 8.3 m long, 11 m wide"""
     W = M['aero_white']
     K = [M['aero_navy'], M['aero_wine'], M['aero_orange'], M['aero_teal']][c % 4]
@@ -772,6 +805,7 @@ def light_plane(mk, M, c=0):
     n = (20, 14, 8, 8)[mk.lod]
 
     def ring(s, w, z0, z1, e=0.62):
+        """one cross-section: s behind the nose, w half as wide, e: 1 is round, less is more square"""
         out = []
         for k in range(n):
             a = k * math.tau / n

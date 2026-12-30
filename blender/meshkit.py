@@ -5,6 +5,10 @@ Geometry Nodes trees only instance them.
 Faces without explicit UVs get box-projected ones at the metre scale of their material, like SB_PlanarUV.
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 import math, os
 import bpy
 import numpy as np
@@ -12,24 +16,24 @@ import numpy as np
 FONTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'fonts')
 
 
-def sub(a, b):
+def sub(a: tuple[float, ...], b: tuple[float, ...]) -> tuple[float, ...]:
     return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 
-def cross(a, b):
+def cross(a: tuple, b: tuple[float, ...]) -> tuple[float, ...]:
     return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
-def dot(a, b):
+def dot(a: list[float] | tuple, b: list[float] | tuple) -> float:
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
-def sides(r, e):
+def sides(r: float, e: float) -> int:
     """how many sides a round thing of radius r needs so that it is nowhere more than e metres off"""
     return math.ceil(math.pi / math.acos(max(-0.5, 1 - e / max(r, 1e-4))))
 
 
-def thinned(P, e):
+def thinned(P: list[tuple], e: float) -> list[tuple]:
     """an open line of points without those that are less than e metres off (Douglas-Peucker)"""
     if len(P) < 3:
         return P
@@ -45,7 +49,7 @@ def thinned(P, e):
     return [a, b] if d < e else thinned(P[: i + 1], e)[:-1] + thinned(P[i:], e)
 
 
-def rounded(a, b, r, z=0.0, n=4, x=0.0, y=0.0):
+def rounded(a: float, b: float, r: float, z: float = 0.0, n: int = 4, x: float = 0.0, y: float = 0.0) -> list[tuple]:
     """rectangle 2a x 2b with round corners, counter-clockwise, at height z; n: steps in a corner"""
     r = min(r, a * 0.98, b * 0.98)
     P = []
@@ -73,7 +77,7 @@ def round_poly(P, r, n=3):
     return R
 
 
-def inset(P, e):
+def inset(P: list[tuple[float, float]], e: float) -> list[tuple[float, float]]:
     """the outline moved inwards by e"""
     area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1]))
     R = []
@@ -93,13 +97,13 @@ SMALL = (0, 0.035, 0.13, 0.35)  # the lighter levels leave out what is smaller t
 OFF = (0.0012, 0.008, 0.03, 0.08)  # and how far their round things may be off
 
 
-def unit(a):
+def unit(a: list[float] | tuple) -> tuple[float, ...]:
     l = math.sqrt(dot(a, a)) or 1.0
     return (a[0] / l, a[1] / l, a[2] / l)
 
 
 class Mesh:
-    def __init__(self, lod=0, mid=False):
+    def __init__(self, lod: int = 0, mid: bool = False) -> None:
         """lod: 0 close, 1 lighter, 2 flat shapes. mid: of the flat ones, the richer set that stands on the wall in front of the pane"""
         self.lod, self.mid = lod, mid
         self.turned = False
@@ -114,7 +118,17 @@ class Mesh:
         )  # n: normals per corner of a face or None
 
     # ------------------------------------------------------------ raw
-    def add(self, vs, fs, mat, uvs=None, smooth=False, closed=True, normals=None, crease=0):
+    def add(
+        self,
+        vs: list,
+        fs: Any,
+        mat: bpy.types.Material | None,
+        uvs: list[tuple] | None = None,
+        smooth: bool = False,
+        closed: bool = True,
+        normals: list[tuple] | None = None,
+        crease: float = 0,
+    ) -> None:
         """uvs: one (u, v) per vertex; closed solids are turned outside out. crease: smooth, but with an edge wherever two faces meet at
         more than this angle (radians)"""
         if self.lod and vs and max(max(c) - min(c) for c in zip(*vs)) < SMALL[self.lod]:
@@ -183,7 +197,20 @@ class Mesh:
             fs.append(tuple(range(o, o + k)))
         self.add(vs, fs, mat, closed=closed, crease=crease)
 
-    def pad(self, x0, x1, y0, y1, z0, z1, r, mat, e=0.0, res=5, top=None):
+    def pad(
+        self,
+        x0: float,
+        x1: float,
+        y0: float,
+        y1: float,
+        z0: float,
+        z1: float,
+        r: float,
+        mat: bpy.types.Material,
+        e: float = 0.0,
+        res: int = 5,
+        top: tuple[float, float] | None = None,
+    ) -> None:
         """box with round corners (r) seen from above, its upper edge rounded by e; top: (dx, dy) how much smaller it is up there"""
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         a, b = (x1 - x0) / 2, (y1 - y0) / 2
@@ -207,7 +234,16 @@ class Mesh:
             crease=0.75,
         )
 
-    def slab(self, poly, t0, t1, mat, r=0.05, e=0.03, plane='yz'):
+    def slab(
+        self,
+        poly: list[tuple[float, float]],
+        t0: float,
+        t1: float,
+        mat: bpy.types.Material,
+        r: float = 0.05,
+        e: float = 0.03,
+        plane: str = 'yz',
+    ) -> None:
         """like prism, but a pressed sheet: corners rounded by r, the edges of both sides by e"""
         t0, t1 = min(t0, t1), max(t0, t1)
         P = round_poly(poly, r, (4, 1, 0)[min(self.lod, 2)])
@@ -220,7 +256,7 @@ class Mesh:
         )
         self.skin([[at(a, b, t) for a, b in (inset(P, i) if i else P)] for t, i in L], mat, crease=0.75)
 
-    def merge(self, other, t=(0, 0, 0), yaw=0.0, s=1.0):
+    def merge(self, other: Mesh, t: tuple[float, ...] = (0, 0, 0), yaw: float = 0.0, s: float = 1.0) -> None:
         c, q = math.cos(yaw), math.sin(yaw)
         b = len(self.v)
         self.v += [((x * c - y * q) * s + t[0], (x * q + y * c) * s + t[1], z * s + t[2]) for x, y, z in other.v]
@@ -290,7 +326,9 @@ class Mesh:
                     fs.append((g(a, b, k, 0), g(a, b, k, 1), g(a, b, k, 2)))
         self.add(vs, [out(f) for f in fs], mat, closed=False)
 
-    def prism(self, poly, y0, y1, mat, plane='xz'):
+    def prism(
+        self, poly: list[tuple[float, float]], y0: float, y1: float, mat: bpy.types.Material | None, plane: str = 'xz'
+    ) -> None:
         """polygon in the XZ plane (or 'xy' / 'yz') extruded along the third axis"""
         n = len(poly)
         P = {'xz': lambda a, b, t: (a, t, b), 'xy': lambda a, b, t: (a, b, t), 'yz': lambda a, b, t: (t, a, b)}[plane]
@@ -403,14 +441,35 @@ class Mesh:
                 fs.append(tuple(range(o, o + seg))[:: -1 if turn else 1])
         self.add(vs, fs, mat, smooth=smooth)
 
-    def card(self, p0, p1, p2, p3, mat, uv=(0, 0, 1, 1), n=None):
+    def card(
+        self,
+        p0: Any,
+        p1: tuple[float, ...],
+        p2: tuple[float, ...],
+        p3: tuple[float, ...],
+        mat: bpy.types.Material,
+        uv: tuple[float, ...] = (0, 0, 1, 1),
+        n: list[tuple] | None = None,
+    ) -> None:
         """textured quad p0 (u0, v0) -> p1 (u1, v0) -> p2 (u1, v1) -> p3 (u0, v1); its front is counter-clockwise"""
         u0, v0, u1, v1 = uv
         self.add(
             [p0, p1, p2, p3], [(0, 1, 2, 3)], mat, uvs=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)], closed=False, normals=n
         )
 
-    def text(self, s, size, mat, x=0.0, y=0.0, z=0.0, depth=0.02, maxw=None, font=None, space=1.0):
+    def text(
+        self,
+        s: str,
+        size: float,
+        mat: bpy.types.Material,
+        x: float = 0.0,
+        y: float = 0.0,
+        z: float = 0.0,
+        depth: float = 0.02,
+        maxw: float | None = None,
+        font: str | None = None,
+        space: float = 1.0,
+    ) -> None:
         """raised lettering on a wall, centred at (x, z), readable from +Y (outside). font: a file of assets/fonts"""
         cu = bpy.data.curves.new('t', 'FONT')
         if font:
@@ -445,7 +504,7 @@ class Mesh:
         bpy.data.curves.remove(cu)
         bpy.data.meshes.remove(me)
 
-    def without_hidden(self, name):
+    def without_hidden(self, name: str) -> Mesh:
         """leaves out the faces nobody can see (blender/seen.py); name: of the kit"""
         import seen
 
@@ -461,7 +520,8 @@ class Mesh:
         return self
 
     # ------------------------------------------------------------ result
-    def to_mesh(self, name, uv_scale):
+    def to_mesh(self, name: str, uv_scale: dict[str, float]) -> bpy.types.Mesh:
+        """the result as a mesh of Blender, with its materials and texture coordinates"""
         me = bpy.data.meshes.new(name)
         me.from_pydata(self.v, [], self.f)
         mats = []

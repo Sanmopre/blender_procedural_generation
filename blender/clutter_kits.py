@@ -2,8 +2,18 @@
 scripts/facade.py say where it goes. Origin on the ground (wires: at the fixing height; paint and paper: on the wall, bottom centre).
 Two-wheelers point to +X; what leans on a wall or faces the street looks to +Y."""
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 from collections.abc import Callable
 import math, os, random, sys
+
+if TYPE_CHECKING:
+    from meshkit import Mesh
+    import bpy
+
 
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
 import clutter_atlas as atlas
@@ -12,22 +22,24 @@ from vehicle_kits import loft
 KITS: dict[str, Callable] = {}
 
 
-def kit(f):
+def kit(f: Callable) -> Callable:
     KITS[f.__name__] = f
     return f
 
 
-def lean(mk, start, a):
+def lean(mk: Any, start: Any, a: float) -> None:
     """tips what was added since vertex `start` over by angle a around the X axis (to -Y)"""
     c, s = math.cos(a), math.sin(a)
     mk.v[start:] = [(x, y * c - z * s, y * s + z * c) for x, y, z in mk.v[start:]]
 
 
-def ring(r, x, z, n, y=0.0):
+def ring(r: float, x: float, z: float, n: int, y: float = 0.0) -> list[tuple[float, ...]]:
     return [(x + r * math.cos(k * math.tau / n), y, z + r * math.sin(k * math.tau / n)) for k in range(n)]
 
 
-def picture(mk, M, name, x=0.0, y=0.0, z=0.0, s=1.0, tilt=0.0):
+def picture(
+    mk: Mesh, M: dict, name: str, x: float = 0.0, y: float = 0.0, z: float = 0.0, s: float = 1.0, tilt: float = 0.0
+) -> None:
     """a cell of the atlas, bottom centre at (x, z), seen from +Y"""
     w, h = atlas.size(name)
     w, h = w * s / 2, h * s
@@ -41,7 +53,7 @@ def picture(mk, M, name, x=0.0, y=0.0, z=0.0, s=1.0, tilt=0.0):
 
 # ======================================================================== two wheels
 @kit
-def bicycle(mk, M, st='city', c=0, basket=0, tip=0.0):
+def bicycle(mk: Mesh, M: dict, st: str = 'city', c: int = 0, basket: int = 0, tip: float = 0.0) -> None:
     """st: city (low frame, mudguards), sport (straight bars, no mudguards). tip: how far it leans over to -Y (radians)"""
     f = M['bike'][c % len(M['bike'])]
     k, s, b = M['rubber'], M['steel'], M['plastic_dark']
@@ -216,7 +228,7 @@ def bicycle(mk, M, st='city', c=0, basket=0, tip=0.0):
 
 
 @kit
-def kick_scooter(mk, M, c=0):
+def kick_scooter(mk: Mesh, M: dict, c: int = 0) -> None:
     """electric scooter on its stand"""
     m = [M['cloth'][5], M['machine_yellow'], M['lamp_white'], M['cloth'][1]][c % 4]
     b, s = M['plastic_dark'], M['alu_dark']
@@ -253,7 +265,7 @@ def kick_scooter(mk, M, c=0):
 
 
 @kit
-def moped(mk, M, c=0, case=0, screen=0):
+def moped(mk: Mesh, M: dict, c: int = 0, case: int = 0, screen: float = 0) -> None:
     """step-through motor scooter on its stand, 1.8 m long"""
     p, b, s = M['paint_car'][c], M['plastic_dark'], M['steel']
     n = (14, 10, 6)[mk.lod]
@@ -415,7 +427,8 @@ def moped(mk, M, c=0, case=0, screen=0):
 
 
 # ======================================================================== deliveries
-def cardbox(mk, M, x, y, z, a, b, h, yaw=0.0):
+def cardbox(mk: Mesh, M: dict, x: float, y: float, z: float, a: float, b: float, h: float, yaw: float = 0.0) -> None:
+    """one cardboard box with its tape, standing at x, y, z"""
     t = type(mk)(mk.lod)
     t.box(-a / 2, a / 2, -b / 2, b / 2, 0, h, M['cardboard'], 0.006)
     if mk.lod < 2:
@@ -436,7 +449,7 @@ def cardbox(mk, M, x, y, z, a, b, h, yaw=0.0):
 
 
 @kit
-def parcels(mk, M, seed=0):
+def parcels(mk: Mesh, M: dict, seed: int = 0) -> None:
     """boxes just unloaded: a stack with a few beside it. Back at y 0, about 1.3 x 0.8 m"""
     rnd = random.Random(seed)
     z = 0.0
@@ -462,7 +475,7 @@ def parcels(mk, M, seed=0):
 
 
 @kit
-def bottle_crates(mk, M, seed=0, c=0):
+def bottle_crates(mk: Mesh, M: dict, seed: int = 0, c: int = 0) -> None:
     """stacked drinks crates, bottles in the top ones. Back at y 0"""
     rnd = random.Random(seed)
     m = [M['cloth'][2], M['machine_yellow'], M['cloth'][1], M['cloth'][5]][c % 4]
@@ -470,6 +483,7 @@ def bottle_crates(mk, M, seed=0, c=0):
     a, b, h, t = 0.40, 0.30, 0.26, 0.014
 
     def crate(x, y, z, yaw, full):
+        """one crate, with bottles in it when it is full"""
         k = type(mk)(mk.lod)
         if mk.lod == 2:
             k.box(-a / 2, a / 2, -b / 2, b / 2, 0, h, m)
@@ -515,7 +529,7 @@ def bottle_crates(mk, M, seed=0, c=0):
 
 
 @kit
-def kegs(mk, M, seed=0):
+def kegs(mk: Mesh, M: dict, seed: int = 0) -> None:
     """beer kegs waiting for the lorry"""
     P = [
         (0.205, 0),
@@ -549,7 +563,7 @@ def kegs(mk, M, seed=0):
 
 
 @kit
-def gas_bottles(mk, M, seed=0):
+def gas_bottles(mk: Mesh, M: dict, seed: int = 0) -> None:
     """orange butane bottles at a door"""
     for _i, (x, y) in enumerate(((-0.17, 0.17), (0.16, 0.18), (0.0, 0.47))[: 2 + seed % 2]):
         mk.lathe(
@@ -593,7 +607,17 @@ def gas_bottles(mk, M, seed=0):
 
 
 # ======================================================================== work in the street
-def heap(mk, m, r, h, seed, sx=1.0, z=0.0, x=0.0, y=0.0):
+def heap(
+    mk: Mesh,
+    m: bpy.types.Material,
+    r: float,
+    h: float,
+    seed: int,
+    sx: float = 1.0,
+    z: float = 0.0,
+    x: float = 0.0,
+    y: float = 0.0,
+) -> None:
     """mound of loose material"""
     rnd = random.Random(seed)
     n, k = ((26, 9), (14, 5), (8, 3))[mk.lod]
@@ -628,7 +652,8 @@ def heap(mk, m, r, h, seed, sx=1.0, z=0.0, x=0.0, y=0.0):
 
 
 @kit
-def sand_heap(mk, M, st=0, r=0.75, seed=0):
+def sand_heap(mk: Mesh, M: dict, st: int = 0, r: float = 0.75, seed: int = 0) -> None:
+    """a heap of sand, gravel or earth (st)"""
     m = [M['g_sand'], M['g_gravel'], M['dirt']][st]
     heap(mk, m, r, r * 0.62, seed)
     if mk.lod == 0 and st:
@@ -648,7 +673,7 @@ def sand_heap(mk, M, st=0, r=0.75, seed=0):
 
 
 @kit
-def works_fence(mk, M, L=2.0, st=0, lamp=0):
+def works_fence(mk: Mesh, M: dict, L: float = 2.0, st: int = 0, lamp: float = 0) -> None:
     """barrier around roadworks: 0 yellow steel, 1 red and white plastic boards"""
     a = L / 2 - 0.03
     if st == 0:
@@ -703,6 +728,7 @@ def works_fence(mk, M, L=2.0, st=0, lamp=0):
 
 @kit
 def cone(mk, M, tip=0):
+    """traffic cone; tip: it lies on its side"""
     b = len(mk.v)
     mk.box(-0.19, 0.19, -0.19, 0.19, 0, 0.035, M['rubber'], 0.012)
 
@@ -722,7 +748,7 @@ def cone(mk, M, tip=0):
 
 
 @kit
-def works_sign(mk, M, n='works', h=0.55):
+def works_sign(mk: Mesh, M: dict, n: str = 'works', h: float = 0.55) -> None:
     """sign on a folding stand, looking to +Y"""
     s = M['alu_dark']
     _w, q = atlas.size(n)
@@ -743,7 +769,7 @@ def works_sign(mk, M, n='works', h=0.55):
 
 
 @kit
-def trench(mk, M, L=2.4, w=0.8, d=0.75):
+def trench(mk: Mesh, M: dict, L: float = 2.4, w: float = 0.8, d: float = 0.75) -> None:
     """open pit in the pavement with a pipe at the bottom. prep_site.py cuts the hole in the ground"""
     a, b = L / 2, w / 2
     rnd = random.Random(int(L * 100))
@@ -784,7 +810,7 @@ def trench(mk, M, L=2.4, w=0.8, d=0.75):
 
 
 @kit
-def pit_edge(mk, M, L=2.4, w=0.8, seed=0):
+def pit_edge(mk: Mesh, M: dict, L: float = 2.4, w: float = 0.8, seed: int = 0) -> None:
     """what lies around a pit: boards along the rim, lifted paving stones, crumbs"""
     rnd = random.Random(seed)
     a, b = L / 2, w / 2
@@ -803,7 +829,7 @@ def pit_edge(mk, M, L=2.4, w=0.8, seed=0):
 
 
 @kit
-def stones(mk, M, seed=0, m='g_plaza'):
+def stones(mk: Mesh, M: dict, seed: int = 0, m: str = 'g_plaza') -> None:
     """paving stones stacked on a pallet"""
     rnd = random.Random(seed)
     w = M['rafter']
@@ -831,7 +857,7 @@ def stones(mk, M, seed=0, m='g_plaza'):
 
 
 @kit
-def pipes(mk, M, L=2.6, seed=0):
+def pipes(mk: Mesh, M: dict, L: float = 2.6, seed: int = 0) -> None:
     """plastic pipes held by battens"""
     m = [M['works_red'], M['frame'][3], M['pipe']][seed % 3]
     r = 0.08
@@ -861,7 +887,7 @@ def pipes(mk, M, L=2.6, seed=0):
 
 
 @kit
-def mixer(mk, M):
+def mixer(mk: Mesh, M: dict) -> None:
     """small concrete mixer"""
     m, s = M['works_red'], M['alu_dark']
     t = type(mk)(mk.lod)
@@ -907,7 +933,7 @@ def mixer(mk, M):
 
 
 @kit
-def skip(mk, M, c=0, seed=0):
+def skip(mk: Mesh, M: dict, c: int = 0, seed: int = 0) -> None:
     """builders' skip full of rubble, 3.4 x 1.7 m, for a parking space"""
     rnd = random.Random(seed)
     m = [M['machine_yellow'], M['container'][1], M['container'][2], M['container'][4]][c % 4]
@@ -991,7 +1017,7 @@ def skip(mk, M, c=0, seed=0):
 
 
 @kit
-def toilet(mk, M, c=0):
+def toilet(mk: Mesh, M: dict, c: int = 0) -> None:
     """site toilet, door to +Y"""
     m = [M['igloo'][1], M['igloo'][0], M['cloth'][4]][c % 3]
     w = M['letters']
@@ -1020,7 +1046,9 @@ def toilet(mk, M, c=0):
 
 
 @kit
-def scaffold(mk, M, n=3, bay=2.4, k=4, net=1, firm=0, seed=0):
+def scaffold(
+    mk: Mesh, M: dict, n: int = 3, bay: float = 2.4, k: int = 4, net: int = 1, firm: float = 0, seed: int = 0
+) -> None:
     """facade scaffolding: n bays, k lifts of 2 m over a passage of 2.35 m. The inner posts stand at y 0, the outer ones at y 0.75"""
     rnd = random.Random(seed)
     L = n * bay
@@ -1125,12 +1153,14 @@ def scaffold(mk, M, n=3, bay=2.4, k=4, net=1, firm=0, seed=0):
 
 
 # ======================================================================== overhead
-def curve(L, sag, dz=0.0, n=14, y=0.0, z=0.0):
+def curve(
+    L: float, sag: float, dz: float = 0.0, n: int = 14, y: float = 0.0, z: float = 0.0
+) -> list[tuple[float, ...]]:
     return [(-L / 2 + L * i / n, y, z + dz * i / n - 4 * sag * (i / n) * (1 - i / n)) for i in range(n + 1)]
 
 
 @kit
-def cable_span(mk, M, L=8.0, n=2, dz=0.0, seed=0):
+def cable_span(mk: Mesh, M: dict, L: float = 8.0, n: int = 2, dz: float = 0.0, seed: int = 0) -> None:
     """wires from front to front along X, z 0 = where they are fixed on the wall at -L/2, dz higher on the other one"""
     rnd = random.Random(seed)
     c, s = M['cable'], M['steel']
@@ -1180,7 +1210,7 @@ def cable_span(mk, M, L=8.0, n=2, dz=0.0, seed=0):
 
 
 @kit
-def pole_wires(mk, M, L=28.0, n=3, tel=1, dz=0.0):
+def pole_wires(mk: Mesh, M: dict, L: float = 28.0, n: int = 3, tel: float = 1, dz: float = 0.0) -> None:
     """conductors between two utility poles, z 0 = the insulators"""
     k = (20, 10, 5)[mk.lod]
     for i in range(n):
@@ -1193,7 +1223,7 @@ def pole_wires(mk, M, L=28.0, n=3, tel=1, dz=0.0):
 
 
 @kit
-def utility_pole(mk, M, h=8.4, st=0, tr=0, n=3):
+def utility_pole(mk: Mesh, M: dict, h: float = 8.4, st: int = 0, tr: float = 0, n: int = 3) -> None:
     """wooden or concrete pole, the wires along X at height h"""
     m = M['pole_wood'] if st == 0 else M['concrete']
     s = M['alu_dark']
@@ -1242,13 +1272,13 @@ def utility_pole(mk, M, h=8.4, st=0, tr=0, n=3):
 
 # ======================================================================== paint and paper on walls
 @kit
-def graffito(mk, M, n='tag_0', s=1.0):
+def graffito(mk: Mesh, M: dict, n: str = 'tag_0', s: float = 1.0) -> None:
     if mk.lod < 2 or getattr(mk, 'mid', False):
         picture(mk, M, n, 0, 0.02 if getattr(mk, 'mid', False) else 0, 0, s)
 
 
 @kit
-def bills(mk, M, seed=0, cols=3, rows=1):
+def bills(mk: Mesh, M: dict, seed: int = 0, cols: int = 3, rows: int = 1) -> None:
     """posters pasted next to and over each other; the top layer is the newest"""
     if mk.lod == 2 and not getattr(mk, 'mid', False):
         return
@@ -1278,13 +1308,13 @@ def bills(mk, M, seed=0, cols=3, rows=1):
 
 
 @kit
-def notice(mk, M, n='sale_es'):
+def notice(mk: Mesh, M: dict, n: str = 'sale_es') -> None:
     if mk.lod < 2:
         picture(mk, M, n)
 
 
 @kit
-def poster_column(mk, M, seed=0):
+def poster_column(mk: Mesh, M: dict, seed: int = 0) -> None:
     """advertising column with posters all around"""
     rnd = random.Random(seed)
     R = 0.60

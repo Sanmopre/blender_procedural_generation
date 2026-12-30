@@ -64,6 +64,7 @@ def cracks(rng, n, length, width, wob=0.5, margin=0.08):
 
 
 def concrete():
+    """apron: slabs with joints, stains and slightly different tones"""
     rng = np.random.default_rng(4)
     n = 4
     q = S // n
@@ -97,6 +98,7 @@ def concrete():
 
 
 def asphalt():
+    """taxiways and roads, fine grain with sealed cracks"""
     rng = np.random.default_rng(8)
     fine = rng.random((S, S)).astype(np.float32)
     grit = (
@@ -150,6 +152,7 @@ def paint():
 
 
 def decals():
+    """tyre marks, oil and other stains, seen from above"""
     rng = np.random.default_rng(11)
     w, h = 256, 1024
     for k in range(3):  # tyre marks: narrow bundles along the picture, fading at both ends
@@ -339,6 +342,7 @@ def tube_skin(
 
 
 def fin(name, line):
+    """the tail of an invented airline"""
     s = 512
     _, _body, _belly, tail, acc, _ink = line
     im = Image.new('RGB', (s, s), tail)
@@ -413,6 +417,7 @@ def halls():
 
 
 def screens():
+    """departure boards with invented flights"""
     rng = np.random.default_rng(77)
     towns = 'LISBOA PARIS ROMA LONDRES BERLIN AMSTERDAM MILAN GINEBRA BRUSELAS OPORTO VIENA DUBLIN PRAGA COPENHAGUE TENERIFE BILBAO'.split()
     for k in range(2):

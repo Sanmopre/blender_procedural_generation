@@ -1,21 +1,25 @@
 """Materials that only airports need, added to those of materials.build()."""
 
+from __future__ import annotations
+
+from typing import Any
+
 import os
 import bpy
 import materials
 from materials import GEN, cutout, decal, flat, pbr, picture
 
 
-def bsdf(m):
+def bsdf(m: bpy.types.Material) -> Any:
     return next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
 
 
-def shiny(name, path, rough=0.28):
+def shiny(name: str, path: str, rough: float = 0.28) -> bpy.types.Material:
     """a painted skin: picture once over the whole thing, glossy, not see-through"""
     return cutout(name, path, rough=rough, double=False, clip=False, spec=0.5)
 
 
-def see_through(name, colour, alpha, rough=0.03):
+def see_through(name: str, colour: tuple[float, ...], alpha: float, rough: float = 0.03) -> bpy.types.Material:
     m = flat(name, colour, rough=rough, plain=True)
     bsdf(m).inputs['Alpha'].default_value = alpha
     m.surface_render_method = 'BLENDED'
@@ -24,7 +28,7 @@ def see_through(name, colour, alpha, rough=0.03):
     return m
 
 
-def light(name, colour, strength, surface='light'):
+def light(name: str, colour: tuple[float, ...], strength: float, surface: str = 'light') -> bpy.types.Material:
     m = flat(name, colour, 0.3, plain=True)
     b = bsdf(m)
     b.inputs['Emission Color'].default_value = (*colour, 1)
@@ -33,7 +37,7 @@ def light(name, colour, strength, surface='light'):
     return m
 
 
-def painted(name, c):
+def painted(name: str, c: tuple[float, ...]) -> bpy.types.Material:
     """road paint worn down to the ground, in any colour"""
     return pbr(name, 'air_paint', tint=tuple(min(1, v / 0.9) for v in c), uv=6.0)
 

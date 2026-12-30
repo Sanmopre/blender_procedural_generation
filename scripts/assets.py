@@ -72,6 +72,7 @@ class Assets:
         self.records: list[dict] = []
 
     def record(self, aid: str, kind: str, use: str, files: list[str]) -> None:
+        """remembers author, licence and files for CREDITS.md"""
         rec = dict(self.old.get(aid, {}))
         if not self.only_credits or not rec.get('authors'):
             info = get(f'{API}/info/{aid}')

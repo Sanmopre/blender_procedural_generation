@@ -209,6 +209,7 @@ def make_details(tex):
 
 # ---------------------------------------------------------------- walls
 def age(tex, name, kind, S=4096, n=3):
+    """a wall three times as wide as its scan, with stains, repairs and cracks that do not repeat"""
     s = sum(map(ord, name))
     T = S // n + 1
 
@@ -273,6 +274,7 @@ def age(tex, name, kind, S=4096, n=3):
 
 # ---------------------------------------------------------------- decals
 def make_weather(gen, tex, S=512):
+    """stains for walls: rising damp, rain marks, rust"""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S
     side = np.clip(np.minimum(x, 1 - x) * 7, 0, 1)
 

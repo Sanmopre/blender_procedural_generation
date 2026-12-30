@@ -351,6 +351,7 @@ HEAD = np.array([0, 7.45, 0.25])
 
 class Base:
     def __init__(self, data):
+        """reads the body of MakeHuman: points, faces, groups, bones"""
         self.data = data
         v, vt, F, g = [], [], defaultdict(list), None
         for l in (data / '3dobjs/base.obj').read_text().splitlines():
@@ -430,6 +431,7 @@ class Base:
         return d
 
     def shape(self, p):
+        """the points of the body for this sex, age, weight and height"""
         v = self.v.copy()
         s = p['sex']
         ages = [('child', p.get('child', 0)), ('old', p['age'])]
@@ -521,6 +523,7 @@ class Person:
         self.things()
 
     def pose(self):
+        """turns the bones into the pose"""
         b, P = self.b, POSES[self.p['pose']]
         J = {k: self.v[i].mean(0) for k, i in b.joints.items()}
         aim = {}
@@ -600,6 +603,7 @@ class Person:
 
     # ------------------------------------------------------------ skin that shows
     def body(self):
+        """the skin that the clothes leave free"""
         b, W = self.b, self.wear
         f, t = b.F['body']
         y, at, arm, _head = b.v[:, 1], b.at, b.arm > 0.5, b.head
@@ -644,6 +648,7 @@ class Person:
 
     # ------------------------------------------------------------ hair
     def hair(self):
+        """hair as a cap over the head, longer or shorter"""
         b, st, sd = self.b, self.p['hair'], self.p['seed']
         f, _ = b.F['body']
         c0 = HEAD
@@ -802,6 +807,7 @@ class Person:
         return pv, g
 
     def clothes(self):
+        """clothes as layers a little outside the body"""
         b, W = self.b, set(self.wear)
         y, at, arm = b.v[:, 1], b.at, b.arm > 0.5
         k = 1 - 0.45 * self.kid
@@ -942,6 +948,7 @@ class Person:
 
     # ------------------------------------------------------------ things in the hands
     def things(self):
+        """what the hands hold: bag, telephone, glass..."""
         W, _k = set(self.wear), 1 - 0.4 * self.kid
 
         def hand(S):
@@ -1043,6 +1050,7 @@ def o_back(v, f, in_):
 
 
 def ball(c, r, ry, n):
+    """an ellipsoid -> points and faces"""
     V, m = [], n // 2
     for j in range(m + 1):
         e = -math.pi / 2 + math.pi * j / m
@@ -1086,6 +1094,7 @@ EYE = (np.array([0.006, 0.955]), np.array([0.036, 0.036]))  # corner of the pict
 
 
 def skin(base, s, size=1024):
+    """the picture of the skin, with face"""
     f, t = base.F['body']
     uv = base.vt[t] * size
     P = np.full((size, size, 3), np.nan, np.float32)
@@ -1258,6 +1267,7 @@ def main(data, only=None):
 
 
 def work(data, job):
+    """one job of the pool: a person, or the skins"""
     base, only, out = Base(Path(data)), [job], {}
     if 'skins' in only:
         for i, s in enumerate(SKINS):

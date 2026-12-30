@@ -17,8 +17,18 @@ Every surface is the boolean INTERSECT of the terrain solid (shifted by the clas
 prism of the class polygons, so all surfaces follow the DEM and raised classes get real curb faces.
 """
 
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 import math
 from gn import Tree
+
+if TYPE_CHECKING:
+    from gn import N
+    import bpy
+
 
 # name, height above terrain, material key
 CLASSES = [
@@ -63,7 +73,7 @@ COMPOSED = (
 )  # 8 m textures
 
 
-def classes(names):
+def classes(names: Any) -> list[tuple[str, float, str]]:
     """CLASSES plus the "class@material" surfaces of places with zones (scripts/prep_site.py), numbered after them"""
     base = {n: (dz, mk) for n, dz, mk in CLASSES}
     more = sorted(n for n in names or () if '@' in n)
@@ -77,7 +87,7 @@ ROAD = ('asphalt', 'gutter')
 TERRAIN_T = 1.0  # thickness of the terrain solid
 
 
-def _mode(nd, prop, value, sock=None):
+def _mode(nd: N, prop: str, value: str, sock: Any = None) -> N:
     """enum as node property (older API) or as menu socket (newer API)"""
     try:
         setattr(nd.node, prop, value)
@@ -88,7 +98,14 @@ def _mode(nd, prop, value, sock=None):
     return nd
 
 
-def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
+def build(
+    M: dict,
+    uv_tree: Any,
+    MATLIST: list[bpy.types.Material],
+    present: set[str] | None = None,
+    angle: float = 0.0,
+    look: dict[str, str] | None = None,
+) -> Any:
     """angle: direction of the streets, the composed pavements are laid along it.
     look: {class: material key} of the style, instead of the third column of CLASSES.
     present: names of the surface classes that have polygons in this region (None = all). A Boolean

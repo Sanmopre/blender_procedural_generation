@@ -11,6 +11,7 @@ def _look(cam, target):
 
 
 def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_energy=3.8, sky_power=0.55, sun_from=35):
+    """sky, sun and cameras, and one picture for each view: name -> [from, to, focal length]"""
     sc = scene
     sc.render.engine = 'CYCLES'
     prefs = bpy.context.preferences.addons['cycles'].preferences

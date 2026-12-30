@@ -8,6 +8,11 @@ fills the pedestrian streets, squares and sidewalks with improvised, plausible e
 Output rows: {k: "kit|{parameters}" (blender/street_kits.py, facade_kits.py or an imported model), p, yaw, s}
 """
 
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
 import json, math, random
 from typing import ClassVar
 from shapely.geometry import Point, LineString, Polygon, box
@@ -16,6 +21,11 @@ from shapely.prepared import prep
 from shapely import affinity
 from furniture import R as PROP_R
 import clutter
+
+if TYPE_CHECKING:
+    from shapely.geometry import MultiPolygon
+    from shapely.geometry.base import BaseGeometry
+    from shapely.prepared import PreparedGeometry
 
 
 LIFE = ['squares', 'shop_fronts', 'big_terraces', 'overhead', 'wall_side', 'ground']
@@ -40,7 +50,16 @@ CAR = {
 
 
 class StreetLife:
-    def __init__(self, c, props, shops, plazas, drains, angle):
+    def __init__(
+        self,
+        c: dict,
+        props: list[dict],
+        shops: list[dict],
+        plazas: list[Polygon],
+        drains: list[LineString],
+        angle: float,
+    ) -> None:
+        """c: the streets of prep_site.py; props, shops: what is there already"""
         self.c, self.props, self.shops, self.plazas, self.drains, self.ang = c, props, shops, plazas, drains, angle
         self.rnd = random.Random(c['seed'] + 77)
         self.spots = []  # stains and leaves, laid on the ground by wear.py
@@ -65,7 +84,18 @@ class StreetLife:
         self.lane = unary_union([l.buffer(1.1) for l in c['ped_lines']]) if c['ped_lines'] else Point(1e6, 0).buffer(1)
         self.lane_p = prep(self.lane)
 
-    def put(self, kit, x, y, /, z=None, yaw=0.0, s=1.0, up=0.0, **kw):
+    def put(
+        self,
+        kit: str,
+        x: float,
+        y: float,
+        /,
+        z: float | None = None,
+        yaw: float = 0.0,
+        s: float = 1.0,
+        up: float = 0.0,
+        **kw,
+    ) -> None:
         if self.doing and self.doing not in self.st_at(x, y).get('life', LIFE):
             return
         z = (self.c['surface_z'](x, y) if z is None else z) + up
@@ -78,25 +108,37 @@ class StreetLife:
             }
         )
 
-    def spot(self, x, y, k, r):
+    def spot(self, x: float, y: float, k: int, r: float) -> None:
         """0-2 stains, 3 fallen leaves"""
         yaw = self.rnd.uniform(0, 6.28)
         if 'ground' in self.st_at(x, y).get('life', LIFE):
             self.spots.append({'x': x, 'y': y, 'k': k, 'r': r, 'yaw': yaw})
 
-    def model(self, n, x, y, /, yaw=0.0, s=1.0, ratio=0.4, tris=None, **kw):
+    def model(
+        self,
+        n: str,
+        x: float,
+        y: float,
+        /,
+        yaw: float = 0.0,
+        s: float = 1.0,
+        ratio: float = 0.4,
+        tris: int | None = None,
+        **kw,
+    ) -> None:
         self.put('model', x, y, yaw=yaw, s=s, n=n, **({'tris': tris} if tris else {'ratio': ratio}), **kw)
 
-    def free(self, x, y, r, area=None):
+    def free(self, x: float, y: float, r: float, area: PreparedGeometry | None = None) -> bool:
         return (area or self.walk_p).contains(Point(x, y).buffer(r * 0.9)) and all(
             math.hypot(x - a, y - b) > r + q + 0.15 for a, b, q in self.solid
         )
 
-    def take(self, x, y, r):
+    def take(self, x: float, y: float, r: float) -> None:
         self.solid.append((x, y, r))
 
     # ------------------------------------------------------------ squares
-    def squares(self):
+    def squares(self) -> None:
+        """the middle of large squares: a fountain or a bandstand, with benches and planters around it"""
         big = sorted(self.plazas, key=lambda g: -g.area)
         for i, pz in enumerate(big):
             if pz.area < 260:
@@ -180,7 +222,7 @@ class StreetLife:
                             )
                         self.take(x, y, 0.75)
 
-    def near(self, pz, kit, r, kw, n):
+    def near(self, pz: Polygon, kit: str, r: float, kw: dict, n: int) -> None:
         ring = pz.buffer(-3.2).difference(pz.buffer(-6.5))
         if ring.is_empty:
             return
@@ -276,7 +318,8 @@ class StreetLife:
         'deli': ['barrel', 'wood'],
     }
 
-    def shop_fronts(self):
+    def shop_fronts(self) -> None:
+        """goods, boards and tables in front of the shops"""
         for sh in self.shops:
             c, s = math.cos(sh['yaw']), math.sin(sh['yaw'])
             t = sh['trade']
@@ -359,7 +402,8 @@ class StreetLife:
             self.take(*at(u - w / 2 + w * (i + 0.5) / n, 0.13 + d / 2), min(d, w / n) / 2 + 0.05)
         return True
 
-    def terrace(self, at, sh, rnd):
+    def terrace(self, at: Callable, sh: dict, rnd: random.Random) -> None:
+        """tables of a bar, with parasols and guests"""
         x, y = at(0, 3.4)
         if any(math.dist((x, y), q) < 13 for q in self.terraces):  # leave open street between two terraces
             return
@@ -379,7 +423,15 @@ class StreetLife:
                     self.set(x, y, sh['yaw'], c, shade and (row < 6 or rnd.random() < 0.5), look)
                     m += 1
 
-    def set(self, x, y, line, c, parasol=True, look=('metal', 2, 0)):
+    def set(
+        self,
+        x: float,
+        y: float,
+        line: float,
+        c: float,
+        parasol: bool = True,
+        look: tuple[str, int, int] = ('metal', 2, 0),
+    ) -> None:
         """table, chairs and a parasol; line: direction of the row (the parasols of a terrace stay parallel). look: kind of furniture, chairs, seed"""
         yaw = line + math.pi / 2 + self.rnd.uniform(-0.12, 0.12)
         kind, n, seed = look
@@ -393,7 +445,7 @@ class StreetLife:
         if parasol:
             self.put('parasol', x - 0.80 * math.sin(line), y + 0.80 * math.cos(line), yaw=line, c=c, r=1.35)
 
-    def big_terraces(self):
+    def big_terraces(self) -> None:
         """terraces that belong to nobody in particular, in the squares"""
         for pz in sorted(self.plazas, key=lambda g: -g.area)[:4]:
             in_ = prep(pz.buffer(-2.4))
@@ -430,6 +482,7 @@ class StreetLife:
 
     # ------------------------------------------------------------ across the pedestrian streets
     def overhead(self):
+        """sails, garlands and cables across narrow streets"""
         BOX = self.c['BOX'].buffer(-2)
         for li, l0 in enumerate(self.c['ped_lines']):
             l0 = l0.intersection(BOX)
@@ -484,7 +537,7 @@ class StreetLife:
                     k += 1
 
     # ------------------------------------------------------------ along the walls, on the ground
-    def wall_side(self):
+    def wall_side(self) -> None:
         """cabinets, planters and bags leaning on the facades"""
         ls = self.edge.intersection(self.walk.buffer(0.6)).intersection(self.c['BOX'].buffer(-1.5))
         near_shop = [(s['x'], s['y'], s['w'] / 2 + 0.9) for s in self.shops]
@@ -539,7 +592,8 @@ class StreetLife:
                             break
                 s += self.rnd.uniform(5, 11)
 
-    def ground(self):
+    def ground(self) -> None:
+        """gratings, covers and weeds"""
         rnd = self.rnd
         for d in self.drains:  # grating along the central channel
             n = int(d.length)
@@ -592,7 +646,7 @@ class StreetLife:
                             self.model('covered_car', x, y, yaw=yaw + math.pi / 2, ratio=0.6)
                             self.take(x, y, 2.4)
 
-    def off_road(self, x, y, along, L, W):
+    def off_road(self, x: float, y: float, along: float, L: float, W: float) -> bool:
         """whether a vehicle of that size stands clear of every driving lane"""
         c, s = math.cos(along), math.sin(along)
         return not self.road_p.intersects(
@@ -605,7 +659,7 @@ class StreetLife:
         )
 
     # ------------------------------------------------------------ parked cars, signals
-    def cars(self):
+    def cars(self) -> None:
         """street["cars"]: share of the parking spaces taken. The lanes stay empty, whoever uses the town has traffic of their own.
         street["lights"]: signals"""
         rnd = self.rnd
@@ -661,7 +715,7 @@ class StreetLife:
                         self.take(px, py, 0.4)
 
     # ------------------------------------------------------------ people
-    def people(self):
+    def people(self) -> None:
         """street["people"]: how many on their feet per 100 m2 of pavement; the same number decides how full terraces and benches are"""
         rnd = random.Random(self.c['seed'] + 990)
 
@@ -768,6 +822,7 @@ class StreetLife:
                 self.take(x, y, 0.5)
 
     def run(self):
+        """plans the life of all streets -> [piece]"""
         zones = self.c.get('styles_here') or [self.st]  # the styles choose
         life = [f for f in LIFE if any(f in st.get('life', LIFE) for st in zones)]
         self.terraces, self.tables = [], []
@@ -790,7 +845,7 @@ class StreetLife:
 
 
 # ---------------------------------------------------------------- pavement design
-def main_angle(build):
+def main_angle(build: MultiPolygon) -> float:
     """dominant direction of the walls (radians, modulo 90 degrees)"""
     sx = sy = 0.0
     for g in getattr(build, 'geoms', [build]):
@@ -804,7 +859,9 @@ def main_angle(build):
     return math.atan2(sy, sx) / 4
 
 
-def pavement(ped, build, ped_lines, clip, ang, seed=1):
+def pavement(
+    ped: BaseGeometry, build: MultiPolygon, ped_lines: list[LineString], clip: Polygon, ang: float, seed: int = 1
+) -> tuple[dict[str, BaseGeometry], list[Polygon], list[LineString]]:
     """splits the pedestrian surface into materials. returns ({class: geometry}, squares, drain lines)"""
     rnd = random.Random(seed)
     ped = ped.intersection(clip)

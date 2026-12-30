@@ -5,6 +5,10 @@ are one material. blender/tree_kits.py puts them on two upright cards that cross
 Called by scripts/make_textures.py; by hand: python scripts/tree_pictures.py
 """
 
+from __future__ import annotations
+
+from typing import Any
+
 import os
 import numpy as np
 
@@ -39,14 +43,14 @@ def cell(i, view):
     return i % n * w, -(-len(ORDER) * 2 // (SIZE[0] // UPRIGHT[0])) * UPRIGHT[1] + i // n * h, w, h
 
 
-def uv(i, view):
+def uv(i: Any, view: float) -> tuple[float, ...]:
     """u0, v0, u1, v1 of the part with the tree in it, v upwards"""
     x, y, w, h = cell(i, view)
     m = MARGIN
     return (x + m) / SIZE[0], 1 - (y + h - m) / SIZE[1], (x + w - m) / SIZE[0], 1 - (y + m) / SIZE[1]
 
 
-def extent(V, view):
+def extent(V: np.ndarray, view: int) -> tuple[float, ...]:
     """the rectangle of the world that the picture shows: right0, up0, right1, up1. The upright ones stand on the ground"""
     p = V @ VIEWS[view][:2].T
     lo, hi = p.min(0), p.max(0)
@@ -55,7 +59,7 @@ def extent(V, view):
     return lo[0], lo[1], hi[0], hi[1]
 
 
-def cards(i, D):
+def cards(i: int, D: Any) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """the tree far away: two upright cards that cross, both sides of each, and one that lies where the crown is widest
     -> points, quads, uv per corner"""
     V, Q, T = [], [], []
@@ -218,6 +222,7 @@ def spread(a, cover):
 
 
 def make(force=False):
+    """pictures of all trees for the farthest level, taken with Blender"""
     from concurrent.futures import ProcessPoolExecutor
     from multiprocessing import get_context
     from PIL import Image

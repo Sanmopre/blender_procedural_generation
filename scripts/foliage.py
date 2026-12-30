@@ -400,6 +400,7 @@ def scales(metres, seed, colour, depth=3):
     todo = []
 
     def grow(x, y, a, l, d):
+        """a twig with its smaller twigs"""
         p = S.axis(x, y, a, l, 0.3, 8)
         todo.append((d, p))
         if d:
@@ -426,6 +427,7 @@ def scales(metres, seed, colour, depth=3):
 
 
 def atlas(gen, name, sprays):
+    """four sprays of leaves on one picture, with their bumps"""
     big = np.zeros((2 * CELL, 2 * CELL, 4), np.float32)
     nor = np.zeros((2 * CELL, 2 * CELL, 3), np.float32)
     for i, S in enumerate(sprays[:4]):
@@ -785,6 +787,7 @@ def one(a):
 
 
 def make(root, force=False):
+    """the pictures of all leaves; only those older than this file, unless force"""
     from concurrent.futures import ProcessPoolExecutor
 
     gen = os.path.join(root, 'textures', 'generated')
