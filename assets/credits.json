@@ -2341,6 +2341,2203 @@
     "textures/source/fir_tree_01_twig_alpha.jpg"
    ],
    "retrieved": "2026-12-30"
+  },
+  {
+   "id": "BarberShopChair_01",
+   "name": "Barber Shop Chair 01",
+   "authors": {
+    "Fernando Quinn": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/BarberShopChair_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "CoffeeCart_01",
+   "name": "Coffee Cart 01",
+   "authors": {
+    "Joe Seabuhr": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/CoffeeCart_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "modern_arm_chair_01",
+   "name": "Modern Arm Chair 01",
+   "authors": {
+    "Vibrant Nordic": "All"
+   },
+   "date_published": "2022-10-31",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/modern_arm_chair_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "ArmChair_01",
+   "name": "Arm Chair 01",
+   "authors": {
+    "Kirill Sannikov": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/ArmChair_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "mid_century_lounge_chair",
+   "name": "Mid Century Lounge Chair",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2025-06-25",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/mid_century_lounge_chair",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "sofa_02",
+   "name": "Sofa 02",
+   "authors": {
+    "Kirill Sannikov": "All"
+   },
+   "date_published": "2020-06-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/sofa_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "vintage_grandfather_clock_01",
+   "name": "Vintage Grandfather Clock 01",
+   "authors": {
+    "Yann Kervran": "Rigging",
+    "James Ray Cock": "Modeling & Texturing"
+   },
+   "date_published": "2021-07-28",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "chinese_commode",
+   "name": "Chinese Commode",
+   "authors": {
+    "Kirill Sannikov": "All"
+   },
+   "date_published": "2024-07-05",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/chinese_commode",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "bananas",
+   "name": "Bananas",
+   "authors": {
+    "Alexander Shulha": "All"
+   },
+   "date_published": "2026-06-19",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/bananas",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "croissant",
+   "name": "Croissant",
+   "authors": {
+    "Greg Zaal": "Processing",
+    "Dario Barresi": "Scanning"
+   },
+   "date_published": "2022-08-08",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/croissant",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "carrot_cake",
+   "name": "Carrot Cake",
+   "authors": {
+    "Greg Zaal": "photography",
+    "James Ray Cock": "processing"
+   },
+   "date_published": "2022-08-17",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/carrot_cake",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "strawberry_chocolate_cake",
+   "name": "Strawberry Chocolate Cake",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2024-07-19",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/strawberry_chocolate_cake",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wicker_basket_01",
+   "name": "Wicker Basket 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2023-01-06",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wicker_basket_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wicker_basket_02",
+   "name": "Wicker Basket 02",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2024-07-31",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wicker_basket_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wooden_crate_02",
+   "name": "Wooden Crate 02",
+   "authors": {
+    "James Ray Cock": "modeling",
+    "Jurita Burger": "graphic design"
+   },
+   "date_published": "2022-03-02",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_crate_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "plastic_crate_02",
+   "name": "Plastic Crate 02",
+   "authors": {
+    "Fabi_G": "All"
+   },
+   "date_published": "2026-06-09",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/plastic_crate_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wooden_bowl_01",
+   "name": "Wooden Bowl 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "date_published": "2021-08-10",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_bowl_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "jug_01",
+   "name": "Jug 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2022-08-26",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/jug_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "brass_pot_01",
+   "name": "Brass Pot 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "date_published": "2022-07-01",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/brass_pot_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "pot_enamel_01",
+   "name": "Pot Enamel 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2022-09-09",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/pot_enamel_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "ceramic_vase_01",
+   "name": "Ceramic Vase 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/ceramic_vase_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "ceramic_vase_02",
+   "name": "Ceramic Vase 02",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/ceramic_vase_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "ceramic_vase_03",
+   "name": "Ceramic Vase 03",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/ceramic_vase_03",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "ceramic_vase_04",
+   "name": "Ceramic Vase 04",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/ceramic_vase_04",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "antique_ceramic_vase_01",
+   "name": "Antique Ceramic Vase 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/antique_ceramic_vase_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "brass_vase_01",
+   "name": "Brass Vase 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "date_published": "2021-08-26",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/brass_vase_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "CashRegister_01",
+   "name": "Cash Register 01",
+   "authors": {
+    "Joe Seabuhr": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/CashRegister_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "bar_chair_round_01",
+   "name": "Bar Chair Round 01",
+   "authors": {
+    "Dairon Sanchez": "All"
+   },
+   "date_published": "2021-12-10",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/bar_chair_round_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "metal_stool_01",
+   "name": "Metal Stool 01",
+   "authors": {
+    "Ulan Cabanilla": "All"
+   },
+   "date_published": "2026-03-20",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/metal_stool_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wooden_stool_01",
+   "name": "Wooden Stool 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2021-10-20",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_stool_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "round_wooden_table_01",
+   "name": "Round Wooden Table 01",
+   "authors": {
+    "Ulan Cabanilla": "All"
+   },
+   "date_published": "2021-10-01",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/round_wooden_table_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "gallinera_chair",
+   "name": "Gallinera Chair",
+   "authors": {
+    "Ulan Cabanilla": "All"
+   },
+   "date_published": "2025-04-16",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/gallinera_chair",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "dining_chair_02",
+   "name": "Dining Chair 02",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/dining_chair_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "painted_wooden_chair_01",
+   "name": "Painted Wooden Chair 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2021-09-29",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/painted_wooden_chair_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "plastic_monobloc_chair_01",
+   "name": "Plastic Monobloc Chair 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2022-11-14",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "book_encyclopedia_set_01",
+   "name": "Book Encyclopedia Set 01",
+   "authors": {
+    "John Malcolm": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/book_encyclopedia_set_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "Ottoman_01",
+   "name": "Ottoman 01",
+   "authors": {
+    "Caspian Fortune": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/Ottoman_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "side_table_tall_01",
+   "name": "Side Table Tall 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/side_table_tall_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "throw_pillows_01",
+   "name": "Throw Pillows 01",
+   "authors": {
+    "Serhii Khromov": "All"
+   },
+   "date_published": "2021-08-27",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/throw_pillows_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "ornate_mirror_01",
+   "name": "Ornate Mirror 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-09-01",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/ornate_mirror_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "Television_01",
+   "name": "Television 01",
+   "authors": {
+    "Gabriel Radi\u0107": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/Television_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "boombox",
+   "name": "Boombox",
+   "authors": {
+    "Thomas Paul Mouilleron": "All"
+   },
+   "date_published": "2023-09-22",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/boombox",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "vintage_suitcase",
+   "name": "Vintage Suitcase",
+   "authors": {
+    "Maximilian Schuster": "All"
+   },
+   "date_published": "2024-01-22",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_suitcase",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "Ukulele_01",
+   "name": "Ukulele 01",
+   "authors": {
+    "Joseph Burgan": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/Ukulele_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "horse_statue_01",
+   "name": "Horse Statue 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "date_published": "2021-10-22",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/horse_statue_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "marble_bust_01",
+   "name": "Marble Bust 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "date_published": "2021-07-14",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/marble_bust_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "mantel_clock_01",
+   "name": "Mantel Clock 01",
+   "authors": {
+    "Yann Kervran": "Rigging",
+    "Rico Cilliers": "Modeling & Texturing"
+   },
+   "date_published": "2021-09-17",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/mantel_clock_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "ClassicConsole_01",
+   "name": "Classic Console 01",
+   "authors": {
+    "Kirill Sannikov": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/ClassicConsole_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "fancy_picture_frame_01",
+   "name": "Fancy Picture Frame 01",
+   "authors": {
+    "Rob Tuytel": "Scan & Painting",
+    "Rico Cilliers": "modeling"
+   },
+   "date_published": "2021-09-08",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/fancy_picture_frame_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "classic_laptop",
+   "name": "Classic Laptop",
+   "authors": {
+    "Arrangemonk": "All"
+   },
+   "date_published": "2026-06-20",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/classic_laptop",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "Drill_01",
+   "name": "Drill 01",
+   "authors": {
+    "Fernando Quinn": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/Drill_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "metal_toolbox",
+   "name": "Metal Toolbox",
+   "authors": {
+    "Mateusz Sadek": "All"
+   },
+   "date_published": "2026-04-16",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/metal_toolbox",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wooden_ladder_02",
+   "name": "Wooden Ladder 02",
+   "authors": {
+    "JN_3DPRINTINGNERD": "All"
+   },
+   "date_published": "2026-07-03",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_ladder_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "plastic_broom",
+   "name": "Plastic Broom",
+   "authors": {
+    "L": "All"
+   },
+   "date_published": "2026-06-20",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/plastic_broom",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wooden_bucket_02",
+   "name": "Wooden Bucket 02",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2022-04-13",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_bucket_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "garden_hose_wall_mounted_01",
+   "name": "Garden Hose Wall Mounted 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2022-12-12",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/garden_hose_wall_mounted_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "watering_can_metal_01",
+   "name": "Watering Can Metal 01",
+   "authors": {
+    "Charles Nderitu": "All"
+   },
+   "date_published": "2023-01-18",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/watering_can_metal_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "football",
+   "name": "Football",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "date_published": "2023-02-24",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/football",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "rubber_boots",
+   "name": "Rubber Boots",
+   "authors": {
+    "L": "All"
+   },
+   "date_published": "2026-06-09",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/rubber_boots",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "lantern_chandelier_01",
+   "name": "Lantern Chandelier 01",
+   "authors": {
+    "Kirill Sannikov": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/lantern_chandelier_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "Chandelier_03",
+   "name": "Chandelier 03",
+   "authors": {
+    "Kirill Sannikov": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/Chandelier_03",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "vintage_microwave",
+   "name": "Vintage Microwave",
+   "authors": {
+    "Adam Nekola": "All"
+   },
+   "date_published": "2026-07-03",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_microwave",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "cardboard_box_01",
+   "name": "Cardboard Box 01",
+   "authors": {
+    "Rahul Chaudhary": "All"
+   },
+   "date_published": "2022-12-16",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/cardboard_box_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "modern_coffee_table_01",
+   "name": "Modern Coffee Table 01",
+   "authors": {
+    "Amin": "All"
+   },
+   "date_published": "2021-12-29",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/modern_coffee_table_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "food_apple_01",
+   "name": "Food Apple 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "date_published": "2021-07-07",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/food_apple_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "food_avocado_01",
+   "name": "Food Avocado 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "date_published": "2021-07-07",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/food_avocado_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "food_ginger_01",
+   "name": "Food Ginger 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "date_published": "2021-07-07",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/food_ginger_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "food_kiwi_01",
+   "name": "Food Kiwi 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "date_published": "2021-07-07",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/food_kiwi_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "food_lime_01",
+   "name": "Food Lime 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "date_published": "2021-07-07",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/food_lime_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "food_lychee_01",
+   "name": "Food Lychee 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "date_published": "2021-07-07",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/food_lychee_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "food_pears_asian_01",
+   "name": "Pears Asian 01",
+   "authors": {
+    "Amal Kumar": "All"
+   },
+   "date_published": "2022-10-24",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/food_pears_asian_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "food_pomegranate_01",
+   "name": "Food Pomegranate 01",
+   "authors": {
+    "Oliver Harries": "All"
+   },
+   "date_published": "2021-07-07",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/food_pomegranate_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "lemon",
+   "name": "Lemon",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2024-07-17",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/lemon",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "sweet_potato",
+   "name": "Sweet Potato",
+   "authors": {
+    "Jan Martens": "All"
+   },
+   "date_published": "2023-12-22",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/sweet_potato",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "yellow_onion",
+   "name": "Yellow Onion",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2024-07-10",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/yellow_onion",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "hamburger_buns",
+   "name": "Hamburger Buns",
+   "authors": {
+    "Alexander Shulha": "All"
+   },
+   "date_published": "2026-03-13",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/hamburger_buns",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "CheeseBox_01",
+   "name": "CheeseBox_01",
+   "authors": {
+    "Gabriel Radi\u0107": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/CheeseBox_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "long_life_food",
+   "name": "Long Life Food",
+   "authors": {
+    "Mia Pecina Zorko": "All"
+   },
+   "date_published": "2026-07-03",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/long_life_food",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wooden_bowl_02",
+   "name": "Wooden Bowl 02",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2024-07-26",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_bowl_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "brass_pan_01",
+   "name": "Brass Pan 01",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "date_published": "2022-08-05",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/brass_pan_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "brass_vase_03",
+   "name": "Brass Vase 03",
+   "authors": {
+    "Rico Cilliers": "All"
+   },
+   "date_published": "2022-02-11",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/brass_vase_03",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "brass_goblets",
+   "name": "Brass Goblets",
+   "authors": {
+    "Tina": "All"
+   },
+   "date_published": "2023-12-16",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/brass_goblets",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "tea_set_01",
+   "name": "Tea Set 01",
+   "authors": {
+    "James Ray Cock": "texturing",
+    "Rico Cilliers": "modeling",
+    "Jurita Burger": "graphic design"
+   },
+   "date_published": "2021-11-05",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/tea_set_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wine_bottles_01",
+   "name": "Wine Bottles 01",
+   "authors": {
+    "Rico Cilliers": "modeling",
+    "Jurita Burger": "graphic design"
+   },
+   "date_published": "2022-03-25",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wine_bottles_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "desk_lamp_arm_01",
+   "name": "Desk Lamp Arm 01",
+   "authors": {
+    "Yann Kervran": "Rigging",
+    "Kuutti Siitonen": "Modeling & texturing"
+   },
+   "date_published": "2022-08-31",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/desk_lamp_arm_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "carved_wooden_elephant",
+   "name": "Carved Wooden Elephant",
+   "authors": {
+    "Greg Zaal": "All"
+   },
+   "date_published": "2022-02-02",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/carved_wooden_elephant",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "Camera_01",
+   "name": "Camera 01",
+   "authors": {
+    "Rajil Jose Macatangay": "All"
+   },
+   "date_published": "2020-03-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/Camera_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "chess_set",
+   "name": "Chess Set",
+   "authors": {
+    "Riley Queen": "All"
+   },
+   "date_published": "2023-05-24",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/chess_set",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "alarm_clock_01",
+   "name": "Alarm Clock 01",
+   "authors": {
+    "Yann Kervran": "Rigging",
+    "James Ray Cock": "Modeling & Texturing"
+   },
+   "date_published": "2021-08-13",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/alarm_clock_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "cassette_player",
+   "name": "Cassette Player",
+   "authors": {
+    "Oday Abuzaeed": "All"
+   },
+   "date_published": "2020-08-19",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/cassette_player",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "wooden_hammer_01",
+   "name": "Wooden Hammer 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2022-07-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/wooden_hammer_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "cross_pein_hammer",
+   "name": "Cross Pein Hammer",
+   "authors": {
+    "Tics": "All"
+   },
+   "date_published": "2026-03-20",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/cross_pein_hammer",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "handsaw_wood",
+   "name": "Handsaw Wood",
+   "authors": {
+    "Konrad Sza\u0142ankiewicz": "All"
+   },
+   "date_published": "2023-03-03",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/handsaw_wood",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "spray_paint_bottles",
+   "name": "Spray Paint Bottles",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2023-04-12",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/spray_paint_bottles",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "garden_gloves_01",
+   "name": "Garden Gloves 01",
+   "authors": {
+    "Satyaki Mandal": "All"
+   },
+   "date_published": "2022-12-30",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/garden_gloves_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "lightbulb_01",
+   "name": "Lightbulb 01",
+   "authors": {
+    "Josh Dean": "All"
+   },
+   "date_published": "2022-11-28",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/lightbulb_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "combination_wrench",
+   "name": "Combination Wrench",
+   "authors": {
+    "BKS": "All"
+   },
+   "date_published": "2026-07-03",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/combination_wrench",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "trowel_01",
+   "name": "Trowel 01",
+   "authors": {
+    "Satyaki Mandal": "All"
+   },
+   "date_published": "2022-12-26",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/trowel_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "measuring_tape_01",
+   "name": "Measuring Tape 01",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2021-10-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/measuring_tape_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "screwdrivers_02",
+   "name": "Screwdrivers 02",
+   "authors": {
+    "BKS": "All"
+   },
+   "date_published": "2026-07-03",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/screwdrivers_02",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "pliers",
+   "name": "Pliers",
+   "authors": {
+    "PierreB3D": "All"
+   },
+   "date_published": "2026-06-20",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/pliers",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "hatchet",
+   "name": "Hatchet",
+   "authors": {
+    "James Ray Cock": "Texturing",
+    "Ulan Cabanilla": "modeling"
+   },
+   "date_published": "2023-11-25",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/hatchet",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "all_purpose_cleaner",
+   "name": "All Purpose Cleaner",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2023-03-31",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/all_purpose_cleaner",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "bleach_bottle",
+   "name": "Bleach Bottle",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2023-04-26",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/bleach_bottle",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "multi_cleaner_bottle",
+   "name": "Multi Cleaner Bottle",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2023-04-14",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/multi_cleaner_bottle",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "american_football",
+   "name": "American Football",
+   "authors": {
+    "Riley Queen": "All"
+   },
+   "date_published": "2023-12-02",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/american_football",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "rubber_duck_toy",
+   "name": "Rubber Duck Toy",
+   "authors": {
+    "Plat251": "All"
+   },
+   "date_published": "2023-03-29",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/rubber_duck_toy",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "baseball_bat",
+   "name": "Baseball Bat",
+   "authors": {
+    "Enrique Mart\u00edn": "All"
+   },
+   "date_published": "2023-12-08",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/baseball_bat",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "gamepad",
+   "name": "Gamepad",
+   "authors": {
+    "Josh Dean": "All"
+   },
+   "date_published": "2023-12-06",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/gamepad",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "fishermans_hat",
+   "name": "Fishermans Hat",
+   "authors": {
+    "PierreB3D": "All"
+   },
+   "date_published": "2026-06-09",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/fishermans_hat",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "modern_ceiling_lamp_01",
+   "name": "Modern Ceiling Lamp 01",
+   "authors": {
+    "James Ray Cock": "All"
+   },
+   "date_published": "2021-06-15",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "hanging_industrial_lamp",
+   "name": "Hanging Industrial Lamp",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2025-05-28",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/hanging_industrial_lamp",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "vintage_electric_kettle",
+   "name": "Vintage Electric Kettle",
+   "authors": {
+    "SV Garip": "All"
+   },
+   "date_published": "2026-06-20",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/vintage_electric_kettle",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "lambis_shell",
+   "name": "Lambis Shell",
+   "authors": {
+    "Kuutti Siitonen": "All"
+   },
+   "date_published": "2024-07-12",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/lambis_shell",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
+  },
+  {
+   "id": "carved_wooden_plate",
+   "name": "Carved Wooden Plate",
+   "authors": {
+    "Jan Martens": "All"
+   },
+   "date_published": "2023-10-28",
+   "type": "shop goods",
+   "source": "Poly Haven",
+   "url": "https://polyhaven.com/a/carved_wooden_plate",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "used_for": "things in the shops, reduced to a few hundred triangles",
+   "files": [
+    "assets/shops/goods.npz",
+    "assets/shops/goods.jpg"
+   ],
+   "retrieved": "2026-12-30"
   }
  ]
 }

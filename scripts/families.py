@@ -507,7 +507,7 @@ def cottage(F, g, st):
                     F.put('door_hood', u, 2.32, w=1.6, tile=st['roof_mat'] if st['roof_mat'] != 5 else 3)
                 continue
             if st['shops'] and front == 1 and f == 0 and bw > 2.4:
-                F.shop(u, bw - 0.1, st["ground_h"], 'cottage')
+                F.shop(u, bw - 0.1, st['ground_h'], 'cottage')
                 continue
             if front != 1 and rnd.random() < (0.45 if front == 0 else 0.2):
                 continue

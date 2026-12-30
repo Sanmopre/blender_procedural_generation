@@ -5,3 +5,21 @@ target-version = "py313"
 
 [tool.ruff.format]
 quote-style = "single"
+
+[tool.ruff.lint]
+# the rules ruff switches on by itself, and that every function says what it is for,
+# there yet it does not count), without those that work against this code:
+ignore = [
+    "I001",    # several modules on one import line are fine, and Blender's scripts import in a certain order
+    "B023",    # small functions in loops use the loop's names, and are called before the next round
+    "C408",    # dict(a=1) reads like the arguments it holds
+    "RUF007",
+    "RUF046",  # int(round(x)): x may be a number of numpy
+    "SIM905",
+    "SIM102",
+    "PLC3002",
+    "RUF005",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"blender/*" = ["SIM118"]  # objects of Blender have keys(), and cannot be gone through without it
