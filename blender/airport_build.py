@@ -260,9 +260,12 @@ def build(q, M):
     def mesh(kit, k, lv):
         key = kit + json.dumps(k, sort_keys=True), lv
         if key not in made:
-            mk = meshkit.Mesh(lv)
-            kit_library.KITS[kit](mk, M, **k)
-            made[key] = mk.to_mesh(f'{kit}_{len(made)}', materials.UV_SCALE)
+            if kit in ('tree', 'street_tree'):  # (these are meshes already)
+                made[key] = kit_library.make(f'{kit}|{json.dumps(k)}', M, lv)
+            else:
+                mk = meshkit.Mesh(lv)
+                kit_library.KITS[kit](mk, M, **k)
+                made[key] = mk.to_mesh(f'{kit}_{len(made)}', materials.UV_SCALE)
             made[key].validate()
         return made[key]
 

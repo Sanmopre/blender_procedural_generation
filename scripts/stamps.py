@@ -4,9 +4,25 @@ import ast, hashlib, os, zipfile
 from collections.abc import Iterable
 
 
+class _Bare(ast.NodeTransformer):
+    """takes descriptions and types out of a program"""
+
+    def generic_visit(self, node: ast.AST) -> ast.AST:
+        super().generic_visit(node)
+        if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef) and ast.get_docstring(node) is not None:
+            node.body = node.body[1:] or [ast.Pass()]
+        if isinstance(node, ast.FunctionDef):
+            node.returns = None
+        if isinstance(node, ast.arg):
+            node.annotation = None
+        if isinstance(node, ast.AnnAssign) and node.value is not None:
+            return ast.Assign(targets=[node.target], value=node.value, type_comment=None)
+        return node
+
+
 def source_hash(paths: Iterable[str]) -> str:
-    """one hash of these files. Of Python code only what it does counts: a comment, a description or another line break changes
-    nothing, so it does not make a city be built again"""
+    """one hash of these files. Of Python code only what it does counts: a comment, a description, a type or another line break
+    changes nothing, so it does not make a city be built again"""
     h = hashlib.sha256()
     for p in paths:
         if not os.path.exists(p):
@@ -14,14 +30,7 @@ def source_hash(paths: Iterable[str]) -> str:
         with open(p, 'rb') as f:
             data = f.read()
         if p.endswith('.py'):
-            tree = ast.parse(data)
-            for node in ast.walk(tree):
-                if (
-                    isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef)
-                    and ast.get_docstring(node) is not None
-                ):
-                    node.body = node.body[1:] or [ast.Pass()]
-            data = ast.dump(tree).encode()
+            data = ast.dump(_Bare().visit(ast.parse(data))).encode()
         h.update(os.path.basename(p).encode() + b'\0' + hashlib.sha256(data).digest())
     return h.hexdigest()
 

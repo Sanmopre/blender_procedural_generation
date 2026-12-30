@@ -148,9 +148,9 @@ def test_requests_name_what_is_wrong_and_take_newer_keys(capsys):
 
 
 def test_airport_requests_follow_their_description():
-    import test_airport
+    import airport_case
 
-    q = json.loads(json.dumps(test_airport.request()))
+    q = json.loads(json.dumps(airport_case.request()))
     assert plans.problems(q, plans.AirportRequest) == []
 
 

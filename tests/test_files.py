@@ -37,6 +37,8 @@ def test_comments_and_line_breaks_do_not_change_the_hash(tmp_path):
 
     a = h('def f(x):\n    return x + 1\n')
     assert h('# a comment\ndef f(x):\n    """what it does"""\n    return (x +\n            1)\n') == a
+    assert h('def f(x: int) -> int:\n    return x + 1\n') == a
+    assert h('n: int = 1\n') == h('n = 1\n') != h('n = 2\n')
     assert h('def f(x):\n    return x + 2\n') != a
     assert h('def f(x):\n    return "a"\n') != h('def f(x):\n    return "b"\n')
     q = tmp_path / 'list.json'

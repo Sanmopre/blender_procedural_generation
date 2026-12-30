@@ -88,8 +88,9 @@ def inset(P, e):
     return R
 
 
-SMALL = (0, 0.035, 0.13)  # the lighter levels leave out what is smaller than about a pixel where they begin
-OFF = (0.0012, 0.008, 0.03)  # and how far their round things may be off
+# by level of detail; the last one is for the large buildings and aircraft of airports, seen from more than 500 m
+SMALL = (0, 0.035, 0.13, 0.35)  # the lighter levels leave out what is smaller than about a pixel where they begin
+OFF = (0.0012, 0.008, 0.03, 0.08)  # and how far their round things may be off
 
 
 def unit(a):
@@ -196,7 +197,7 @@ class Mesh:
                     b - dy * (z - z0) / (z1 - z0) - i,
                     r,
                     z,
-                    (res, 2, 1)[self.lod],
+                    (res, 2, 1, 1)[self.lod],
                     cx,
                     cy,
                 )

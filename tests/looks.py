@@ -1,8 +1,8 @@
 """Builds the test scenes with Blender, checks the result, and shows what looks different from before.
 
 usage: python tests/looks.py [scene ...] [--against <folder|branch>] [--out out/looks] [--jobs N]
-  scene      a style of styles/, or "hill" (tests/hill.py: a place from map data, through scripts/district.py, with its GLB);
-             default: all of them
+  scene      a style of styles/, "hill" (tests/hill.py: a place from map data, through scripts/district.py, with its GLB) or
+             "airport" (tests/airport_case.py: the same through scripts/airport.py); default: all of them
   --against  what to compare with: the folder of an earlier run, or a branch that holds one. Default: origin/looks, which
              always has the pictures of main (.github/workflows/checks.yml renews it after every merge)
 
@@ -21,6 +21,8 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'scripts'), os.path.join(ROOT, 'tests')]
+import airport_case, hill
+
 STYLES = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'styles')) if f.endswith('.json'))
 HILL = {
     'aerial': [[44, 58, 52], [2, 0, 4], 30],
@@ -28,6 +30,15 @@ HILL = {
     'church': [[-14, 2.5, 1.0], [-29, -14, 4.5], 20],
     'corner': [[-7, -4, 1.2], [14, 9, 5.5], 20],
 }
+AIRPORT = {
+    'aerial': [[-150, 5, 62], [-40, 85, 4], 24],
+    'gate': [[-72, 38, 2.2], [-46, 84, 6], 22],
+}
+PLACES = {  # from map data: how the request is written, what reads it, which block is photographed
+    'hill': (hill, 'scripts/district.py', '00_00', HILL),
+    'airport': (airport_case, 'scripts/airport.py', '01_01', AIRPORT),
+}
+SCENES = STYLES + list(PLACES)
 CHANGED = 12  # of 255: less is noise between processors
 
 
@@ -61,20 +72,19 @@ def build(scene, out):
             )
         return not r.returncode
 
-    if scene == 'hill':
-        import hill
-
+    if scene in PLACES:
+        place, script, block, views = PLACES[scene]
         package = os.path.join(work, 'package')
-        glb = os.path.join(package, 'blocks', '00_00.glb')  # (small enough for one block)
-        if run('scripts/district.py', hill.write(work), package):
+        glb = os.path.join(package, 'blocks', f'{block}.glb')
+        if run(script, place.write(work), package):
             for f in sorted(
                 glob.glob(os.path.join(package, 'work', 'blocks', '*.log'))
             ):  # what Blender said about each block
                 with open(f, encoding='utf-8') as g:
                     log += g.read()
-            problems += check_package(package)
-            if run('tests/glb_photos.py', '--', glb, os.path.join(work, 'hill'), json.dumps(HILL)):
-                photos = {v: os.path.join(work, f'hill_{v}.png') for v in HILL}
+            problems += check_package(package, place.request())
+            if run('tests/glb_photos.py', '--', glb, os.path.join(work, scene), json.dumps(views)):
+                photos = {v: os.path.join(work, f'{scene}_{v}.png') for v in views}
     else:
         with open(os.path.join(ROOT, 'styles', f'{scene}.json'), encoding='utf-8') as f:
             views = json.load(f)['shots']
@@ -94,7 +104,7 @@ def build(scene, out):
             problems.append(f'photo "{v}" is nearly empty or black')
         if ((a[..., 0] > 190) & (a[..., 1] < 70) & (a[..., 2] > 190)).mean() > 0.002:
             problems.append(f'photo "{v}" has pink surfaces: a picture is missing')
-    facts, bad = read_log(log)
+    facts, bad = read_log(log) if scene != 'airport' else ({}, [])  # (its pieces are not cut and counted that way)
     facts['seconds'] = round(time.time() - t0)
     return facts, photos, problems + bad
 
@@ -122,16 +132,17 @@ def read_log(log):
     return facts, bad
 
 
-def check_package(folder):
+def check_package(folder, request):
     """district.json and its GLB, as the tileset pipeline reads them"""
-    import hill, share_textures, surfaces
+    import share_textures, surfaces
 
     bad = []
     with open(os.path.join(folder, 'district.json'), encoding='utf-8') as f:
         d = json.load(f)
-    asked, got = {b['ref'] for b in hill.request()['buildings']}, {b['ref'] for b in d['buildings']}
-    if asked != got:
-        bad.append(f'district.json: buildings {sorted(asked ^ got)} missing or unknown')
+    asked, got = {b['ref'] for b in request['buildings']}, {b['ref'] for b in d['buildings']}
+    whole = {r.rpartition('-')[0] or r for r in got}  # (long terminals are built in pieces: t1, t1-1, t1-2...)
+    if asked != whole:
+        bad.append(f'district.json: buildings {sorted(asked ^ whole)} missing or unknown')
     names, materials = set(), set()
     for block in d['blocks']:
         path = os.path.join(folder, block['uri'])
@@ -288,9 +299,9 @@ def main():
     p.add_argument('--out', default=os.path.join(ROOT, 'out', 'looks'))
     p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2))
     a = p.parse_args()
-    scenes = a.scenes or STYLES + ['hill']
-    if set(scenes) - {*STYLES, 'hill'}:
-        p.error(f'scenes: {", ".join(STYLES + ["hill"])}')
+    scenes = a.scenes or SCENES
+    if set(scenes) - set(SCENES):
+        p.error(f'scenes: {", ".join(SCENES)}')
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     if os.path.isdir(a.against) and os.path.samefile(a.against, out):

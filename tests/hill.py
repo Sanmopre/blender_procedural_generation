@@ -70,27 +70,35 @@ def request():
     }
 
 
-def write(folder):
+def write_heights(folder, cx, cy, half, height):
+    """dem.tif: 2 * half metres of ground around a point; height: metres east of it -> metres above the sea"""
     import numpy as np, tifffile
 
     os.makedirs(folder, exist_ok=True)
-    half, step = 250, 5
+    step = 5
     n = 2 * half // step
     x = -half + step * (np.arange(n) + 0.5)
-    dem = np.tile((600 + SLOPE * x).astype('float32'), (n, 1))
     # the tags of a GeoTIFF: pixel size, and where the corner of the first pixel lies
     tifffile.imwrite(
         os.path.join(folder, 'dem.tif'),
-        dem,
+        np.tile(height(x).astype('float32'), (n, 1)),
         extratags=[
             (33550, 'd', 3, (step, step, 0.0), True),
-            (33922, 'd', 6, (0.0, 0.0, 0.0, CX - half, CY + half, 0.0), True),
+            (33922, 'd', 6, (0.0, 0.0, 0.0, cx - half, cy + half, 0.0), True),
         ],
     )
+
+
+def write_request(folder, q):
     path = os.path.join(folder, 'request.json')
     with open(path, 'w', encoding='utf-8') as f:
-        json.dump(request(), f)
+        json.dump(q, f)
     return path
+
+
+def write(folder):
+    write_heights(folder, CX, CY, 250, lambda x: 600 + SLOPE * x)
+    return write_request(folder, request())
 
 
 if __name__ == '__main__':

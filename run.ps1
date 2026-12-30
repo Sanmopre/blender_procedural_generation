@@ -33,26 +33,32 @@ Set-Location $PSScriptRoot
 New-Item -ItemType Directory -Force data, out | Out-Null
 $Py = ".venv\Scripts\python.exe"
 
+# "Stop" above is only for PowerShell's own errors: a program that fails must be asked
+function Step([string]$Program, [string[]]$Arguments) {
+    & $Program @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Program $($Arguments -join ' ') stopped with exit code $LASTEXITCODE" }
+}
+
 # third-party CC0 assets (Poly Haven) listed in assets/manifest.json -> textures/, models/, CREDITS.md
-& $Py -I scripts\assets.py
+Step $Py scripts\assets.py
 # derived textures: foliage atlases, traffic signs, 1k texture copies (skips what exists; -Force to redo)
-& $Py -I scripts\make_textures.py
+Step $Py scripts\make_textures.py
 
 $Cat = "data\$($Region)_center.json"; $Osm = "data\osm_$Region.json"
 if (-not (Test-Path $Cat)) {      # (catastro of other UTM zones, e.g. Huelva EPSG:25829, is reprojected to 25830)
-    python scripts\extract_catastro.py "$Ws\raw\catastro\$($P.Zip)" $CenterX $CenterY $ExtractHalf $Cat
+    Step $Py scripts\extract_catastro.py, "$Ws\raw\catastro\$($P.Zip)", $CenterX, $CenterY, $ExtractHalf, $Cat
 }
 if (-not (Test-Path $Osm)) {
-    & $Py scripts\extract_osm.py "$Ws\raw\osm\$($P.Pbf)" $CenterX $CenterY $OsmHalf $Osm
+    Step $Py scripts\extract_osm.py, "$Ws\raw\osm\$($P.Pbf)", $CenterX, $CenterY, $OsmHalf, $Osm
 }
-& $Py scripts\prep.py $Cat $Radius "data\input_$Name.json" $OffsetX $OffsetY --osm $Osm
+Step $Py scripts\prep.py, $Cat, $Radius, "data\input_$Name.json", $OffsetX, $OffsetY, "--osm", $Osm
 if (-not $NoSite) {
-    & $Py scripts\prep_site.py "data\input_$Name.json" $Cat $Osm `
-        "$Ws\norm\dem_orthometric.tif" "data\site_input_$Name.json"
+    Step $Py scripts\prep_site.py, "data\input_$Name.json", $Cat, $Osm, `
+        "$Ws\norm\dem_orthometric.tif", "data\site_input_$Name.json"
 } elseif (Test-Path "data\site_input_$Name.json") {
     Remove-Item "data\site_input_$Name.json"
 }
 
-$bargs = @("-b", "--factory-startup", "--python", "blender\build.py", "--", "data\input_$Name.json", "out\$Name")
+$bargs = @("-b", "--factory-startup", "--python-exit-code", "1", "--python", "blender\build.py", "--", "data\input_$Name.json", "out\$Name")
 if (-not $NoRender) { $bargs += "--render" }
-& $Blender @bargs
+Step $Blender $bargs
