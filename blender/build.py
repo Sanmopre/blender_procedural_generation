@@ -22,7 +22,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import intersect_point_line
 
-import collisions, export_util, facade_kits, kit_library, kits, lod, main_tree, materials, render, share_textures, site_build, surfaces, tree_kits
+import collisions, export_util, facade_kits, kit_library, kits, lod, main_tree, materials, plans, render, share_textures, site_build, surfaces, tree_kits
 from files import read_json, write_json
 from runner import arguments, log, run
 
@@ -721,11 +721,13 @@ def main():
     a = p.parse_args(arguments())
     path, out = os.path.join(ROOT, a.plan), os.path.join(ROOT, a.out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    data = read_json(path)
+    data = plans.check(read_json(path), plans.TownPlan, path)
     ground = os.path.join(os.path.dirname(path), 'site_' + os.path.basename(path))  # (a flat plane without it)
     if a.only:
         only_some(data, a.only)
-    town = TownBuilder(data, read_json(ground) if os.path.exists(ground) else None, out)
+    town = TownBuilder(
+        data, plans.check(read_json(ground), plans.SitePlan, ground) if os.path.exists(ground) else None, out
+    )
     town.build()
     bpy.ops.wm.save_as_mainfile(filepath=out + '.blend')
     log('saved blend')

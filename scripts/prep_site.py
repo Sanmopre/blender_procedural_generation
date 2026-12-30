@@ -27,7 +27,7 @@ from shapely.ops import linemerge, substring, unary_union
 from shapely.prepared import prep
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import furniture, ground as heightmap, street_life, street_zones, style_map, tree_table, wear, works as structures
+import furniture, ground as heightmap, layout, plans, street_life, street_zones, style_map, tree_table, wear, works as structures
 from files import read_json, write_json
 
 STEP = 1.0  # metres between the heights
@@ -267,7 +267,7 @@ class SitePlanner:
                 self.around,
                 self.osm['ways'],
                 lambda pts: [(x + self.ox - self.cx, y + self.oy - self.cy) for x, y in pts],
-                {n: style_map.load_style(n) for n in self.zones.styles()},
+                {n: layout.load_style(n) for n in self.zones.styles()},
             )
             _zone = {b['bid']: b.get('zone') for b in self.plan_in['buildings']}
             self.yard_zones = street_zones.by_building(
@@ -1213,10 +1213,10 @@ def main():
     p.add_argument('margin', type=float, nargs='?', default=25.0)
     p.add_argument('--zones')
     a = p.parse_args()
-    plan = read_json(a.plan)
+    plan = plans.check(read_json(a.plan), plans.TownPlan, a.plan)
     zones = style_map.StyleMap.load(a.zones, plan.get('style', {}).get('name')) if a.zones else None
     planner = SitePlanner(plan, read_json(a.buildings), read_json(a.osm), a.dem, a.margin, zones)
-    write_json(a.out, planner.run())
+    write_json(a.out, plans.check(planner.run(), plans.SitePlan, 'the plan of the streets'))
     print(*planner.summary(), sep='\n')
 
 

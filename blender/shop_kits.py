@@ -6,6 +6,13 @@ import meshkit
 from facade_kits import outline, P3
 from shop_goods import Room, A, size
 
+KITS = {}
+
+
+def kit(f):
+    KITS[f.__name__] = f
+    return f
+
 
 def PAINT(M, c):
     return M['front'].get(c) or M['gilt'] if c != 'steel' else M['steel']
@@ -63,6 +70,7 @@ FRAME = {  # depth of the profile, its width, metres between mullions, stall ris
 }
 
 
+@kit
 def shop_front(
     mk,
     M,
@@ -348,6 +356,7 @@ def ink(M, c):
     )
 
 
+@kit
 def shop_sign(
     mk,
     M,
@@ -632,6 +641,7 @@ def icon(mk, m, ground, name, x, y, z, s, dep=0.010):
         )
 
 
+@kit
 def shop_blade(
     mk, M, st='round', text=None, pic=None, font='playfair-display', c='bottle', tc='gold', good=None, s=1.0
 ):
@@ -767,6 +777,7 @@ def shop_blade(
 
 
 # ------------------------------------------------------------------------ awnings
+@kit
 def shop_awning(
     mk, M, w, d=1.2, drop=0.55, st='slope', c='green', c2=None, text=None, font='montserrat', edge='scallop'
 ):
@@ -893,6 +904,7 @@ def shop_awning(
         )  # (thin joined letters break up at this size)
 
 
+@kit
 def hanging_basket(mk, M, seed=0):
     """flowers in a basket on a bracket, z 0 = the bracket"""
     if mk.lod == 2:
@@ -925,6 +937,7 @@ def hanging_basket(mk, M, seed=0):
 
 
 # ------------------------------------------------------------------------ on the pavement. Origin: middle of the side at the wall
+@kit
 def shop_stand(mk, M, kind, seed=0, lang='es', w=1.4):
     if mk.lod == 2 and not mk.mid:
         return
@@ -1135,6 +1148,7 @@ def shop_stand(mk, M, kind, seed=0, lang='es', w=1.4):
         raise KeyError(kind)
 
 
+@kit
 def cafe_set(mk, M, st='bistro', n=2, seed=0, c='c_white'):
     """a table with its chairs, the first two along Y (scripts/street_life.py seats people there)"""
     if mk.lod == 2 and not mk.mid:
@@ -1183,14 +1197,3 @@ def cafe_set(mk, M, st='bistro', n=2, seed=0, c='c_white'):
             'm_marble' if st == 'bistro' else 'm_walnut',
         )
     R.fill(-0.20, 0.20, 0.12, 0.725, 0.3, 0.24, ['cups', 'good:plate', 'glasses_row:2', 'bottle:1'], gap=0.04)
-
-
-KITS = dict(
-    shop_front=shop_front,
-    shop_sign=shop_sign,
-    shop_blade=shop_blade,
-    shop_awning=shop_awning,
-    hanging_basket=hanging_basket,
-    shop_stand=shop_stand,
-    cafe_set=cafe_set,
-)

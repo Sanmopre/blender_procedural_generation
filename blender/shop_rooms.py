@@ -864,4 +864,4 @@ def shop_room(mk, M, t, w, h, d, v=0, door=None, only=False):
     mk.boxes = R.boxes
 
 
-KITS = dict(shop_room=shop_room)
+KITS = {'shop_room': shop_room}

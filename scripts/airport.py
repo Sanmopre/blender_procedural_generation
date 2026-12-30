@@ -29,7 +29,7 @@ import glob, json, os, sys, time
 CONTRACT = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'scripts'), os.path.join(ROOT, 'blender')]
-import blender_jobs, district
+import blender_jobs, district, plans
 from files import write_if_new, write_json
 from stamps import source_hash
 
@@ -148,7 +148,7 @@ def main():
         return
     a = district.options('a detailed airport of a real place').parse_args()
     request, out, t0 = os.path.abspath(a.request), os.path.abspath(a.out), time.time()
-    q = district.read_request(request, CONTRACT)
+    q = district.read_request(request, CONTRACT, plans.AirportRequest)
     start = [] if a.plan_only else blender_jobs.command('blender/airport_build.py', a.blender)
     import airport_plan, share_textures
 

@@ -196,11 +196,6 @@ class Placed:
         return self.map.shares(*self.to_map(x, y))
 
 
-def load_style(name):
-    with open(os.path.join(ROOT, 'styles', f'{name}.json'), encoding='utf-8') as f:
-        return json.load(f)
-
-
 # ---------------------------------------------------------------- test vectors shared with the two other implementations
 def vectors():
     def sq(x, y, w, h):

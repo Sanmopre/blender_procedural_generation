@@ -18,13 +18,19 @@ import json, math, os, random, sys
 from shapely.geometry.polygon import orient
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plans
 from files import read_json, write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def load_style(name):
-    return read_json(name if name.endswith('.json') else os.path.join(ROOT, 'styles', f'{name}.json'))
+    """a style by the name of its file in styles/, or by its path, checked"""
+    path = name if name.endswith('.json') else os.path.join(ROOT, 'styles', f'{name}.json')
+    if not os.path.exists(path):
+        known = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'styles')) if f.endswith('.json'))
+        sys.exit(f'there is no style {name}; styles/ has {", ".join(known)}')
+    return plans.check(read_json(path), plans.Style, path)
 
 
 def polys(g):

@@ -32,7 +32,7 @@ from shapely.ops import unary_union
 from shapely.prepared import prep
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import blocks, clutter, facade, ground, landmarks, layout, near, roofs, style_map
+import blocks, clutter, facade, ground, landmarks, layout, near, plans, roofs, style_map
 from files import read_json, write_json
 from roofs import clean
 
@@ -165,7 +165,7 @@ class TownPlanner:
         self.source, self.osm, self.o = source, osm, o
         self.preset, self.zones, self.presets = o.preset, o.zones, {}
         if self.zones:
-            self.presets = {n: style_map.load_style(n) for n in self.zones.styles()}
+            self.presets = {n: layout.load_style(n) for n in self.zones.styles()}
             self.preset = dict(self.presets.get(self.zones.defaults['style'], {}))
             if self.zones.lang:
                 for q in [self.preset, *self.presets.values()]:
@@ -366,6 +366,8 @@ class TownPlanner:
             if not any(p['floors_above'] > 0 for p in b['parts']):
                 continue
             self.chosen[bi] = b
+        if not self.chosen:
+            sys.exit(f'no building with floors within {self.o.radius:g} m of {self.cx:.0f}, {self.cy:.0f}')
         _core = (
             []
             if 'site_box' in self.source
@@ -1062,7 +1064,7 @@ def options(argv):
 def main():
     a, o = options(sys.argv[1:])
     planner = TownPlanner(read_json(a.source), read_json(a.osm) if a.osm else {}, o)
-    write_json(a.out, planner.run(), indent=1)
+    write_json(a.out, plans.check(planner.run(), plans.TownPlan, 'the plan of the buildings'), indent=1)
     print(*planner.summary(), sep='\n')
 
 

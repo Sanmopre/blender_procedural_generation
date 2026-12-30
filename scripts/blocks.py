@@ -17,7 +17,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from files import write_if_new
+from files import read_json, write_if_new
 
 HALO = 5.0
 PLANNED = (
@@ -233,17 +233,13 @@ def split(plan, site):
 
 def write(path, folder):
     """the blocks of a plan as files; -> [block]. A block whose plan did not change keeps its files, and their dates"""
-    with open(path, encoding='utf-8') as f:
-        plan = json.load(f)
-    with open(os.path.join(os.path.dirname(path), 'site_' + os.path.basename(path)), encoding='utf-8') as f:
-        site = json.load(f)
+    plan = read_json(path)
+    site = read_json(os.path.join(os.path.dirname(path), 'site_' + os.path.basename(path)))
     os.makedirs(folder, exist_ok=True)
     cs = []
     for c, P, S in split(plan, site):
         for name, d in ((f'{c["id"]}.json', P), (f'site_{c["id"]}.json', S)):
-            text = json.dumps(d)
-            p = os.path.join(folder, name)
-            write_if_new(p, text)
+            write_if_new(os.path.join(folder, name), json.dumps(d))
         cs.append(c)
         print(f'block {c["id"]}: {len(P["buildings"])} buildings, closest level {c["closest"]}', flush=True)
     return cs

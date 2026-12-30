@@ -56,7 +56,7 @@ CONTRACT = 2
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 sys.path.insert(0, os.path.join(ROOT, 'blender'))
-import blender_jobs
+import blender_jobs, plans
 from files import read_json, write_json, write_text
 from stamps import drop_broken, says, source_hash
 
@@ -327,16 +327,16 @@ def describe(q, work, out, cs):
     }
 
 
-def read_request(path, contract):
+def read_request(path, contract, kind):
     """the request, when this generator understands it"""
     q = read_json(path)
     if q.get('contract') != contract:
         sys.exit(
             f'the request follows contract {q.get("contract")}, this generator {contract}: update the program that wrote it'
         )
-    if not re.fullmatch(r'[\w-]+', q['name']):
+    if not re.fullmatch(r'[\w-]+', str(q.get('name', ''))):
         sys.exit('name: letters, digits, "_" and "-" only')
-    return q
+    return plans.check(q, kind, path, lenient=True)
 
 
 def options(what):
@@ -398,7 +398,7 @@ def main():
         return
     a = options('a detailed district of a real place').parse_args()
     request, out, t0 = os.path.abspath(a.request), os.path.abspath(a.out), time.time()
-    q = read_request(request, CONTRACT)
+    q = read_request(request, CONTRACT, plans.Request)
     start = blender_jobs.command('blender/build.py', a.blender)  # (says at once when there is none)
     textures(sys.executable)
     work, models = folders(out)
