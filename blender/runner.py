@@ -1,0 +1,35 @@
+"""How the scripts that run inside Blender start and end, with the program ("blender -b --python <script> -- ...") and with the
+package bpy ("python <script> -- ..."). Blender itself ends with 0 when a script fails, so the exit code is set here."""
+
+import os, sys, time, traceback
+from collections.abc import Callable
+
+T0 = time.time()
+
+
+def log(*a: object) -> None:
+    """a line with the seconds since the start"""
+    print(f'[{time.time() - T0:7.1f}s]', *a, flush=True)
+
+
+def arguments() -> list[str]:
+    """the command line after "--" """
+    return sys.argv[sys.argv.index('--') + 1 :] if '--' in sys.argv else []
+
+
+def run(main: Callable[[], None]) -> None:
+    """runs main and ends the program: 0 when it came to its end, 1 (or its own code) when not. Without taking the scene apart, which
+    takes longer than the build for 50,000 objects"""
+    code = 0
+    try:
+        main()
+    except SystemExit as e:
+        code = e.code if isinstance(e.code, int) else 0 if e.code is None else 1
+        if isinstance(e.code, str):
+            print(e.code, file=sys.stderr)
+    except BaseException:
+        traceback.print_exc()
+        code = 1
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)

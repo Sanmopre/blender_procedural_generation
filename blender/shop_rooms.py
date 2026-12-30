@@ -498,7 +498,8 @@ def window(R, kind, kinds, x0, x1, d, h, spec, y=-0.10):
                     wear + ['c_black', 'c_navy', 'c_wine', 'c_sand', 'c_white', 'c_rose', 'c_teal', 'c_mustard']
                 )
 
-            s = r.choice(['white', 'bone', 'dark']) if i == 0 else s
+            if i == 0:  # the figures of one window are alike
+                s = r.choice(['white', 'bone', 'dark'])
             R.figure(
                 v,
                 x,
