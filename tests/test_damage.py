@@ -13,6 +13,17 @@ W, D, H = 14.0, 11.0, 12.0
 @pytest.fixture(scope='module')
 def ruins(tmp_path_factory):
     out = tmp_path_factory.mktemp('damage')
+    pictures = out / 'textures'  # stand-ins for the downloaded ones, which are not there in the checks without Blender
+    pictures.mkdir()
+    for tex, *_ in damage.OWN.values():
+        (pictures / f'{tex}_diff.jpg').write_bytes(tex.encode())
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(damage, 'ROOT', str(out))
+        yield broken(out)
+
+
+def broken(out):
+    """the folder with the house, whole and broken, in two files that should be the same"""
     w = damage.Writer(None, str(out / 'block.glb'))
     w.src = type('Block', (), {'g': {'materials': [{'name': 'Facade'}]}})()
     r = np.array([(0, 0), (W, 0), (W, D), (0, D)])
