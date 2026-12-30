@@ -94,7 +94,6 @@ def bench(mk, M, v=0):
             (-0.010, 0.014),
             (-0.010, -0.014),
         ]
-    k = 10 if near else 4
     legs = [
         [
             (-0.27, 0.0),
@@ -124,7 +123,7 @@ def bench(mk, M, v=0):
         ],
     ]
     for x in (-0.70, 0, 0.70) if near else (-0.70, 0.70):
-        for i, p in enumerate(legs if x else legs[:2]):
+        for _i, p in enumerate(legs if x else legs[:2]):
             mk.sweep(
                 [(x, y, z) for y, z in (p if near else p[::2] + [p[-1]] if len(p) % 2 == 0 else p[::2])],
                 bar,
@@ -189,7 +188,10 @@ def bin_(mk, M, v=0):
     for x in (-0.155, 0.155):
         mk.box(x - 0.008, x + 0.008, y - 0.035, y + 0.035, 0.80, 0.955, m, 0.003)
     n = (24, 10, 6)[mk.lod]  # the hood
-    ring = lambda q, z: [(q * math.cos(i * math.tau / n), y + q * math.sin(i * math.tau / n), z) for i in range(n)]
+
+    def ring(q, z):
+        return [(q * math.cos(i * math.tau / n), y + q * math.sin(i * math.tau / n), z) for i in range(n)]
+
     mk.skin([ring(0.182, 0.945), ring(0.184, 0.960), ring(0.165, 0.992), ring(0.115, 1.018), ring(0.055, 1.028)], m)
     if mk.lod == 0:
         mk.lathe(
@@ -204,14 +206,17 @@ def fountain(mk, M, v=0):
     n = 16
     mk.lathe([(0.21, -0.05), (0.21, 0.03), (0.195, 0.05), (0.17, 0.06), (0.165, 0.11), (0.145, 0.13)], 0, 0, m, 28)
     if mk.lod == 0:  # the shaft with its flutes
-        ring = lambda q, z: [
-            (
-                (q - (0.010 if k % 2 else 0)) * math.cos(k * math.pi / n),
-                (q - (0.010 if k % 2 else 0)) * math.sin(k * math.pi / n),
-                z,
-            )
-            for k in range(2 * n)
-        ]
+
+        def ring(q, z):
+            return [
+                (
+                    (q - (0.010 if k % 2 else 0)) * math.cos(k * math.pi / n),
+                    (q - (0.010 if k % 2 else 0)) * math.sin(k * math.pi / n),
+                    z,
+                )
+                for k in range(2 * n)
+            ]
+
         mk.skin([ring(0.128, 0.12), ring(0.122, 0.16), ring(0.105, 0.80), ring(0.108, 0.82)], m, crease=0.5)
     else:
         mk.lathe([(0.128, 0.12), (0.105, 0.82)], 0, 0, m, 14)
@@ -278,7 +283,10 @@ def container(mk, M, v=0):
     if v <= 1:  # a bell with round corners, in two halves bolted together
         m = M['igloo'][v]
         n = (7, 3, 2)[mk.lod]
-        R = lambda q, z, r=0.30: rounded(0.75 * q, 0.68 * q, r * q, z, n)
+
+        def R(q, z, r=0.3):
+            return rounded(0.75 * q, 0.68 * q, r * q, z, n)
+
         mk.skin([R(0.93, 0.0), R(0.93, 0.10)], M['cont_base'])
         prof = [
             (1.0, 0.10),
@@ -295,9 +303,12 @@ def container(mk, M, v=0):
         mk.skin([R(q, z, 0.30 + 0.3 * max(0, z - 1.0)) for q, z in (prof if mk.lod < 2 else prof[::3])], m, crease=1.2)
         if mk.lod == 2:
             return
-        s = lambda z: next(
-            a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(prof, prof[1:]) if a[1] <= z <= b[1]
-        )
+
+        def s(z):
+            return next(
+                a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(prof, prof[1:]) if a[1] <= z <= b[1]
+            )
+
         for sx in (-1, 1):  # openings under a small roof, on both sides
             x = sx * 0.75 * s(1.02)
             r = 0.105 if v == 0 else 0.0
@@ -362,8 +373,13 @@ def container(mk, M, v=0):
         return
     lid, body = M['cont_lid'][v - 2], M['cont_body']
     n = (4, 2, 1)[mk.lod]
-    q = lambda z: (0.585 + 0.075 * (z - 0.20) / 0.92, 0.43 + 0.085 * (z - 0.20) / 0.92)
-    R = lambda z, o=0.0, r=0.07: rounded(q(z)[0] + o, q(z)[1] + o, r, z, n)
+
+    def q(z):
+        return (0.585 + 0.075 * (z - 0.20) / 0.92, 0.43 + 0.085 * (z - 0.20) / 0.92)
+
+    def R(z, o=0.0, r=0.07):
+        return rounded(q(z)[0] + o, q(z)[1] + o, r, z, n)
+
     mk.skin(
         [R(0.16, -0.05), R(0.20), R(1.06), R(1.07, 0.035), R(1.12, 0.035)], body, caps='first' if mk.lod < 2 else True
     )
@@ -527,11 +543,13 @@ def meter(mk, M, v=0):
     mk.prism(side, -0.165, 0.165, b, 'yz')
     mk.pad(-0.185, 0.185, -0.15, 0.10, 1.555, 1.59, 0.03, t, 0.010)  # head with the sloping panel
     k = (math.cos(math.atan2(0.30, -0.06)), math.sin(math.atan2(0.30, -0.06)))
-    on = lambda u, w, o=0.0: (
-        u,
-        0.125 + k[0] * w * 0.306 + k[1] * o,
-        1.20 + k[1] * w * 0.306 - k[0] * o,
-    )  # a place on the panel: across, 0 to 1 up, out
+
+    def on(u, w, o=0.0):
+        return (
+            u,
+            0.125 + k[0] * w * 0.306 + k[1] * o,
+            1.20 + k[1] * w * 0.306 - k[0] * o,
+        )  # a place on the panel: across, 0 to 1 up, out
 
     def plate(u0, u1, w0, w1, m, h=0.006):
         vs = [on(u, w, o) for o in (-0.002, h) for u, w in ((u0, w0), (u1, w0), (u1, w1), (u0, w1))]
@@ -583,7 +601,10 @@ def planter(mk, M, v=0):
     c = M['concrete']
     n = (4, 2, 1)[mk.lod]
     near = mk.lod == 0
-    R = lambda q, z, d=0.0: rounded(0.60 * q - d, 0.30 * q - d, 0.04, z, n)
+
+    def R(q, z, d=0.0):
+        return rounded(0.60 * q - d, 0.30 * q - d, 0.04, z, n)
+
     mk.skin([R(0.90, 0.05), R(0.92, 0.07), R(1.0, 0.47), R(1.0, 0.50)], c, caps='first')
     mk.skin([R(1.0, 0.50), R(1.0, 0.50, 0.05), R(1.0, 0.42, 0.055)], c, caps=False, closed=False)
     [mk.box(x - 0.05, x + 0.05, -0.24, 0.24, 0, 0.06, c) for x in (-0.40, 0.40)]

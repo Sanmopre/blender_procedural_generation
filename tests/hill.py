@@ -16,7 +16,10 @@ SLOPE = 0.09  # metres up per metre east
 
 def rect(x, y, w, h, holes=()):
     """corner and size, metres from the middle"""
-    ring = lambda x, y, w, h: [[CX + a, CY + b] for a, b in ((x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y))]
+
+    def ring(x, y, w, h):
+        return [[CX + a, CY + b] for a, b in ((x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y))]
+
     return {'exterior': ring(x, y, w, h), 'holes': [ring(*q) for q in holes]}
 
 
@@ -42,7 +45,10 @@ def request():
         building('stepped', (rect(-16, -17, 12, 12), 5), (rect(-16, -25, 12, 8), 2), year=1968),
         building('large', (rect(6, -33, 30, 28), 5), use='4_2_retail', year=1995),
     ]
-    way = lambda i, pts, ids, **tags: {'id': i, 'pts': [[CX + x, CY + y] for x, y in pts], 'nodes': ids, 'tags': tags}
+
+    def way(i, pts, ids, **tags):
+        return {'id': i, 'pts': [[CX + x, CY + y] for x, y in pts], 'nodes': ids, 'tags': tags}
+
     return {
         'contract': district.CONTRACT,
         'name': 'hill',

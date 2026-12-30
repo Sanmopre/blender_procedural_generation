@@ -13,21 +13,24 @@ import clutter_atlas as atlas
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONTS = sys.argv[1] if len(sys.argv) > 1 else '.'
 OUT = os.path.join(ROOT, 'assets', 'clutter')
-font = lambda n, s: ImageFont.truetype(
-    os.path.join(
-        FONTS,
-        {
-            'marker': 'PermanentMarker-Regular.ttf',
-            'salt': 'RockSalt-Regular.ttf',
-            'ave': 'SedgwickAveDisplay-Regular.ttf',
-            'bungee': 'Bungee-Regular.ttf',
-            'anton': 'Anton-Regular.ttf',
-            'bangers': 'Bangers-Regular.ttf',
-            'oswald': 'Oswald%5Bwght%5D.ttf',
-        }[n],
-    ),
-    s,
-)
+
+
+def font(n, s):
+    return ImageFont.truetype(
+        os.path.join(
+            FONTS,
+            {
+                'marker': 'PermanentMarker-Regular.ttf',
+                'salt': 'RockSalt-Regular.ttf',
+                'ave': 'SedgwickAveDisplay-Regular.ttf',
+                'bungee': 'Bungee-Regular.ttf',
+                'anton': 'Anton-Regular.ttf',
+                'bangers': 'Bangers-Regular.ttf',
+                'oswald': 'Oswald%5Bwght%5D.ttf',
+            }[n],
+        ),
+        s,
+    )
 
 
 def noise(w, h, cell, seed):
@@ -262,7 +265,10 @@ def stencil(w, h, i):
     m = Image.new('L', (w, h))
     d = ImageDraw.Draw(m)
     c = w / 2
-    P = lambda pts: [(c + x * w, h * 0.5 + y * h) for x, y in pts]
+
+    def P(pts):
+        return [(c + x * w, h * 0.5 + y * h) for x, y in pts]
+
     if i == 0:  # a sitting cat
         d.ellipse([c - 95, 190, c + 95, 420], fill=255)
         d.ellipse([c - 66, 92, c + 66, 214], fill=255)
@@ -353,13 +359,12 @@ def paper(im, seed, torn=0.0, ragged=1.0):
 
 
 def poster(w, h, i):
-    rnd = random.Random(300 + i)
     im = Image.new('RGB', (w, h), (236, 230, 214))
     d = ImageDraw.Draw(im)
     c = w / 2
-    T = lambda t, y, f, s, col, an='mm', x=None: d.text(
-        (c if x is None else x, y), t, fill=col, font=fit(t, f, s), anchor=an
-    )
+
+    def T(t, y, f, s, col, an='mm', x=None):
+        return d.text((c if x is None else x, y), t, fill=col, font=fit(t, f, s), anchor=an)
 
     def fit(t, f, s):
         while font(f, s).getlength(t) > w - 40:
@@ -505,7 +510,10 @@ def sign(name, w, h):
     c = w / 2
     K = (18, 18, 20)
     if name in ('works', 'narrow'):  # red triangle on yellow
-        P = lambda q: [(c, 26 + q * 1.7), (w - 14 - q * 1.5, h - 60 - q * 0.85), (14 + q * 1.5, h - 60 - q * 0.85)]
+
+        def P(q):
+            return [(c, 26 + q * 1.7), (w - 14 - q * 1.5, h - 60 - q * 0.85), (14 + q * 1.5, h - 60 - q * 0.85)]
+
         d.polygon(P(0), fill=(196, 18, 24))
         d.polygon(P(38), fill=(246, 190, 20))
         if name == 'works':  # a digger with a shovel and a heap
@@ -554,7 +562,10 @@ def sign(name, w, h):
 def net(n=512):
     """debris netting, one picture = 0.6 m: a fine weave with stronger threads, half see-through"""
     y, x = np.mgrid[0:n, 0:n]
-    t = lambda v, p, w: (np.minimum(v % p, p - v % p) < w).astype(np.float32)
+
+    def t(v, p, w):
+        return (np.minimum(v % p, p - v % p) < w).astype(np.float32)
+
     a = 0.52 + 0.26 * np.maximum(t(x, 8, 1.5), t(y, 8, 1.5)) + 0.16 * np.maximum(t(x, 128, 3), t(y, 128, 3))
     c = np.array([34, 116, 84], np.float32) * (0.86 + 0.2 * np.maximum(t(x, 8, 2), t(y, 16, 2)))[..., None]
     return Image.fromarray(np.dstack([np.clip(c, 0, 255), a * 255]).astype(np.uint8), 'RGBA')
@@ -614,12 +625,14 @@ def main():
             put(n, sign(n, w, h))
     for k, im in sheets.items():
         a = np.asarray(im).copy()  # colour under the transparent parts: no dark seams in the smaller sizes
-        rgb = Image.fromarray(a[..., :3])
         blur = np.zeros(a.shape[:2] + (3,), np.float32)
         tot = np.zeros(a.shape[:2], np.float32) + 1e-4
         al = a[..., 3].astype(np.float32) / 255
         for r in (2, 8, 30):
-            f = lambda q: np.asarray(Image.fromarray(q).filter(ImageFilter.GaussianBlur(r)))
+
+            def f(q):
+                return np.asarray(Image.fromarray(q).filter(ImageFilter.GaussianBlur(r)))
+
             blur += np.dstack([f((a[..., c] * al).astype(np.uint8)) for c in range(3)]) / r
             tot += f((al * 255).astype(np.uint8)) / 255 / r
         soft = np.clip(blur / tot[..., None], 0, 255)

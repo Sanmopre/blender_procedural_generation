@@ -14,7 +14,7 @@ Each one writes textures/<name>_{diff,rough,nor}.jpg. Called by scripts/make_tex
 
 import math, os, random
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 SIZE_M = 8.0
@@ -109,7 +109,7 @@ def compose(
 
 
 def _relabel(ids):
-    u, inv = np.unique(ids, return_inverse=True)
+    _u, inv = np.unique(ids, return_inverse=True)
     return inv.reshape(ids.shape).astype(np.int32)
 
 

@@ -148,7 +148,10 @@ def godot_settings(path):
     project = base
     while not os.path.exists(os.path.join(project, 'project.godot')) and os.path.dirname(project) != project:
         project = os.path.dirname(project)
-    source = lambda t: g['textures'][t].get('extensions', {}).get('EXT_texture_webp', g['textures'][t])['source']
+
+    def source(t):
+        return g['textures'][t].get('extensions', {}).get('EXT_texture_webp', g['textures'][t])['source']
+
     normal = {source(m['normalTexture']['index']) for m in g.get('materials', []) if 'normalTexture' in m}
     for i, im in enumerate(g.get('images', [])):
         file = os.path.join(base, im.get('uri', ''))

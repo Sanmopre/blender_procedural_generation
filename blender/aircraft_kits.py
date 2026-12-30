@@ -83,8 +83,13 @@ class Tube:
 
 def section(n, t=0.12, camber=0.02):
     """outline of a wing section, from the trailing edge over the top to the nose and back below: [(x from the nose, height)] of a chord 1"""
-    q = lambda x: 5 * t * (0.2969 * math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x**3 - 0.1036 * x**4)
-    m = lambda x: 4 * camber * x * (1 - x)
+
+    def q(x):
+        return 5 * t * (0.2969 * math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x**3 - 0.1036 * x**4)
+
+    def m(x):
+        return 4 * camber * x * (1 - x)
+
     xs = [(1 + math.cos(math.pi * i / n)) / 2 for i in range(n + 1)]
     return [(x, m(x) + q(x)) for x in xs] + [(x, m(x) - q(x)) for x in xs[-2:0:-1]]
 
@@ -116,9 +121,12 @@ def tyres(mk, M, x, y, r, w, gap, n=2):
     for i in range(n):
         c = x + (i - (n - 1) / 2) * gap
         seg = (24, 14, 8, 6)[mk.lod]
-        ring = lambda q, o: [
-            (c + o, y + q * math.cos(k * math.tau / seg), r + q * math.sin(k * math.tau / seg)) for k in range(seg)
-        ]
+
+        def ring(q, o):
+            return [
+                (c + o, y + q * math.cos(k * math.tau / seg), r + q * math.sin(k * math.tau / seg)) for k in range(seg)
+            ]
+
         loft(
             mk,
             [
@@ -141,14 +149,17 @@ def tyres(mk, M, x, y, r, w, gap, n=2):
 def nacelle(mk, M, x, y, z, R, L, skin, lip):
     """a fan engine; y: its intake"""
     seg = (40, 22, 12, 8)[mk.lod]
-    ring = lambda q, d, dz=0: [
-        (
-            x + q * math.cos(k * math.tau / seg),
-            y - d,
-            z + dz + q * math.sin(k * math.tau / seg) * (0.965 if math.sin(k * math.tau / seg) < 0 else 1),
-        )
-        for k in range(seg)
-    ]
+
+    def ring(q, d, dz=0):
+        return [
+            (
+                x + q * math.cos(k * math.tau / seg),
+                y - d,
+                z + dz + q * math.sin(k * math.tau / seg) * (0.965 if math.sin(k * math.tau / seg) < 0 else 1),
+            )
+            for k in range(seg)
+        ]
+
     loft(
         mk,
         [
@@ -289,7 +300,10 @@ def airliner(mk, M, c=0):
         (56, 28, 14, 10)[mk.lod],
     )
     for s in (-1, 1):  # cockpit: six panes; the frames between them stay white
-        q = lambda a: a if s > 0 else 360 - a
+
+        def q(a):
+            return a if s > 0 else 360 - a
+
         for P in (
             [(1.62, 176), (1.70, 140), (2.42, 144), (2.48, 176)],
             [(1.72, 136), (2.16, 109), (2.82, 118), (2.46, 140)],
@@ -312,9 +326,16 @@ def airliner(mk, M, c=0):
     ]
     loft(mk, secs, M['aero_grey'])
     G, B, nf = M['aero_grey'], M['alu_light'], (14, 9, 5, 4)[mk.lod]
-    LE = lambda p: 11.4 + p * 0.53 if p < 17 else 20.41 + (p - 17) * 0.9  # leading edge, dihedral, chord
-    H = lambda p: zc - 1.22 + (p - 1.5) * math.tan(math.radians(5.1)) + 0.00065 * max(p - 4, 0) ** 2
-    C = lambda p: 7.05 - (p - 1.5) * 0.60 if p < 6.4 else 4.11 - (p - 6.4) * 0.236
+
+    def LE(p):
+        return 11.4 + p * 0.53 if p < 17 else 20.41 + (p - 17) * 0.9  # leading edge, dihedral, chord
+
+    def H(p):
+        return zc - 1.22 + (p - 1.5) * math.tan(math.radians(5.1)) + 0.00065 * max(p - 4, 0) ** 2
+
+    def C(p):
+        return 7.05 - (p - 1.5) * 0.60 if p < 6.4 else 4.11 - (p - 6.4) * 0.236
+
     for s in (-1, 1):
         ps = [1.2, 3.0, 4.8, 6.4, 8.5, 10.6, 12.7, 14.8, 16.6] if mk.lod < 2 else [1.2, 6.4, 16.6]
         blade(mk, M, [(p, nw - LE(p), C(p), H(p), 3.5 - p * 0.28) for p in ps], (G, B), nf, s)
@@ -369,14 +390,17 @@ def airliner(mk, M, c=0):
                     G,
                 )
         if mk.lod == 0:  # joints of slats, flaps and spoilers on top of the wing
-            up = lambda p, f: (
-                s * p,
-                nw - LE(p) - C(p) * f,
-                H(p)
-                + C(p) * (0.062 * math.sin(math.pi * min(1, f**0.55)) + 0.016 * (1 - f))
-                + 0.004
-                - (f - 0.3) * C(p) * math.sin(math.radians(3.5 - p * 0.28)),
-            )
+
+            def up(p, f):
+                return (
+                    s * p,
+                    nw - LE(p) - C(p) * f,
+                    H(p)
+                    + C(p) * (0.062 * math.sin(math.pi * min(1, f**0.55)) + 0.016 * (1 - f))
+                    + 0.004
+                    - (f - 0.3) * C(p) * math.sin(math.radians(3.5 - p * 0.28)),
+                )
+
             for a, b, f0, f1 in ((2.6, 16.2, 0.13, 0.13), (2.6, 12.4, 0.70, 0.72), (12.9, 16.2, 0.74, 0.74)):
                 pts = [up(a + (b - a) * i / 14, f0 + (f1 - f0) * i / 14) for i in range(15)]
                 mk.tube(pts, 0.012, M['plastic_dark'], 4)
@@ -505,15 +529,23 @@ def turboprop(mk, M, c=0):
         (44, 24, 12, 8)[mk.lod],
     )
     for s in (-1, 1):
-        q = lambda a: a if s > 0 else 360 - a
+
+        def q(a):
+            return a if s > 0 else 360 - a
+
         for P in (
             [(1.36, 176), (1.42, 142), (2.02, 145), (2.05, 176)],
             [(1.46, 138), (1.86, 110), (2.50, 116), (2.08, 141)],
         ):
             F.patch(mk, [(a, q(b)) for a, b in P], M['car_glass'])
         zw = zc + R + 0.30
-        C = lambda p: 2.57 if p < 4.8 else 2.57 - (p - 4.8) * 0.113
-        y = lambda p: nw - 11.0 - max(p - 4.8, 0) * 0.055
+
+        def C(p):
+            return 2.57 if p < 4.8 else 2.57 - (p - 4.8) * 0.113
+
+        def y(p):
+            return nw - 11.0 - max(p - 4.8, 0) * 0.055
+
         blade(
             mk,
             M,
@@ -528,10 +560,13 @@ def turboprop(mk, M, c=0):
         )
         x = s * 4.05
         n = (24, 14, 8, 6)[mk.lod]
-        ring = lambda d, w, h, dz: [
-            (x + w * math.cos(k * math.tau / n), nw - 9.0 - d, zw - 0.32 + dz + h * math.sin(k * math.tau / n))
-            for k in range(n)
-        ]
+
+        def ring(d, w, h, dz):
+            return [
+                (x + w * math.cos(k * math.tau / n), nw - 9.0 - d, zw - 0.32 + dz + h * math.sin(k * math.tau / n))
+                for k in range(n)
+            ]
+
         loft(
             mk,
             [
@@ -659,15 +694,25 @@ def bizjet(mk, M, c=0):
         (36, 20, 10, 8)[mk.lod],
     )
     for s in (-1, 1):
-        q = lambda a: a if s > 0 else 360 - a
+
+        def q(a):
+            return a if s > 0 else 360 - a
+
         for P in (
             [(1.78, 177), (1.92, 132), (2.52, 138), (2.52, 177)],
             [(1.98, 128), (2.40, 104), (3.00, 112), (2.62, 134)],
         ):
             F.patch(mk, [(a, q(b)) for a, b in P], M['car_glass'])
-        y = lambda p: nw - 6.6 - p * 0.52
-        C = lambda p: 2.9 - p * 0.235
-        z = lambda p: zc - 0.66 + p * 0.055
+
+        def y(p):
+            return nw - 6.6 - p * 0.52
+
+        def C(p):
+            return 2.9 - p * 0.235
+
+        def z(p):
+            return zc - 0.66 + p * 0.055
+
         blade(
             mk,
             M,

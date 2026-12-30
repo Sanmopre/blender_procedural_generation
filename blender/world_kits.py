@@ -2,7 +2,7 @@
 Origin on the wall plane, +X along the wall, +Y outwards, +Z up (roof pieces: on the roof, centred)."""
 
 import math, random
-from facade_kits import P3, outline, SQ
+from facade_kits import P3, outline
 
 KITS = {}
 
@@ -392,7 +392,10 @@ def rake(mk, M, w=8.0, p=0.7, o=0.4, eo=0.45, tile=2, board='frame:0'):
     k, _, i = board.partition(':')
     m = M[k][int(i)] if i else M[k]
     a, h = w / 2, w / 2 * p
-    top = lambda x: 0.06 + (a - abs(x)) * p
+
+    def top(x):
+        return 0.06 + (a - abs(x)) * p
+
     q = math.sqrt(1 + p * p)
     th = (0.10 if tile != 5 else 0.26) * q
     for s in (-1, 1):
@@ -438,7 +441,7 @@ def gable_window(mk, M, st=0, fr=0):
             (-0.02, 0.02, -0.5, 0.5),
             (-0.36, 0.36, 0.10, 0.13),
         ):
-            mk.box(a, b, 0, 0.055, c, d, f if a > -0.1 and b < 0.1 or c == 0.10 else w if fr == 0 else f)
+            mk.box(a, b, 0, 0.055, c, d, f if (a > -0.1 and b < 0.1) or c == 0.10 else w if fr == 0 else f)
         mk.box(-0.5, 0.5, 0, 0.10, -0.63, -0.58, w if fr == 0 else M['stone'])
     else:
         for a, b, c, d in (
@@ -592,7 +595,10 @@ def ivy(mk, M, w=1.7, h=3.4, seed=0, flower=0):
     rnd = random.Random(seed + 91)
     top = [rnd.uniform(0.62, 1.0) for _ in range(9)]
     near = mk.lod == 0
-    edge = lambda u: (lambda q: top[int(q)] * (1 - q % 1) + top[min(int(q) + 1, 8)] * (q % 1))((u + 0.5) * 7.99) * h
+
+    def edge(u):
+        return (lambda q: top[int(q)] * (1 - q % 1) + top[min(int(q) + 1, 8)] * (q % 1))((u + 0.5) * 7.99) * h
+
     if mk.lod < 2:
         for i in range(6 if near else 3):
             u = 0.0
@@ -615,15 +621,21 @@ def ivy(mk, M, w=1.7, h=3.4, seed=0, flower=0):
         a = rnd.uniform(-1.6, 1.6)
         k = rnd.uniform(-0.5, 0.5)
         c, q = math.cos(a) * s / 2, math.sin(a) * s / 2
-        P = lambda p, r: (
-            max(-w / 2, min(w / 2, x + p * c - r * q)),
-            max(0.012, y + k * s * r * 0.5 + p * 0.2 * s),
-            max(0.01, z + p * q + r * c),
-        )
+
+        def P(p, r):
+            return (
+                max(-w / 2, min(w / 2, x + p * c - r * q)),
+                max(0.012, y + k * s * r * 0.5 + p * 0.2 * s),
+                max(0.01, z + p * q + r * c),
+            )
+
         f = flower and rnd.random() < 0.30
-        m = lambda p, r: (lambda v: tuple(o / math.sqrt(sum(e * e for e in v)) for o in v))(
-            (p * 0.45 + rnd.uniform(-0.25, 0.25), 1.0, 0.35 + r * 0.35)
-        )
+
+        def m(p, r):
+            return (lambda v: tuple(o / math.sqrt(sum(e * e for e in v)) for o in v))(
+                (p * 0.45 + rnd.uniform(-0.25, 0.25), 1.0, 0.35 + r * 0.35)
+            )
+
         mk.card(
             P(1, -1),
             P(-1, -1),
@@ -646,7 +658,10 @@ def timber_bay(mk, M, w=2.5, h=2.6, win=None, st=0):
     m = M['timber']
     d = 0.055
     q = 0.09
-    B = lambda x0, x1, z0, z1: mk.box(x0, x1, -0.02, d, z0, z1, m, 0.008)
+
+    def B(x0, x1, z0, z1):
+        return mk.box(x0, x1, -0.02, d, z0, z1, m, 0.008)
+
     B(-w / 2, -w / 2 + q, 0, h)
     B(w / 2 - q, w / 2, 0, h)
     B(-w / 2 + q, w / 2 - q, 0, 0.13)
@@ -693,7 +708,10 @@ def gable_frame(mk, M, w=8.0, p=1.2):
     m = M['timber']
     H = w / 2 * p
     d = 0.055
-    y = lambda z: w / 2 * (1 - z / H)
+
+    def y(z):
+        return w / 2 * (1 - z / H)
+
     for f in (0.0, 0.20, 0.42, 0.66):
         z = H * f
         a = y(z + 0.16) - 0.05

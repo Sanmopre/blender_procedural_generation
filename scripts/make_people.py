@@ -388,7 +388,10 @@ class Base:
             for vi, x in W.get(b, []):
                 self.w[vi, i] = x
         self.w /= np.maximum(self.w.sum(1, keepdims=True), 1e-6)
-        is_ = lambda names: self.w[:, [i for i, b in enumerate(self.order) if b.startswith(names)]].sum(1)
+
+        def is_(names):
+            return self.w[:, [i for i, b in enumerate(self.order) if b.startswith(names)]].sum(1)
+
         self.arm, self.head = (
             is_(ARM),
             is_(
@@ -532,7 +535,7 @@ class Person:
                 ),
                 P[s],
             ):
-                for i, n in enumerate(names):
+                for _i, n in enumerate(names):
                     aim[n + S] = (np.array(d, float), 1.0)
         old = self.p['age']
         lean, look, foot = P.get('lean', (0, 0)), P.get('look', (0, 0)), P.get('foot', (0, 0))
@@ -548,7 +551,7 @@ class Person:
             B = b.bones[n]
             h, t = J[B['head']], J[B['tail']]
             q = B['parent']
-            Rp, hp = (R[q], None) if q else (np.eye(3), None)
+            Rp, _hp = (R[q], None) if q else (np.eye(3), None)
             pos = T[q][0] + Rp @ (h - T[q][1]) if q else h
             r = Rp
             if n in add:
@@ -560,11 +563,10 @@ class Person:
                 yaw = 0.12 if n.endswith('L') else -0.12
                 r = euler(-a, yaw)
             if n.startswith('finger') and not n.startswith('finger1'):  # relaxed fingers
-                ax = R[q] @ np.cross(J[b.bones[n]['tail']] - h, (R_palm := np.array([0, 0, 1.0])))
+                ax = R[q] @ np.cross(J[b.bones[n]['tail']] - h, (_R_palm := np.array([0, 0, 1.0])))
                 k = 0.28 if '-1' in n else 0.38
                 c = np.linalg.norm(ax)
                 ax = ax / c if c > 1e-6 else ax
-                sgn = 1 if n.endswith('L') else 1
                 r = rot_about(self.curl_axis(J, n), k, Rp)
             R[n], T[n] = r, (pos, h)
         M = np.stack([R[n] for n in b.order])
@@ -600,7 +602,7 @@ class Person:
     def body(self):
         b, W = self.b, self.wear
         f, t = b.F['body']
-        y, at, arm, head = b.v[:, 1], b.at, b.arm > 0.5, b.head
+        y, at, arm, _head = b.v[:, 1], b.at, b.arm > 0.5, b.head
         sleeve = self.sleeve = (
             2.02
             if {'jacket', 'suit', 'cardigan', 'hoodie'} & set(W) or ('shirt' in W and self.p['seed'] % 2)
@@ -632,7 +634,6 @@ class Person:
         self.add('skin', self.v, f[k & ~top], b.vt[t[k & ~top]], w=b.w)
         for e in ('helper-l-eye', 'helper-r-eye'):
             f, t = b.F[e]
-            c = b.v[f].mean(1)
             q = np.unique(f)
             m = (b.v[q].min(0) + b.v[q].max(0)) / 2
             r = np.ptp(b.v[q][:, 0]) / 2
@@ -941,8 +942,11 @@ class Person:
 
     # ------------------------------------------------------------ things in the hands
     def things(self):
-        W, k = set(self.wear), 1 - 0.4 * self.kid
-        hand = lambda S: self.joint('finger3-1' + S)
+        W, _k = set(self.wear), 1 - 0.4 * self.kid
+
+        def hand(S):
+            return self.joint('finger3-1' + S)
+
         if 'handbag' in W:
             s = self.joint('shoulder01.L')
             h = self.joint('upperleg01.L') + [0.85, 0.35, 0.15]
@@ -1061,7 +1065,10 @@ def subdivide(v, f, rest):
     u, inv = np.unique(np.sort(e, 1), axis=0, return_inverse=True)
     inv = inv.reshape(f.shape)
     n, m = len(v), len(u)
-    mid = lambda p: np.concatenate([p, p[u].mean(1), p[f].mean(1)])
+
+    def mid(p):
+        return np.concatenate([p, p[u].mean(1), p[f].mean(1)])
+
     c = n + m + np.arange(len(f))
     E = n + inv
     g = np.concatenate([np.stack([f[:, k], E[:, k], c, E[:, k - 1]], 1) for k in range(4)])
@@ -1108,8 +1115,13 @@ def skin(base, s, size=1024):
     J = base.J
     eye = J['eye.L____head']
     face = (z > 0.6) & (y > 5.9)
-    blob = lambda c, r: np.exp(-(((ax - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2)) * face
-    mix = lambda w, c: out.__iadd__((np.array(c, float) - out) * np.clip(w, 0, 1)[:, None])
+
+    def blob(c, r):
+        return np.exp(-(((ax - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2)) * face
+
+    def mix(w, c):
+        return out.__iadd__((np.array(c, float) - out) * np.clip(w, 0, 1)[:, None])
+
     dark = col * [0.62, 0.50, 0.48]
     red = col * [1.0, 0.72, 0.68]
     mix(blob((0.62, 6.98), (0.30, 0.22)) * 0.22, red)

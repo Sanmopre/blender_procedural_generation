@@ -2,7 +2,7 @@
 Origin at the foot of the stem, on the ground. From 170 m on they
 are pictures on cards (scripts/tree_pictures.py). Species, sizes and room needed: scripts/tree_table.py."""
 
-import os, sys
+import sys
 from pathlib import Path
 import bpy
 import numpy as np
@@ -10,8 +10,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 DIR = ROOT / 'textures' / 'generated' / 'trees'
 sys.path.insert(0, str(ROOT / 'scripts'))
-from tree_pictures import ORDER, cards  # noqa: E402
-from tree_table import SPECIES  # noqa: E402
+from tree_pictures import ORDER, cards
+from tree_table import SPECIES
 
 
 def slots(M, sp):

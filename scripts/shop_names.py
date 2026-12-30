@@ -18,7 +18,12 @@ PLACES = {
     'en': 'Bridge Street|Corner|Old Mill|Market|Riverside|Orchard|Station|Hill Top|Kings Lane|Harbour'.split('|'),
     'de': 'am Markt|am Tor|zur Linde|am Brunnen|an der Brücke|am Rathaus|im Hof|am Ring'.split('|'),
 }
-_ = lambda names, subs, short: (names.split('|'), subs.split('|') if subs else [], short.split('|'))
+
+
+def _(names, subs, short):
+    return (names.split('|'), subs.split('|') if subs else [], short.split('|'))
+
+
 TEXT = {
     'pharmacy': dict(
         es=_(
@@ -477,10 +482,13 @@ TEXT = {
 def name(trade, lang, rnd):
     """-> (name, small print, short word)"""
     big, small, short = TEXT[trade].get(lang) or TEXT[trade]['en']
-    fill = lambda t: (
-        t.replace('{S}', rnd.choice(SURNAMES[lang]))
-        .replace('{N}', rnd.choice(FIRST[lang]))
-        .replace('{P}', rnd.choice(PLACES[lang]))
-        .replace('{Y}', str(rnd.randrange(1887, 1988)))
-    )
+
+    def fill(t):
+        return (
+            t.replace('{S}', rnd.choice(SURNAMES[lang]))
+            .replace('{N}', rnd.choice(FIRST[lang]))
+            .replace('{P}', rnd.choice(PLACES[lang]))
+            .replace('{Y}', str(rnd.randrange(1887, 1988)))
+        )
+
     return fill(rnd.choice(big)), fill(rnd.choice(small)) if small else None, rnd.choice(short)

@@ -343,7 +343,7 @@ def stripes_image(name, c1, c2, n=8):
         w, h = 256, 16
         im = bpy.data.images.new(name, w, h)
         px = []
-        for y in range(h):
+        for _y in range(h):
             for x in range(w):
                 c = c1 if (x * n // w) % 2 == 0 else c2
                 px += [c[0], c[1], c[2], 1.0]
@@ -604,8 +604,11 @@ def build():
     M['water'] = flat('Fountain_Water', (0.05, 0.12, 0.13), 0.03, 0.2)
     M['grass'] = pbr('Grass', 'leafy_grass', uv=3.0)
     M['dirt'] = pbr('Ground_Dirt', 'park_dirt', tint=(0.85, 0.8, 0.75), uv=4.0)
+
     # dirt and wear on the ground (scripts/wear.py says where, blender/ground_wear.py lays it)
-    W = lambda name, pic, rough=0.9: decal(name, os.path.join(GEN, f'wear_{pic}.png'), rough=rough)
+    def W(name, pic, rough=0.9):
+        return decal(name, os.path.join(GEN, f'wear_{pic}.png'), rough=rough)
+
     M['ground_wear'] = {
         'track': W('Asphalt_Wheel_Track', 'track', 0.62),
         'drip': W('Asphalt_Oil_Drops', 'drip', 0.5),

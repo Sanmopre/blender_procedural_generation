@@ -24,7 +24,7 @@ The package is that of scripts/district.py. Its footprints are not square: they 
 taxiways between the aprons, are not part of it.
 """
 
-import concurrent.futures, glob, hashlib, importlib.util, json, math, os, re, shutil, subprocess, sys, time
+import concurrent.futures, glob, hashlib, importlib.util, json, os, re, shutil, subprocess, sys, time
 
 CONTRACT = 1
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -143,11 +143,17 @@ def describe(q, plan, out, cs):
     import airport_plan, lod, share_textures, surfaces
 
     cx, cy, z0 = plan.cx, plan.cy, plan.G.z0
-    to = lambda pts: [[round(x + cx, 3), round(y + cy, 3)] for x, y in pts]
+
+    def to(pts):
+        return [[round(x + cx, 3), round(y + cy, 3)] for x, y in pts]
+
     materials, built = {}, []
     for c in cs:
         g = share_textures.read_glb(os.path.join(out, c['id'] + '.glb'))[0]
-        count = lambda p: g['accessors'][p['indices']]['count'] // 3 if 'indices' in p else 0
+
+        def count(p):
+            return g['accessors'][p['indices']]['count'] // 3 if 'indices' in p else 0
+
         mesh = [sum(count(p) for p in m['primitives']) for m in g['meshes']]
         materials |= {
             m['name']: (m.get('extras') or {}).get('surface_material') or surfaces.of(m['name']) for m in g['materials']

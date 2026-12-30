@@ -99,7 +99,10 @@ if 'pbf' in opts:
     polys = osm_water(opts['pbf'])
     mask = Image.new('L', (dem.shape[1], dem.shape[0]), 0)
     dr = ImageDraw.Draw(mask)
-    pix = lambda cs: [((x - DX0) / dsx, (DY0 - y) / dsy) for x, y in cs]
+
+    def pix(cs):
+        return [((x - DX0) / dsx, (DY0 - y) / dsy) for x, y in cs]
+
     for g in polys:
         for p in getattr(g, 'geoms', [g]):
             if p.geom_type != 'Polygon':

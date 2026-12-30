@@ -64,9 +64,10 @@ def ground_triangles(ob, road, other):
     me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
     me.calc_loop_triangles()
     n = len(me.loop_triangles)
-    get = lambda k, w, t: (lambda a: (me.loop_triangles.foreach_get(k, a), a.reshape(n, w) if w > 1 else a)[1])(
-        np.empty(n * w, t)
-    )
+
+    def get(k, w, t):
+        return (lambda a: (me.loop_triangles.foreach_get(k, a), a.reshape(n, w) if w > 1 else a)[1])(np.empty(n * w, t))
+
     loops, mi, nor = get('loops', 3, np.int32), get('material_index', 1, np.int32), get('normal', 3, np.float32)
     co = np.empty(len(me.vertices) * 3, np.float32)
     me.vertices.foreach_get('co', co)
@@ -156,7 +157,10 @@ def stone(soup, mat, r, near):
     old = r['c'] > 0
     (ax, ay, anx, any_, az), (bx, by, bnx, bny, bz) = r['a'], r['b']
     L = math.hypot(bx - ax, by - ay)
-    tip = lambda s: rnd.gauss(0, s) if old else 0.0
+
+    def tip(s):
+        return rnd.gauss(0, s) if old else 0.0
+
     dz, turn, roll, out = tip(0.0035), tip(0.003), tip(0.004), tip(0.003)
     PROFILE = (
         [(0, -0.10), (0, 0.128), (0.006, 0.147), (0.022, 0.158), (KERB, 0.160), (KERB, 0.08)]
@@ -219,7 +223,10 @@ def build(site, ground, M, road, other, curb, coll, log=print, closest=0):
     """road, other: names of the materials of the carriageway and of everything else that lies open"""
     cells = ground_triangles(ground, road, other)
     far, near = Soup(), collections.defaultdict(lambda: (Soup(), Soup()))
-    at = lambda x, y: near[math.floor(x / CELL), math.floor(y / CELL)]
+
+    def at(x, y):
+        return near[math.floor(x / CELL), math.floor(y / CELL)]
+
     for r in site.get('wear', []):
         kind = r['m'].split('_')[0]
         m = M['ground_wear'][r['m']]

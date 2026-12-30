@@ -9,7 +9,10 @@ wall; mk.mid marks the richer version of 2, for middle distances: frames, surrou
 import math, random
 
 R = 0.20  # window reveal
-SQ = lambda r: [(-r, -r), (r, -r), (r, r), (-r, r)]
+
+
+def SQ(r):
+    return [(-r, -r), (r, -r), (r, r), (-r, r)]
 
 
 # small print on the pieces, in the language of the style (build.py)
@@ -87,9 +90,10 @@ def frame(
         if mk.mid:
             t = th + 0.03  # (a little wider: the reveal is missing)
             band(mk, outline(w, h, z, arch, -t, 6), outline(w, h, z, arch, 0, 6), 0.03, m)
-            put = lambda x0, x1, z0, z1: mk.add(
-                P3([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], 0.03), [(3, 2, 1, 0)], m, closed=False
-            )
+
+            def put(x0, x1, z0, z1):
+                return mk.add(P3([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], 0.03), [(3, 2, 1, 0)], m, closed=False)
+
             put(-w / 2 + t, w / 2 - t, z, z + t)
             spring = z + h - (w / 2 if arch == 'round' else w * 0.13 if arch == 'segment' else 0)
             top = spring if arch == 'round' else z + h - max(transom, t)
@@ -443,7 +447,10 @@ def reja(mk, M, w, h, z, st='flat'):
     m = M['iron']
     a, y = w / 2 + 0.09, 0.12
     z0, z1 = z - 0.05, z + h + 0.08
-    put = lambda x, q, o=0: (x, y + o, q)
+
+    def put(x, q, o=0):
+        return (x, y + o, q)
+
     if st == 'bulge':
         mk.box(-a - 0.03, a + 0.03, -0.02, y + 0.22, z0 - 0.06, z0, M['stone'], 0.015)
         mk.box(-a - 0.05, a + 0.05, -0.02, y + 0.16, z1, z1 + 0.07, M['stone'], 0.015)
@@ -961,7 +968,10 @@ def door(mk, M, w, h, st='panel', arch='flat', num=1, rec=0.28, wood='wood_door'
             ):
                 mk.box(x0, x1, y + 0.02, y + 0.065, z0, z1, m, 0.006)
             mk.box(a + 0.08, b - 0.08, y + 0.06, y + 0.08, 0.08, 0.42, m, 0.02)
-            put = lambda q, z, o=0: (q, y + 0.06, z)
+
+            def put(q, z, o=0):
+                return (q, y + 0.06, z)
+
             iron_run(mk, M, put, a + 0.06, b - 0.06, 1.05, top - 0.06, m, 'scroll', 0.09)
             if mk.lod == 0:
                 for q in (0.62, 0.86):
@@ -1116,7 +1126,10 @@ def laundry(mk, M, w, seed=0):
     rnd = random.Random(seed)
     a = w / 2
     near = mk.lod == 0
-    sag = lambda x: 0.02 - 0.03 * (1 - (x / a) ** 2)
+
+    def sag(x):
+        return 0.02 - 0.03 * (1 - (x / a) ** 2)
+
     if not mk.mid:  # (from far only the clothes)
         for s in (-1, 1):
             mk.tube([(s * a, 0, 0), (s * a, 0.48, 0.03)], 0.008, M['steel'], 5)
@@ -1478,14 +1491,18 @@ def aircon(mk, M, seed=0):
     y = d1 + 0.003
     R0 = 0.215
     cz = 0.285
-    ring = lambda r, o: [
-        (fx + r * math.cos(-k * math.tau / n), y + o, cz + r * math.sin(-k * math.tau / n)) for k in range(n)
-    ]
+
+    def ring(r, o):
+        return [(fx + r * math.cos(-k * math.tau / n), y + o, cz + r * math.sin(-k * math.tau / n)) for k in range(n)]
+
     mk.add(ring(R0, 0), [tuple(range(n))], dk, closed=False)  # the dark hole
     if near:
         for k in range(5):  # blades
             a = k * math.tau / 5 + seed
-            P = lambda r, t: (fx + r * math.cos(a + t), y + 0.004, cz + r * math.sin(a + t))
+
+            def P(r, t):
+                return (fx + r * math.cos(a + t), y + 0.004, cz + r * math.sin(a + t))
+
             mk.add(
                 [P(0.05, -0.3), P(0.18, -0.16), P(0.185, 0.34), P(0.05, 0.5)], [(3, 2, 1, 0)], M['steel'], closed=False
             )
@@ -1657,7 +1674,9 @@ def solar(mk, M, n=3):
     t = math.radians(30)
     c, s = math.cos(t), math.sin(t)
     F, S = M['alu_light'] if 'alu_light' in M else M['skin_metal'][1], M['steel']
-    at = lambda x, y, d: (x, y * c - d * s, 0.25 + y * s + d * c)
+
+    def at(x, y, d):
+        return (x, y * c - d * s, 0.25 + y * s + d * c)
 
     def bar(x0, x1, y0, y1, d0, d1, m):
         mk.add(

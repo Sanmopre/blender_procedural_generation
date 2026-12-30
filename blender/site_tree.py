@@ -204,7 +204,7 @@ def build(M, uv_tree, MATLIST, present=None, angle=0.0, look=None):
         base = name.split('@')[0]
         surf[base] = t.join(surf[base], s) if base != name else s
     road = t.join(surf['asphalt'], surf['gutter'])
-    walk = t.join(surf['sidewalk'], surf['curb'], surf['setts'], surf['slabs'], surf['mosaic'], surf['brickpave'])
+    t.join(surf['sidewalk'], surf['curb'], surf['setts'], surf['slabs'], surf['mosaic'], surf['brickpave'])
     ground_all = t.join(*surf.values())
     # soft hollows, sharp edges
     ground_all = t.n(

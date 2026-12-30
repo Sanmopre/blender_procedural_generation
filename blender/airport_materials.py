@@ -3,7 +3,7 @@
 import os
 import bpy
 import materials
-from materials import GEN, UV_SCALE, cutout, decal, flat, pbr, picture
+from materials import GEN, cutout, decal, flat, pbr, picture
 
 
 def bsdf(m):
@@ -40,7 +40,10 @@ def painted(name, c):
 
 def extend(M, code='airport'):
     """code: of the airport, for the groups that its lamps are switched by"""
-    g = lambda f: os.path.join(GEN, f)
+
+    def g(f):
+        return os.path.join(GEN, f)
+
     # ---- ground
     M['apron'] = pbr('Apron_Concrete', 'air_concrete', uv=30.0)
     M['tarmac'] = pbr('Apron_Asphalt', 'air_asphalt', uv=30.0)

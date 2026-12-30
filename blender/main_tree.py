@@ -6,7 +6,6 @@ Inputs: Footprints object (n-gon per building part, face attrs height/roof/bid/w
         Building ID (-1 = all)
 """
 
-import math
 from gn import Tree
 
 
@@ -124,13 +123,18 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
     holes = planned('Openings')
     trims = planned('Trims')
     cubes = [t.store(t.setmat(unit, m), 'mid', MID[m.name], 'FLOAT', 'FACE') for m in TRIM_MATS]
-    boxes = lambda sel: t.pick_instance(
-        trims, cubes, A('kit'), sel=sel, rot=t.euler(0, 0, A('yaw')), scale=t.vec(A('sx'), A('sy'), A('sz'))
-    )
+
+    def boxes(sel):
+        return t.pick_instance(
+            trims, cubes, A('kit'), sel=sel, rot=t.euler(0, 0, A('yaw')), scale=t.vec(A('sx'), A('sy'), A('sz'))
+        )
+
     fused, laid = boxes(A('op').lt(1.5)), boxes(A('op').gt(1.5))
     decor = planned('Decor')
 
-    U = lambda geo: t.group(uv_tree, {'Geometry': t.realize(geo)})[0]
+    def U(geo):
+        return t.group(uv_tree, {'Geometry': t.realize(geo)})[0]
+
     # ------------------------------------------------------------ pitched roofs (per part, boolean half-space intersection)
     pitched = t.separate(fp_roof, A('roof').gt(0.5), 'FACE')[0]
     planned_roofs = t.n('GeometryNodeObjectInfo', {'Object': t.inp('Roofs')}, transform_space='ORIGINAL')['Geometry']
@@ -203,7 +207,10 @@ def build(M, K, uv_tree, MATLIST, TRIM_MATS, party=True):
             'Distance'
         ].lt(1.0)
         mine = t.realize(pick(t.separate(holes, near, 'POINT')[0], 'Cutters'))
-        cut = lambda kind: t.boolean('DIFFERENCE', a=part, bs=[mine], solver=kind)
+
+        def cut(kind):
+            return t.boolean('DIFFERENCE', a=part, bs=[mine], solver=kind)
+
         again = cut('EXACT')
         again.s.node.inputs['Self Intersection'].default_value = True
         way = t.sample_index(fp_s, A('solver', 'INT'), i, 'INT', 'FACE')
@@ -271,7 +278,7 @@ def pitched_roofs(t, faces, M):
     """For each part face: start from a box, intersect with one half-space per footprint edge:
     a vertical plane (offset outward by the overhang on eave edges) and, on eave edges, the roof
     slope plane. Convex footprints only (prep.py guarantees)."""
-    nodes, links = t.nodes, t.links
+    nodes, _links = t.nodes, t.links
     fin = nodes.new('GeometryNodeForeachGeometryElementInput')
     fout = nodes.new('GeometryNodeForeachGeometryElementOutput')
     fin.pair_with_output(fout)
@@ -287,7 +294,10 @@ def pitched_roofs(t, faces, M):
     bid = t.sample_index(el, A('bid'), 0, 'FLOAT', 'FACE')
     bb = t.n('GeometryNodeBoundBox', {'Geometry': el})
     mn, mx = bb['Min'], bb['Max']
-    at = lambda k: t.sample_index(el, A(k), 0, 'FLOAT', 'FACE')
+
+    def at(k):
+        return t.sample_index(el, A(k), 0, 'FLOAT', 'FACE')
+
     pitch, cap, over = at('pitch'), at('cap'), at('over')
     sp, cp = t.math('SINE', pitch), t.math('COSINE', pitch)
     tp = sp / cp

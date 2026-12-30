@@ -44,7 +44,9 @@ def sound(g, w=0.7):
 
 
 def _part(g, wall, role, floors=None, **m):
-    ring = lambda r: [list(c) for c in list(r.coords)[:-1]]
+    def ring(r):
+        return [list(c) for c in list(r.coords)[:-1]]
+
     return {
         'floors_above': floors or max(1, round(wall / 4)),
         'role': role,
@@ -121,7 +123,7 @@ def _top(kit, c, z, yaw=0.0, **kw):
 
 
 def church(b, P, rest, centre, streets, rnd, spec):
-    ax, L, W = _axis(P)
+    ax, _L, W = _axis(P)
     mapped = [p for p in b['parts'] if (p.get('map') or {}).get('height')]
     wall = spec.get('wall_mat', rnd.choice([10, 7, 10, 1]))
     slate = spec.get('slate', 1)
@@ -144,7 +146,7 @@ def church(b, P, rest, centre, streets, rnd, spec):
     st['door'] = [(fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2]
     parts, tops = [], []
     if len(mapped) >= 3 and len(mapped) >= 0.6 * len(b['parts']):  # the map knows the masses
-        areas = sorted(((p['map']['height'], sum(Polygon(q['exterior']).area for q in p['polys'])) for p in mapped))
+        areas = sorted((p['map']['height'], sum(Polygon(q['exterior']).area for q in p['polys'])) for p in mapped)
         half, acc, mid = sum(a for _, a in areas) / 2, 0, areas[-1][0]
         for h, a in areas:
             acc += a
@@ -230,12 +232,15 @@ def church(b, P, rest, centre, streets, rnd, spec):
     tc = (max(side) + min(side)) / 2
     if P.area > 350 and wide > 14 and long_ > 14:
         hw = min(max(wide * 0.26, 3.6), 6.5)
-        rect = lambda s0, s1, t0, t1: Polygon(
-            [
-                (fa[0] + d[0] * s - d[1] * t, fa[1] + d[1] * s + d[0] * t)
-                for s, t in ((s0, t0), (s1, t0), (s1, t1), (s0, t1))
-            ]
-        )
+
+        def rect(s0, s1, t0, t1):
+            return Polygon(
+                [
+                    (fa[0] + d[0] * s - d[1] * t, fa[1] + d[1] * s + d[0] * t)
+                    for s, t in ((s0, t0), (s1, t0), (s1, t1), (s0, t1))
+                ]
+            )
+
         x0 = long_ * 0.58
         cross = unary_union([rect(-5, long_ + 5, tc - hw, tc + hw), rect(x0, x0 + 2 * hw, tc - wide, tc + wide)])
         aisles = [g for g in polygons(body.difference(cross)) if g.area > 14 and not g.buffer(-1.0).is_empty]
@@ -273,7 +278,7 @@ def church(b, P, rest, centre, streets, rnd, spec):
 
 
 def market(b, P, rest, centre, streets, rnd, spec):
-    ax, L, W = _axis(P)
+    ax, L, _W = _axis(P)
     known = max(((p.get('map') or {}).get('height') or 0 for p in b['parts']), default=0)
     H = min(max(known - 2.0, 6.5), 12.0)
     pitch = 17
@@ -282,7 +287,6 @@ def market(b, P, rest, centre, streets, rnd, spec):
     top = min(4.0, (r + 0.5) * tan)
     front = _front(P, streets)
     a, e = front
-    FL = math.dist(a, e)
     st = {
         'family': 'mercado',
         'wall_mat': spec.get('wall_mat', rnd.choice([10, 4, 10])),
@@ -434,7 +438,6 @@ def iglesia(F, g, st):
     for y, a, b in ((0.10, 0.62, 0.50), (0.18, 0.34, 0.18), (0.28, 0.18, 0)):
         F.strip(trim, -y, L + y, -0.1, y, z1 - a, z1 - b)
     if role == 'tower':
-        rise = z1 - max(z0, 0)
         bell = min(4.4, L * 0.85)
         F.strip(trim, -0.14, L + 0.14, -0.1, 0.14, z1 - bell - 1.15, z1 - bell - 0.85)
         for a, b in ((-0.05, 0.55), (L - 0.55, L + 0.05)):  # corner piers
@@ -473,7 +476,7 @@ def iglesia(F, g, st):
             q = [0.38, L - 0.38] + [x for x in (u - 3.3, u + 3.3) if 1.6 < x < L - 1.6]
             _pier_strips(F, g, st, q, 0.97, z1 - 0.62, trim)
             for x in ((u - 3.3) / 2, (L + u + 3.3) / 2):
-                if 1.7 < min(x, L - x) and z1 > 7:
+                if min(x, L - x) > 1.7 and z1 > 7:
                     F.cut(x, 0, w=1.0, h=2.4, z=round(z1 * 0.48, 2), arch='round', rec=0.35)
                     F.put('stained', x, 0, w=1.0, h=2.4, z=round(z1 * 0.48, 2), rec=0.35)
                     F.put('surround', x, 0, w=1.0, h=2.4, z=round(z1 * 0.48, 2), arch='round', st='flat', mat='stone')

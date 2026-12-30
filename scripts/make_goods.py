@@ -5,7 +5,7 @@ usage: python scripts/make_goods.py <folder for the downloads>     (needs bpy) -
   goods.npz   <name>_<level>_v (metres, foot on z 0, middle on x = y = 0), _f triangles, _uv per corner (in goods.jpg), _n normals per corner (int8)
 """
 
-import json, math, os, sys, urllib.request
+import json, os, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import bpy
 import numpy as np
@@ -254,7 +254,6 @@ def main():
         list(p.map(lambda a: download(folder, a), dict.fromkeys(g[0] for g in GOODS.values())))
     atlas = Image.new('RGB', (SIZE, SIZE), (128, 128, 128))
     data, cells, info = {}, {}, {}
-    slots = []  # squares, large ones first
     x = y = row = 0
 
     def place(px):

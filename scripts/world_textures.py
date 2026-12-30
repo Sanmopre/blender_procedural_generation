@@ -11,8 +11,7 @@ scripts/make_textures.py.
 import math, os, random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from scipy import ndimage
-from paving_textures import _lowfreq, _relabel, _scan, compose, grey, ids_slabs
+from paving_textures import _lowfreq, _scan, compose, grey
 
 
 def _load(root, name, key, S=2048):
@@ -109,7 +108,6 @@ def grounds(root, S=4096):
     quilt(root, 'pave_gravel', 'gravel_floor_02', seed=7, tint=(0.86, 0.80, 0.70), macro=0.26)
     quilt(root, 'pave_soil', 'farm_soil', seed=9, macro=0.25)
     con = [_scan(root, 'brushed_concrete')]
-    slab = [_scan(root, 'large_grey_tiles'), _scan(root, 'granite_tile')]
 
     def yard(rng, n):
         t = grey(0.50, 0.57, (1.02, 1.0, 0.95), 0.008)(rng, n)
@@ -179,7 +177,7 @@ def grounds(root, S=4096):
 
 def offices(gen, h=640, w=512):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    u, v = x / w, y / h
+    _u, v = x / w, y / h
     for i in range(6):
         rnd = random.Random(500 + i)
         im = Image.new('RGB', (w, h), (20, 26, 32))

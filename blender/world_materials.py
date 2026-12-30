@@ -4,12 +4,14 @@ roofs (M['tile'], M['top']) and ground classes are the ones used by scripts/fami
 import os, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
-from tree_table import BARK, FRUIT, LEAF  # noqa: E402
+from tree_table import BARK, FRUIT, LEAF
 
 
 def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
     # ---- walls 12.. (0-11 are the Spanish ones)
-    side = lambda n, t: pbr(f'Siding_{n}', 'exterior_wall_cladding_03', tint=t, uv=2.4)
+    def side(n, t):
+        return pbr(f'Siding_{n}', 'exterior_wall_cladding_03', tint=t, uv=2.4)
+
     M['wall'] += [
         side('White', (1.75, 1.75, 1.70)),
         side('Blue_Grey', (0.78, 0.95, 1.10)),
@@ -159,14 +161,16 @@ def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
     # ---- plants
     # ---- trees (scripts/tree_table.py): leaves in the light and, in the same picture, the ones deep in the crown
     def leafy(sp, deep=0.62, rough=0.92, spec=0.35):
-        f = lambda n, t: cutout(
-            f'Foliage_{sp.capitalize()}{n}',
-            os.path.join(GEN, f'leaf_{sp}.png'),
-            rough=rough,
-            tint=t,
-            spec=spec,
-            normal=os.path.join(GEN, f'leaf_{sp}_nor.jpg'),
-        )
+        def f(n, t):
+            return cutout(
+                f'Foliage_{sp.capitalize()}{n}',
+                os.path.join(GEN, f'leaf_{sp}.png'),
+                rough=rough,
+                tint=t,
+                spec=spec,
+                normal=os.path.join(GEN, f'leaf_{sp}_nor.jpg'),
+            )
+
         return f('_Tree', None), f('_Inside', (deep,) * 3)
 
     M['leaf_tree'] = {sp: leafy(sp, **k) for sp, k in LEAF.items()}

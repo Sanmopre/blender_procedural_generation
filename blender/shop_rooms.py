@@ -492,9 +492,12 @@ def window(R, kind, kinds, x0, x1, d, h, spec, y=-0.10):
                 if n > 1
                 else ['woman_dress', 'woman_talk', 'man_talk']
             )
-            c = lambda: r.choice(
-                wear + ['c_black', 'c_navy', 'c_wine', 'c_sand', 'c_white', 'c_rose', 'c_teal', 'c_mustard']
-            )
+
+            def c():
+                return r.choice(
+                    wear + ['c_black', 'c_navy', 'c_wine', 'c_sand', 'c_white', 'c_rose', 'c_teal', 'c_mustard']
+                )
+
             s = r.choice(['white', 'bone', 'dark']) if i == 0 else s
             R.figure(
                 v,
@@ -555,7 +558,10 @@ def window(R, kind, kinds, x0, x1, d, h, spec, y=-0.10):
                 x, q = x0 + w * (i + 0.5) / n, 0.06 + 0.15 * j
                 c = f'fish_{(j + r.randrange(2)) % 5}'
                 l, b = min(0.33, w / n) * 0.5, 0.062
-                f = lambda a, t, u=0: (a, y - t, z0 + s * t + u)
+
+                def f(a, t, u=0):
+                    return (a, y - t, z0 + s * t + u)
+
                 R.quad(f(x + l, q, 0.012), f(x - l, q, 0.012), f(x - l, q + b, 0.035), f(x + l, q + b, 0.035), c)
                 R.quad(
                     f(x + l, q + b, 0.035),
@@ -708,7 +714,10 @@ def interior(R, trade, w, d, h, door, v):
     """door: (x0, x1) kept free, or None"""
     S = ROOMS[trade]
     r = R.rnd
-    pick = lambda q: q[v % len(q)] if isinstance(q, list) else q
+
+    def pick(q):
+        return q[v % len(q)] if isinstance(q, list) else q
+
     a = w / 2 - 0.012
     wall = pick(S['wall'])
     R.tiled(-a, a, -d, -0.02, 0.015, 0, pick(S['floor']), 'floor', 0.9)

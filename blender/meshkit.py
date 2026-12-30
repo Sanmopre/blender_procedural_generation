@@ -262,7 +262,10 @@ class Mesh:
                     for ax in range(3):  # vertex on the face normal to `ax`
                         ix[i, j, k, ax] = len(vs)
                         vs.append(tuple(p[a] + (0 if a == ax else s[a]) for a in range(3)))
-        g = lambda *a: ix[a]
+
+        def g(*a):
+            return ix[a]
+
         fs = [
             (g(0, 0, 0, 0), g(0, 0, 1, 0), g(0, 1, 1, 0), g(0, 1, 0, 0)),
             (g(1, 0, 0, 0), g(1, 1, 0, 0), g(1, 1, 1, 0), g(1, 0, 1, 0)),
@@ -416,8 +419,8 @@ class Mesh:
         cu.size = size
         cu.align_x = 'CENTER'
         cu.align_y = 'CENTER'
-        flat = (
-            self.lod > 0 or size < 0.15 and depth < 0.012
+        flat = self.lod > 0 or (
+            size < 0.15 and depth < 0.012
         )  # small print: the edges would cost more than all the rest and nobody sees them
         cu.extrude = 0 if flat else depth / 2
         cu.resolution_u = 3 if self.lod == 0 else 1

@@ -254,7 +254,6 @@ class Planner:
 
     def sweep(self, line, every, phase, ok, window=3):
         """yield samples every `every` metres (searching +-window m for one that passes `ok`)"""
-        S = line['S']
         s = phase
         while s < line['L'].length:
             for off in [0] + [o * sg for o in range(1, window + 1) for sg in (1, -1)]:
@@ -388,7 +387,7 @@ class Planner:
 
     def crossings(self):
         """bollards (2 each side of every zebra end) + one S-13 sign per crossing"""
-        for c, cw in zip(self.c['crossings'], self.cross):
+        for c, _cw in zip(self.c['crossings'], self.cross):
             half = c['w'] / 2
             signed = False
             for end in (c['a'], c['b']):
@@ -477,7 +476,6 @@ class Planner:
         for line in self.lines:
             s = line['phase']
             while s < line['L'].length:
-                placed = False
                 for off in (0, 1, -1, 2, -2, 3, -3):
                     q = self.sample_at(line, s + off)
                     if q['corner']:
@@ -485,7 +483,6 @@ class Planner:
                     if q['W'] >= CURB_W + 0.45 + 0.2 + CLEAR:
                         x, y = self.at(q, CURB_W + 0.45)
                         if not self.in_cross(x, y, 0.5) and self.add(5, x, y, q['yaw']):
-                            placed = True
                             break
                     elif q['facade'] and q['W'] > 0.4:
                         x, y = self.at(q, q['W'] + 0.05)  # on the facade
@@ -496,7 +493,6 @@ class Planner:
                             q['yaw'] + math.pi / 2,
                             z=self.c['surface_z'](*self.at(q, max(q['W'] - 0.3, 0.1))) + 3.6,
                         ):
-                            placed = True
                             break
                 s += LAMP_EVERY
 
@@ -525,7 +521,7 @@ class Planner:
     def bins(self):
         """papeleras: next to a crossing end first, then every ~45 m"""
         need = (CURB_W + 0.4, CURB_W + 0.4 + 0.35 + CLEAR)
-        for c, cw in zip(self.c['crossings'], self.cross):
+        for c, _cw in zip(self.c['crossings'], self.cross):
             for line in self.lines:
                 if line['L'].distance(Point(c['a'])) > 1.2 and line['L'].distance(Point(c['b'])) > 1.2:
                     continue
@@ -600,7 +596,7 @@ class Planner:
 
     def ped_streets(self):
         """pedestrian / living streets: wall lanterns alternating on both facades, litter bins, planters / benches where wide"""
-        for li, L in enumerate(self.c['ped_lines']):
+        for _li, L in enumerate(self.c['ped_lines']):
             L = L.intersection(self.c['BOX'].buffer(-1))
             for g in getattr(L, 'geoms', None) or [L]:
                 if g.geom_type != 'LineString' or g.length < 6:

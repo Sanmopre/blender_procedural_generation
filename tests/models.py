@@ -147,7 +147,7 @@ def work(a, names):
 
     sys.path[:0] = [os.path.join(ROOT, 'blender'), os.path.join(ROOT, 'scripts')]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    import materials, kit_library, meshkit, props_kits, site_build, aircraft_kits, airport_kits, airport_materials
+    import materials, kit_library, props_kits, site_build, aircraft_kits, airport_kits, airport_materials
 
     M = materials.build()
     try:
@@ -301,7 +301,7 @@ def main():
     J = min(a.jobs, len(todo))
     for j in range(J):
         json.dump(todo[j::J], open(os.path.join(a.out, f'todo_{j}.json'), 'w'))
-    args = [x for x in sys.argv[1:]]
+    args = list(sys.argv[1:])
     ps = [
         subprocess.Popen(
             [sys.executable, os.path.abspath(__file__), *args, '--part', str(j)],

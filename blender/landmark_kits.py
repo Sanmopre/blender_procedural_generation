@@ -2,7 +2,7 @@
 Wall pieces: origin on the wall plane, +X along the wall, +Y outwards, +Z up. Roof pieces: +Y points down the slope."""
 
 import math
-from facade_kits import P3, SQ, outline
+from facade_kits import P3, outline
 
 KITS = {}
 
@@ -62,7 +62,10 @@ def dormer(mk, M, p=0.445, fr=0, slate=0, w=1.3):
     """gabled dormer; z 0 = roof surface at its front, p = slope of the roof"""
     a, h, r = w / 2, 1.42, 0.42
     wall, tile, f = M['cornice'], M['tile'][2 if slate else 0], M['frame'][fr]
-    back = lambda z: -z / p  # where the roof reaches the height z
+
+    def back(z):
+        return -z / p  # where the roof reaches the height z
+
     for s in (-1, 1):  # cheeks
         mk.prism([(0, -0.25), (0, h), (back(h), h), (-0.02, -0.25)], s * a - 0.06, s * a + 0.06, wall, 'yz')
     if mk.lod == 2:
@@ -353,7 +356,6 @@ def church_portal(mk, M, w=2.0, h=3.6, H=8.0, st=0):
         column(mk, M, q * (a + 0.34), d - 0.06, r, 0.78, h + 0.55, s)
         mk.box(q * (w / 2 + 0.01), q * (a - 0.1), -0.05, 0.08, 0, h + 0.3, s)
     z = h + 0.55
-    top = outline(w + 0.02, h, 0, 'round', seg=12)
     mk.box(-a, a, -0.05, 0.07, h + 0.02, z, s)
     for y, u, v in ((d + 0.12, 0, 0.22), (d + 0.04, 0.22, 0.50), (d + 0.22, 0.50, 0.60), (d + 0.34, 0.60, 0.72)):
         mk.box(-b - (y - d), b + (y - d), -0.05, y, z + u, z + v, s, 0.01)

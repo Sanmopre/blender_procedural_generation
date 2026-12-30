@@ -10,9 +10,9 @@
 usage: python scripts/make_textures.py [--force]
 """
 
-import os, sys, math, random, glob, shutil
+import os, sys, math, glob, shutil
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,7 +48,7 @@ def sprites(aid, min_frac=0.0015, keep=None):
         # principal axis
         cx, cy = xs.mean(), ys.mean()
         cov = np.cov(np.vstack([xs - cx, ys - cy]))
-        ev, evec = np.linalg.eigh(cov)
+        _ev, evec = np.linalg.eigh(cov)
         ax = evec[:, 1]
         proj = (xs - cx) * ax[0] + (ys - cy) * ax[1]
         lo, hi = proj.min(), proj.max()

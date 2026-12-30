@@ -13,9 +13,8 @@ import bpy
 import numpy as np
 import shapely
 from mathutils import Matrix
-from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry import LineString, Polygon, box
 from shapely.ops import polygonize, unary_union
-from shapely.strtree import STRtree
 import airport_halls, airport_kits, airport_materials, aircraft_kits, kit_library, lod, materials, meshkit, people_kits, surfaces
 
 for m in (aircraft_kits, airport_kits, airport_halls):
@@ -63,7 +62,10 @@ def ground(q, M, H):
     R = [(x * c + y * s, -x * s + y * c) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
     u0, u1 = min(p[0] for p in R), max(p[0] for p in R)
     v0, v1 = min(p[1] for p in R), max(p[1] for p in R)
-    at = lambda u, v: (u * c - v * s, u * s + v * c)
+
+    def at(u, v):
+        return (u * c - v * s, u * s + v * c)
+
     cuts += [
         LineString([at(k * step, v0), at(k * step, v1)]) for k in range(math.floor(u0 / step), math.ceil(u1 / step) + 1)
     ] + [
@@ -93,8 +95,6 @@ def ground(q, M, H):
         if d is not None:
             dz[hit] = d
     soups = collections.defaultdict(lambda: ([], [], []))  # material -> vertices, faces, uvs
-    ids = {}
-    rows = collections.defaultdict(list)
     size = 30.0
 
     def uv(x, y, mat, name):
@@ -135,14 +135,16 @@ def ground(q, M, H):
                         a_, b_ = b_, 1 - a_
                 U.append((a_, b_))
     kerb = soups[M['road_curb'].name]
-    out = []
     for (p, t), d in walls.items():  # kerbs, and a skirt at the edge of the airport
         if d is None:
             continue
         e = walls.get((t, p), 'edge')
         if e is None:
             continue
-        on_rim = lambda x, y: abs(x - x0) < 0.002 or abs(x - x1) < 0.002 or abs(y - y0) < 0.002 or abs(y - y1) < 0.002
+
+        def on_rim(x, y):
+            return abs(x - x0) < 0.002 or abs(x - x1) < 0.002 or abs(y - y0) < 0.002 or abs(y - y1) < 0.002
+
         if e == 'edge':
             if on_rim(*p) and on_rim(*t) and (abs(p[0] - t[0]) < 0.002 or abs(p[1] - t[1]) < 0.002):
                 continue  # the next block goes on here
@@ -158,7 +160,6 @@ def ground(q, M, H):
         F.append((o, o + 1, o + 2, o + 3))
         w = (p[0] + p[1]) % 7
         U += [(w, 0), (w + L, 0), (w + L, d - lo), (w, d - lo)]
-    obs = []
     byname = {m.name: m for m in bpy.data.materials}
     par = bpy.data.objects.new('Site_Ground', None)
     bpy.context.scene.collection.objects.link(par)
@@ -238,7 +239,10 @@ def build(q, M):
     ground(q, M, H)
     spots(q, M, H)
     letters(q, M, H)
-    tri = lambda me: sum(len(p.vertices) - 2 for p in me.polygons)
+
+    def tri(me):
+        return sum(len(p.vertices) - 2 for p in me.polygons)
+
     for s in q['houses']:  # ---- buildings
         root = bpy.data.objects.new('B_' + s['id'], None)
         root.location.z = s['z']
@@ -279,7 +283,6 @@ def build(q, M):
                 sc.collection.objects.link(ob)
     log(len(q['tall']), 'aircraft, bridges, masts')
     single = collections.Counter(t['k'] for t in q['things'])
-    bad = 0
     for g in sorted({t['g'] for t in q['things']}):  # ---- machines, cars, trees, fences
         for lv in range(len(lod.RANGES[g])):
             root = bpy.data.objects.new(f'{g}_kits_LOD{lv}', None)
@@ -333,7 +336,10 @@ def main():
         import render
 
         s = a[a.index('--shot') + 1 :]
-        v = lambda t: tuple(float(x) for x in t.split(','))
+
+        def v(t):
+            return tuple(float(x) for x in t.split(','))
+
         hide = [o for o in bpy.data.objects if o.get('lod', 0) != 0]
         for o in hide:
             o.hide_render = True

@@ -98,9 +98,11 @@ def lines(S, n, seed, long=0.2, steep=0.0, wander=0.15):
 def detail(kind, S=1024):
     """(colour factor S x S x 3 linear, roughness around .5, height)"""
     s = KINDS.index(kind) * 100
-    N = lambda fx, fy, k, o=3: noise(S, fx, fy, s + k, o)
+
+    def N(fx, fy, k, o=3):
+        return noise(S, fx, fy, s + k, o)
+
     fine = np.random.default_rng(s).random((S, S)).astype(np.float32)
-    one = np.ones((S, S), np.float32)
     dust = N(5, 5, 1, 4)
     warm = np.array([1.0, 0.93, 0.82], np.float32)
     if kind == 'paint':  # brushed on wood: strokes along V, chips down to the primer
@@ -209,11 +211,17 @@ def make_details(tex):
 def age(tex, name, kind, S=4096, n=3):
     s = sum(map(ord, name))
     T = S // n + 1
-    read = lambda key, Z: np.asarray(
-        Image.open(os.path.join(tex, f'{name}_{key}.jpg')).convert('RGB').resize((Z, Z), Image.LANCZOS)
-    )
+
+    def read(key, Z):
+        return np.asarray(
+            Image.open(os.path.join(tex, f'{name}_{key}.jpg')).convert('RGB').resize((Z, Z), Image.LANCZOS)
+        )
+
     s2 = 1024
-    N = lambda fx, fy, k, o=4: noise(s2, fx, fy, s + k, o)
+
+    def N(fx, fy, k, o=4):
+        return noise(s2, fx, fy, s + k, o)
+
     weave = big(step(N(7, 7, 1), 0.44, 0.56), S)[..., None] if kind == 'plaster' else None
 
     def laid(key):
@@ -267,10 +275,15 @@ def age(tex, name, kind, S=4096, n=3):
 def make_weather(gen, tex, S=512):
     y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S
     side = np.clip(np.minimum(x, 1 - x) * 7, 0, 1)
-    out = lambda i, rgb, a: Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255).astype(np.uint8), 'RGBA').save(
-        os.path.join(gen, f'weather_{i}.png')
-    )
-    flat = lambda c: np.broadcast_to(np.array(c, np.float32), (S, S, 3))
+
+    def out(i, rgb, a):
+        return Image.fromarray((np.clip(np.dstack([rgb, a]), 0, 1) * 255).astype(np.uint8), 'RGBA').save(
+            os.path.join(gen, f'weather_{i}.png')
+        )
+
+    def flat(c):
+        return np.broadcast_to(np.array(c, np.float32), (S, S, 3))
+
     for i in range(3):  # runs: start at a ledge, thin out downwards
         reach = 0.25 + 0.75 * noise(S, 13, 1, 40 + i, 2)[:1]
         st = step(noise(S, 46, 2, 50 + i, 2), 0.42, 0.75)

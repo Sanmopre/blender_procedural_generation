@@ -200,7 +200,10 @@ def test_wires_hang_high_above_the_traffic(planned):
     _, _, site = planned
     lanes = [LineString(r['pts']).buffer(r['w'] / 2) for r in site['lanes']]
     t = site['terrain']
-    ground = lambda x, y: t['h'][round((y - t['y0']) / t['step'])][round((x - t['x0']) / t['step'])] if t else 0.0
+
+    def ground(x, y):
+        return t['h'][round((y - t['y0']) / t['step'])][round((x - t['x0']) / t['step'])] if t else 0.0
+
     for r in site['street']:
         kit, _, args = r['k'].partition('|')
         if kit in OVERHEAD:
@@ -259,7 +262,7 @@ def test_every_tree_is_complete():
         assert (
             S['leaf'] in T.LEAF and S['bark'] in T.BARK and (f"'{S['leaf']}'" in drawn or f'{S["leaf"]}=' in drawn)
         ), sp
-        for kind, h, r, base, trunk in S['forms']:
+        for _kind, h, r, base, trunk in S['forms']:
             assert 0 < base < h and 0 < trunk < r, sp
     for sp in T.STREET:
         forms = T.SPECIES[sp]['forms']
@@ -275,7 +278,7 @@ def test_a_street_tree_fits_its_place(room, lane):
         for seed in range(20):
             m = T.fit(sp, room, lane, random.Random(seed))
             if m:
-                _, h, r, base, _ = T.form(sp, m[0])
+                _, _h, r, base, _ = T.form(sp, m[0])
                 assert r * m[1] <= room + 1e-3
                 assert r * m[1] <= lane + 1e-3 or base * m[1] >= T.HEIGHT_CLEAR - 3e-3
 
@@ -294,7 +297,7 @@ def test_trees_stay_off_walls_and_traffic(planned):
         a = json.loads(args)
         s = r['s'][0]
         p = Point(r['p'][:2])
-        _, h, radius, base, trunk = T.form(a['sp'], a['v'])
+        _, _h, radius, base, _trunk = T.form(a['sp'], a['v'])
         if s <= 0.45:  # as small as they get; collisions.py leaves it out if it still touches
             continue
         assert walls.distance(p) >= radius * s - 0.05, r
@@ -311,7 +314,7 @@ def test_a_tree_grows_the_same_way_and_simpler_with_distance(tmp_path, monkeypat
         make_trees.one(('orange', 3))
         d = np.load(tmp_path / 'orange_3.npz')
         sizes.append([len(d[f'q_{i}']) for i in range(2)] + [float(d['v_0'].sum())])
-        _, h, r, base, _ = T.form('orange', 3)
+        _, h, r, _base, _ = T.form('orange', 3)
         v = d['v_0']
         assert (
             v[:, 2].min() > -0.6
@@ -345,7 +348,7 @@ def test_trees_far_away_are_pictures_on_cards():
         uv_0=np.array([[[0, 0], [1, 0], [1, 1], [0, 1]]] * 2, np.float32),
         no_0=np.tile(np.float32([0, 0, 1]), (2, 4, 1)),
     )
-    v, q, uv = P.cards(0, D)
+    v, q, _uv = P.cards(0, D)
     assert (
         len(q) == 5 and len(np.unique(q)) == 20 and v.min(0).tolist() == [-2, -1, 0] and v.max(0).tolist() == [2, 1, 5]
     )
@@ -353,7 +356,7 @@ def test_trees_far_away_are_pictures_on_cards():
     assert (np.sign(n).round() == [[0, -1, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1]]).all()  # both sides, and up
     leaf = np.ones((8, 8, 4), np.float32)
     leaf[:, 4:, 3] = 0  # the right half of the spray is empty
-    colour, cover, normals = P.take(D, [np.ones((2, 2, 4), np.float32), leaf], 0)
+    _colour, cover, normals = P.take(D, [np.ones((2, 2, 4), np.float32), leaf], 0)
     h, w = cover.shape
     assert cover[: h // 4, : w // 2 - 2].min() > 0.7 and cover[: h // 4, w // 2 + 2 :].max() == 0
     assert np.allclose(normals[h // 8, w // 4], [0, 1, 0])  # up in the world is up in the picture
@@ -378,8 +381,12 @@ def test_curated_streets_are_drawn_as_given(tmp_path):
     """the roadway, its kerbs and its paint come from "roads" of the request (district.py): the lanes of the traffic simulation"""
     import district, layout
 
-    at = lambda *pts: [[hill.CX + x, hill.CY + y] for x, y in pts]
-    ring = lambda r, n=32: at(*[(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n)) for k in range(n)])
+    def at(*pts):
+        return [[hill.CX + x, hill.CY + y] for x, y in pts]
+
+    def ring(r, n=32):
+        return at(*[(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n)) for k in range(n)])
+
     with open(hill.write(tmp_path), encoding='utf-8') as f:
         q = json.load(f)
     q['buildings'] = [b for b in q['buildings'] if b['ref'] in ('terrace0', 'large')]
@@ -435,7 +442,10 @@ def test_curated_streets_are_drawn_as_given(tmp_path):
     run('scripts/prep_site.py', i, b, s, tmp_path / q['dem'], site)
     site = load(site)
     paved = {k: [Polygon(p[0], p[1:]) for p in v['polys']] for k, v in site['areas'].items()}
-    on = lambda k, x, y: any(g.contains(Point(x, y)) for g in paved.get(k, []))
+
+    def on(k, x, y):
+        return any(g.contains(Point(x, y)) for g in paved.get(k, []))
+
     assert on('asphalt', 11, 0) and on('asphalt', 0, -11) and on('asphalt', -20, 2.5) and not on('asphalt', -20, 4)
     assert on('grass', 0, 0) and not on('sidewalk', 0, 0)
     assert not on('asphalt', 1, 25)  # neither the street of the map nor the bridge
@@ -451,7 +461,9 @@ def test_curated_streets_are_drawn_as_given(tmp_path):
 def test_public_buildings_fly_the_flags_of_their_place():
     import facade, layout
 
-    civic = lambda preset: facade.choose_style('town hall', 1900, '', 3, [], preset, {'family': 'civic'}, None)['flags']
+    def civic(preset):
+        return facade.choose_style('town hall', 1900, '', 3, [], preset, {'family': 'civic'}, None)['flags']
+
     assert civic(layout.load_style('andalusian')['buildings']) == ['spain', 'andalusia', 'eu']
     assert civic({'lang': 'es'}) == ['spain', 'eu']  # anywhere else in Spain
     assert civic({'lang': 'de'}) == ['eu']
@@ -541,7 +553,6 @@ def test_wear_lies_on_the_ground_and_has_a_picture(planned):
 
 def test_worn_lanes_can_still_be_driven(planned):
     """the ground is uneven, but a lane stays within wear.LANE of the smooth terrain, without steps, and no kerb stands in it"""
-    import wear
 
     name, _, site = planned
     g = site['terrain']
@@ -572,4 +583,4 @@ def test_no_wear_leaves_the_ground_as_new(tmp_path):
     new, old = wear.Relief(*args, k=0.0), wear.Relief(*args, k=1.0)
     assert abs(new.road(x, y)).max() == 0 and abs(new.walk(x, y)).max() == 0
     z = old.road(x, y)
-    assert 0.02 < z.max() - z.min() and abs(z).max() <= wear.LANE
+    assert z.max() - z.min() > 0.02 and abs(z).max() <= wear.LANE

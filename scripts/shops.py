@@ -294,7 +294,7 @@ class Shops:
             and rnd.random() < 0.3
         ):
             font = 'unifrakturcook'
-        if font in CAPITALS or font not in SMALL_ONLY and rnd.random() < 0.45:
+        if font in CAPITALS or (font not in SMALL_ONLY and rnd.random() < 0.45):
             name = name.upper()
         return dict(
             trade=trade,
@@ -363,7 +363,6 @@ class Shops:
         )
         k = p['k'] if more else self.pick(rnd, fam, st, x, y, w)
         trade, front = k['trade'], k['front']
-        old = front in ('timber', 'pub', 'tile')
         closed = (
             1.0 if front in ('alu', 'open', 'panel') and trade != 'vacant' and not more and rnd.random() < 0.12 else 0.0
         )
@@ -553,7 +552,7 @@ class Shops:
         if s in ('letters', 'painted'):
             tc = rnd.choice(
                 ['black', 'navy', 'wine', 'brown', 'bottle']
-                if st.get('rustic') or st['wall_mat'] in BRIGHT and st['family'] != 'modern'
+                if st.get('rustic') or (st['wall_mat'] in BRIGHT and st['family'] != 'modern')
                 else ['white', 'cream', 'steel' if s == 'letters' else 'white']
             )
         elif s == 'light':

@@ -37,7 +37,10 @@ def cells(core, size, ring, middle=0.0):
     x0, y0, x1, y1 = math.floor(x0 - ring), math.floor(y0 - ring), math.ceil(x1 + ring), math.ceil(y1 + ring)
     n, m = max(1, round((x1 - x0) / size)), max(1, round((y1 - y0) / size))
     k = math.ceil(middle / size)
-    cut = lambda a, b, n, i: round(a + (b - a) * i / n)
+
+    def cut(a, b, n, i):
+        return round(a + (b - a) * i / n)
+
     tree, inner, outer = STRtree(core), [], []
     for j in range(-k, m + k):
         for i in range(-k, n + k):
@@ -47,7 +50,10 @@ def cells(core, size, ring, middle=0.0):
             c = {'id': f'{i + k:02d}_{j + k:02d}', 'box': b, 'closest': 0 if d < ring else 1}
             (inner if d < ring else outer).append(c)
     near = area(inner).buffer(0.5) if inner else Polygon()
-    filled = lambda g: unary_union([Polygon(p.exterior) for p in getattr(g, 'geoms', [g])])
+
+    def filled(g):
+        return unary_union([Polygon(p.exterior) for p in getattr(g, 'geoms', [g])])
+
     ring_ = [c for c in outer if middle and box(*c['box']).distance(near) < middle]
     everything = filled(area(inner + ring_))  # (no holes: a park between the houses belongs to them)
     core_ = filled(area(inner))
@@ -117,8 +123,12 @@ def split(plan, site):
                     r.append({**q, 'halo': 1})
             return r
 
-        by_bid = lambda q: q['bid'] in mine
-        here = lambda q: owner(cs, q['p']) == c['id'] if 'p' in q else owner(cs, (q['x'], q['y'])) == c['id']
+        def by_bid(q):
+            return q['bid'] in mine
+
+        def here(q):
+            return owner(cs, q['p']) == c['id'] if 'p' in q else owner(cs, (q['x'], q['y'])) == c['id']
+
         number, parts, segs = {}, [], []
         for i, p in enumerate(plan['parts']):
             if p['bid'] in mine:
@@ -182,11 +192,14 @@ def split(plan, site):
             if k not in PLANNED and isinstance(v, list) and v and isinstance(v[0], dict) and 'p' in v[0]
         }
         inside = B.buffer(-0.01)
-        clip = lambda ls: [
-            (i, [list(p) for p in g.coords])
-            for i, l in enumerate(ls)
-            for g in _lines(LineString(l).intersection(inside))
-        ]
+
+        def clip(ls):
+            return [
+                (i, [list(p) for p in g.coords])
+                for i, l in enumerate(ls)
+                for g in _lines(LineString(l).intersection(inside))
+            ]
+
         W = clip(site['walls'])
         S = {
             **{k: v for k, v in site.items() if k not in ('points', 'stops', 'context')},

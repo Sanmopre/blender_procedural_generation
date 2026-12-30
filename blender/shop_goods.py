@@ -80,7 +80,7 @@ class Room:
             side, (x0, x1, y0, y1)
         )
         na, nb = max(1, math.ceil((a1 - a0) / size - 0.15)), max(1, math.ceil((b1 - b0) / size - 0.15))
-        u0, v0, u1, v1 = A.uv(cell)
+        _u0, _v0, _u1, _v1 = A.uv(cell)
         for i in range(na):
             for j in range(nb):
                 p, q, r, s = (
@@ -104,7 +104,10 @@ class Room:
         """a body of revolution, prof = [(radius, height)]; band = (from ring, to ring, cell): the label around it"""
         U = A.uv(cell)
         L = A.uv(band[2]) if band else U
-        P = lambda r, h, k: (x + r * math.cos(k * math.tau / seg), y + r * squash * math.sin(k * math.tau / seg), z + h)
+
+        def P(r, h, k):
+            return (x + r * math.cos(k * math.tau / seg), y + r * squash * math.sin(k * math.tau / seg), z + h)
+
         for i in range(len(prof) - 1):
             (r0, h0), (r1, h1) = prof[i], prof[i + 1]
             lab = band and band[0] <= i < band[1]
@@ -114,7 +117,10 @@ class Room:
                     continue  # (nobody sees the back)
                 g, e = (0.5 - 0.5 * math.cos((k + j) * math.tau / seg) for j in (0, 1)) if lab else (0.2, 0.8)
                 a, b, c, d = P(r0, h0, k), P(r0, h0, k + 1), P(r1, h1, k + 1), P(r1, h1, k)
-                q = lambda t, s: (u[0] + (u[2] - u[0]) * t, u[1] + (u[3] - u[1]) * s)
+
+                def q(t, s):
+                    return (u[0] + (u[2] - u[0]) * t, u[1] + (u[3] - u[1]) * s)
+
                 n = (
                     math.cos((k + 0.5) * math.tau / seg) * (h1 - h0),
                     math.sin((k + 0.5) * math.tau / seg) * (h1 - h0),
@@ -177,10 +183,13 @@ class Room:
 
     def good(self, name, x, y, z, yaw=0.0, s=1.0, far=False, tilt=0.0, lay=False):
         """a scanned thing, standing on z. lay: on its side (along x before yaw); tilt: towards the street"""
-        V, F, U, N = scanned(name, 1 if far or self.mk.lod or y < -1.0 and size(name)[2] * s < 0.6 else 0)
+        V, F, U, N = scanned(name, 1 if far or self.mk.lod or (y < -1.0 and size(name)[2] * s < 0.6) else 0)
         V, N = V.astype(float), N.astype(float) / 127
         if lay:
-            r = lambda q: np.stack([q[:, 2], q[:, 1], -q[:, 0]], -1)
+
+            def r(q):
+                return np.stack([q[:, 2], q[:, 1], -q[:, 0]], -1)
+
             V = r(V) - [size(name)[2] / 2, 0, 0]
             V[:, 2] -= V[:, 2].min()
             N = r(N.reshape(-1, 3)).reshape(-1, 3, 3)
@@ -257,11 +266,13 @@ class Room:
         ]
         c, q = math.cos(yaw), math.sin(yaw)
         u0, v0, u1, v1 = A.uv(cell)
-        w = A.uv(sole)
         for i in range(len(L) - 1):
             (a, r, h), (b, t, k) = L[i], L[i + 1]
             za, zb = heel * max(0, -a / 0.135) ** 0.8, heel * max(0, -b / 0.135) ** 0.8
-            p = lambda l, o, g: (x + s * (l * c - o * q), y + s * (l * q + o * c), z + s * g)
+
+            def p(l, o, g):
+                return (x + s * (l * c - o * q), y + s * (l * q + o * c), z + s * g)
+
             for o0, h0, o1, h1, o2, h2, o3, h3 in (
                 (r, za, t, zb, t * 0.55, k, r * 0.55, h),
                 (r * 0.55, h, t * 0.55, k, -t * 0.55, k, -r * 0.55, h),
@@ -359,7 +370,10 @@ class Room:
             )
             a = r.uniform(0, 0.5)
             u0, v0, u1, v1 = A.uv(f'spines_{c}')
-            U = lambda t: u0 + (u1 - u0) * t
+
+            def U(t):
+                return u0 + (u1 - u0) * t
+
             k = min(1, a + w / 1.3)
 
             def draw(x, y, z):
@@ -799,14 +813,16 @@ class Room:
             q = r.uniform(0.8, 1.3) * min(1, hmax / 0.34)
 
             def draw(x, y, z):
-                b = lambda X, Y, Z, R, col: self.turned(
-                    [(R * 0.3, 0), (R * 0.85, R * 0.4), (R, R), (R * 0.8, R * 1.6), (0, R * 2)],
-                    x + X * q,
-                    y - 0.10 * q + Y * q,
-                    z + Z * q,
-                    col,
-                    8,
-                )
+                def b(X, Y, Z, R, col):
+                    return self.turned(
+                        [(R * 0.3, 0), (R * 0.85, R * 0.4), (R, R), (R * 0.8, R * 1.6), (0, R * 2)],
+                        x + X * q,
+                        y - 0.10 * q + Y * q,
+                        z + Z * q,
+                        col,
+                        8,
+                    )
+
                 b(0, 0, 0, 0.085, c)
                 b(0, 0.02, 0.13, 0.065, c)
                 [b(s * 0.055, 0.02, 0.23, 0.026, c) for s in (-1, 1)]
@@ -960,7 +976,7 @@ class Room:
         w, d = 0.40, 0.30
         r = self.rnd
         g = colour[0] if colour else what
-        a, b, c = size(g)
+        a, b, _c = size(g)
         q = max(a, b) * 0.96
 
         def draw(x, y, z):
@@ -1009,7 +1025,6 @@ class Room:
         row = []
         while miss < 6 and x < x1:
             k = self.rnd.choice(kinds)
-            state = self.rnd.getstate()
             w, d, h, draw = self.item(k, hmax)
             if x + w > x1 or d > dmax + 0.001 or h > hmax + 0.002:
                 miss += 1

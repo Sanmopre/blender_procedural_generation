@@ -5,7 +5,7 @@ are one material. blender/tree_kits.py puts them on two upright cards that cross
 Called by scripts/make_textures.py; by hand: python scripts/tree_pictures.py
 """
 
-import os, sys
+import os
 import numpy as np
 
 from tree_table import BARK, FRUIT, LEAF, SPECIES
@@ -178,7 +178,10 @@ def take(D, P, view):
     front = gaussian_filter(front, r) / np.maximum(gaussian_filter(m, r), 1e-3)
     shade = 1 - SHADE * np.clip((front - depth) / 1.6, 0, 1)
     col = col.reshape(H, W, 3) * (shade * cover)[..., None]
-    pool = lambda a: a.reshape(H // FINE, FINE, W // FINE, FINE, -1).mean((1, 3))
+
+    def pool(a):
+        return a.reshape(H // FINE, FINE, W // FINE, FINE, -1).mean((1, 3))
+
     return pool(col), pool(cover.astype(np.float32)[..., None])[..., 0], pool(nor.reshape(H, W, 3))
 
 
@@ -193,12 +196,15 @@ def spread(a, cover):
     """fills the empty parts with what is next to them, so that no rim shows when the picture is seen small"""
     a = a * (cover[..., None] > 0)
     w = (cover > 0).astype(np.float32)
-    out, done = a / 1, w.copy()
+    _out, _done = a / 1, w.copy()
     levels = [(a, w)]
     while min(levels[-1][1].shape) > 2:
         p, q = levels[-1]
         h, k = (n // 2 * 2 for n in q.shape)
-        f = lambda e: e[:h, :k].reshape(h // 2, 2, k // 2, 2, -1).sum((1, 3))
+
+        def f(e):
+            return e[:h, :k].reshape(h // 2, 2, k // 2, 2, -1).sum((1, 3))
+
         levels.append((f(p), f(q[..., None])[..., 0]))
     back = None
     for p, q in reversed(levels):

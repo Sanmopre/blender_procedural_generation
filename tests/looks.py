@@ -134,7 +134,7 @@ def check_package(folder):
     names, materials = set(), set()
     for block in d['blocks']:
         path = os.path.join(folder, block['uri'])
-        g, blob = share_textures.read_glb(path)
+        g, _blob = share_textures.read_glb(path)
         names |= {n['name'] for n in g['nodes']}
         materials |= {m['name'] for m in g['materials']}
         lost = [
@@ -214,7 +214,10 @@ figure{margin:0}figcaption{color:#96a3b2;font-size:13px}img{width:100%;display:b
 def report(scenes, result, before, out):
     """report.html (one file, with the pictures inside) and summary.md"""
     page, lines = [], []
-    img = lambda data: f'<img loading="lazy" src="data:image/jpeg;base64,{base64.b64encode(data).decode()}">'
+
+    def img(data):
+        return f'<img loading="lazy" src="data:image/jpeg;base64,{base64.b64encode(data).decode()}">'
+
     most = {}
     for s in scenes:
         facts, _, problems = result[s]

@@ -280,7 +280,10 @@ class StreetLife:
             c, s = math.cos(sh['yaw']), math.sin(sh['yaw'])
             t = sh['trade']
             rnd = random.Random(sh['seed'])
-            at = lambda u, o: (sh['x'] + c * u - s * o, sh['y'] + s * u + c * o)
+
+            def at(u, o):
+                return (sh['x'] + c * u - s * o, sh['y'] + s * u + c * o)
+
             if not sh['open'] or not self.c['BOX'].buffer(-1.5).contains(
                 Point(at(0, 0.5))
             ):  # (beyond the box there is no street)
@@ -660,7 +663,10 @@ class StreetLife:
     def people(self):
         """street["people"]: how many on their feet per 100 m2 of pavement; the same number decides how full terraces and benches are"""
         rnd = random.Random(self.c['seed'] + 990)
-        busy = lambda x, y: self.st_at(x, y).get('people', 1.0)
+
+        def busy(x, y):
+            return self.st_at(x, y).get('people', 1.0)
+
         last = [None]
 
         def who(names):  # never the same one twice in a row
@@ -668,9 +674,9 @@ class StreetLife:
             last[0] = n
             return n
 
-        put = lambda kit, v, x, y, yaw, up=0.0, s=None: self.put(
-            kit, x, y, yaw=yaw, s=s or rnd.uniform(0.96, 1.04), up=up, v=v, c=rnd.randrange(4)
-        )
+        def put(kit, v, x, y, yaw, up=0.0, s=None):
+            return self.put(kit, x, y, yaw=yaw, s=s or rnd.uniform(0.96, 1.04), up=up, v=v, c=rnd.randrange(4))
+
         for x, y, yaw in self.tables:  # the two chairs stand along the Y axis of the set
             if rnd.random() < min(0.75, 0.5 * busy(x, y)):
                 pair = (
@@ -801,7 +807,10 @@ def pavement(ped, build, ped_lines, clip, ang, seed=1):
     """splits the pedestrian surface into materials. returns ({class: geometry}, squares, drain lines)"""
     rnd = random.Random(seed)
     ped = ped.intersection(clip)
-    geoms = lambda g: [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'Polygon' and h.area > 0.3]
+
+    def geoms(g):
+        return [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'Polygon' and h.area > 0.3]
+
     open_ = ped.buffer(-6.5).buffer(6.4)
     plazas = [g for g in geoms(open_.intersection(ped)) if g.area > 180]
     P = unary_union(plazas) if plazas else Point(1e6, 0).buffer(0.1)

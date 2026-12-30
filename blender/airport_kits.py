@@ -40,7 +40,10 @@ def rails(mk, m, runs, h=1.05, r=0.022, mid=True, step=1.5):
     if mk.lod > 1:
         return
     for p in runs:
-        up = lambda q, z: [(x, y, w + z) for x, y, w in q]
+
+        def up(q, z):
+            return [(x, y, w + z) for x, y, w in q]
+
         mk.tube(up(p, h), r, m, 6)
         if mid and mk.lod == 0:
             mk.tube(up(p, h * 0.55), r * 0.8, m, 5)
@@ -77,8 +80,12 @@ def cabin(mk, M, y0, y1, w, z0, z1, paint, rake=0.35, glass_from=None, back=Fals
     G, D = M['car_glass'], M['plastic_dark']
     n = (5, 2, 1)[min(mk.lod, 2)]
     r = min(0.16, w * 0.08)
-    lean = lambda z: k - t * max(0, (z - g) / (z1 - g))
-    q = lambda z: y1 - rake * max(0, (z - g) / (z1 - g))
+
+    def lean(z):
+        return k - t * max(0, (z - g) / (z1 - g))
+
+    def q(z):
+        return y1 - rake * max(0, (z - g) / (z1 - g))
 
     def ring(z, i=0.0, o=0.0):
         a, b = lean(z) - i + o, (q(z) - y0) / 2 - i + o
@@ -93,7 +100,6 @@ def cabin(mk, M, y0, y1, w, z0, z1, paint, rake=0.35, glass_from=None, back=Fals
     )
     a, b = g + 0.03, z1 - 0.15
     A, B = ring(a, o=0.006), ring(b, o=0.006)
-    m = len(A)
     idx = list(range((n + 1) // 2, n + 1 + n // 2 + 1))
     mk.add(
         [A[i] for i in idx] + [B[i] for i in idx],
@@ -102,9 +108,15 @@ def cabin(mk, M, y0, y1, w, z0, z1, paint, rake=0.35, glass_from=None, back=Fals
         closed=False,
         crease=1.0,
     )  # windscreen, round the corners
-    ry = lambda z: min(q(z) - r * 1.25, q(a) - 0.2)
+
+    def ry(z):
+        return min(q(z) - r * 1.25, q(a) - 0.2)
+
     for s in (-1, 1):
-        X = lambda z: s * (lean(z) + 0.005)
+
+        def X(z):
+            return s * (lean(z) + 0.005)
+
         P = [(ry(a), a), (y0 + 0.20, a), (y0 + 0.20, b), (ry(b), b)]
         mk.add(
             [(X(z), y, z) for y, z in round_poly(P, 0.05, 3 if near else 0)],
@@ -348,7 +360,6 @@ def bag_tug(mk, M, c=0):
     lamp(mk, M, 0, -0.3, 1.915)
     if mk.lod < 2:
         mk.tube([(-0.30, 0.40, 0.92), (-0.30, 0.16, 1.10)], 0.022, D, 8)
-        q = 0.95
         mk.tube(
             [
                 (-0.30 + 0.16 * math.cos(a), 0.15 + 0.16 * math.sin(a) * 0.85, 1.11 + 0.16 * math.sin(a) * 0.5)
@@ -405,7 +416,7 @@ def pile_of_bags(mk, M, x0, x1, y0, y1, z, rows, seed):
 @kit
 def bag_train(mk, M, n=4, c=0, load=1):
     """baggage trolleys with roofs, coupled; the drawbar of the first is at the front"""
-    P, D, S = M['gse'][('blue', 'grey', 'green')[c % 3]], M['plastic_dark'], M['steel']
+    P, _D, S = M['gse'][('blue', 'grey', 'green')[c % 3]], M['plastic_dark'], M['steel']
     L = 3.6
     y = L * n / 2
     for i in range(n):
@@ -478,7 +489,10 @@ def belt_loader(mk, M, h=2.4, c=0):
             wheel(mk, M, s * 0.86, y, 0.34, 0.24, s)
     a, b = (-4.0, 0.92), (4.0, h)
     d = (b[1] - a[1]) / 8
-    Z = lambda y: a[1] + (y + 4.0) * d
+
+    def Z(y):
+        return a[1] + (y + 4.0) * d
+
     mk.prism([(-4.0, a[1] - 0.22), (4.0, h - 0.22), (4.0, h - 0.06), (-4.0, a[1] - 0.06)], -0.02, 0.72, P, 'yz')
     mk.prism([(-4.02, a[1] - 0.10), (4.02, h - 0.10), (4.02, h), (-4.02, a[1])], 0.06, 0.64, M['rubber'], 'yz')
     for y in (-2.0, 1.5):
@@ -726,14 +740,17 @@ def fuel_truck(mk, M, c=0):
     D = M['plastic_dark']
     chassis(mk, M, 2.5, -5.2, 4.9, (3.7, -2.6, -3.95), 0.50, 0.30, 0.88)
     cab(mk, M, 5.1, 2.45, 0.60, 2.75, P)
-    el = lambda y, q: [
-        (
-            1.18 * q * math.copysign(abs(math.cos(a)) ** 0.75, math.cos(a)),
-            y,
-            1.95 + 0.92 * q * math.copysign(abs(math.sin(a)) ** 0.75, math.sin(a)),
-        )
-        for a in (k * math.tau / 24 for k in range(24))
-    ]
+
+    def el(y, q):
+        return [
+            (
+                1.18 * q * math.copysign(abs(math.cos(a)) ** 0.75, math.cos(a)),
+                y,
+                1.95 + 0.92 * q * math.copysign(abs(math.sin(a)) ** 0.75, math.sin(a)),
+            )
+            for a in (k * math.tau / 24 for k in range(24))
+        ]
+
     loft(mk, [el(-5.15, 0.86), el(-5.05, 0.98), el(-4.95, 1), el(2.65, 1), el(2.75, 0.98), el(2.85, 0.86)], P)
     A = M['aero_' + ('orange', 'teal')[c % 2]]
     loft(mk, [el(-2.0, 1.006), el(-1.2, 1.006)], A, caps=False)
@@ -933,7 +950,10 @@ def follow_me(mk, M):
 def cone(mk, M):
     mk.box(-0.18, 0.18, -0.18, 0.18, 0, 0.035, M['rubber'], 0.01)
     O, W = M['gse']['orange'], M['frame'][0]
-    r = lambda z: 0.135 - z * 0.15
+
+    def r(z):
+        return 0.135 - z * 0.15
+
     for a, b, m in ((0.035, 0.25, O), (0.25, 0.37, W), (0.37, 0.48, O), (0.48, 0.58, W), (0.58, 0.72, O)):
         mk.lathe([(r(a), a), (r(b), b)], 0, 0, m, 14 if mk.lod == 0 else 10)
 
@@ -1134,12 +1154,21 @@ def windsock(mk, M):
     n = 5
     for i in range(n):
         a, b = i / n, (i + 1) / n
-        R = lambda t: 0.42 - 0.24 * t
-        y = lambda t: 0.1 + 3.0 * t
-        z = lambda t: 5.75 - 0.75 * t * t
-        ring = lambda t: [
-            (R(t) * math.cos(k * math.tau / 14), y(t), z(t) + R(t) * math.sin(k * math.tau / 14)) for k in range(14)
-        ]
+
+        def R(t):
+            return 0.42 - 0.24 * t
+
+        def y(t):
+            return 0.1 + 3.0 * t
+
+        def z(t):
+            return 5.75 - 0.75 * t * t
+
+        def ring(t):
+            return [
+                (R(t) * math.cos(k * math.tau / 14), y(t), z(t) + R(t) * math.sin(k * math.tau / 14)) for k in range(14)
+            ]
+
         p, q = ring(a), ring(b)
         m = M['gse']['orange'] if i % 2 == 0 else M['cloth'][0]
         vs = p + q
@@ -1223,7 +1252,10 @@ def carport(mk, M, n=8, solar=1, cars=(), p=2.5, d=5.2):
         if mk.lod == 0:
             mk.tube([(x, 0.4, 1.5), (x, 2.2, h0 + 0.02)], 0.045, S, 5)
     m = M['solar'] if solar else M['roof_ribbed']
-    Z = lambda y, o=0: h0 + (h1 - h0) * y / d + o
+
+    def Z(y, o=0):
+        return h0 + (h1 - h0) * y / d + o
+
     mk.prism([(0, Z(0)), (d, Z(d)), (d, Z(d, 0.05)), (0, Z(0, 0.05))], -w / 2, w / 2, S, 'yz')
     k = max(1, round(w / 1.05)) if mk.lod < 2 else 1
     r = 3 if mk.lod < 2 else 1
@@ -1251,7 +1283,7 @@ def carport(mk, M, n=8, solar=1, cars=(), p=2.5, d=5.2):
 # ------------------------------------------------------------ passenger bridge
 def tunnel(mk, M, y0, y1, w, z, h, livery, posts=2.4, back=False):
     """a stretch of tunnel along Y from y0 to y1, floor at 0: a floor beam, ribbed skirts, a long band of real glass, a roof"""
-    P, S, D = M['panel']['white'], M['panel']['silver'], M['panel']['dark']
+    P, S, _D = M['panel']['white'], M['panel']['silver'], M['panel']['dark']
     k = w / 2
     t = 0.06
     mk.box(-k, k, y0, y1, z - 0.32, z - 0.02, S, 0.02)
@@ -1303,15 +1335,21 @@ def jetbridge(mk, M, L=18.0, z0=4.2, z1=3.4, cab=70.0, walk=(), s='12', c=0):
         [(R + 0.12, z0 + h + 0.02), (R + 0.12, z0 + h + 0.28), (R - 0.5, z0 + h + 0.42)], 0, 0, P, 28, smooth=False
     )
     wa = math.radians(walk[1]) if walk else math.pi
-    gap = lambda a: min(
-        abs((a - b + math.pi) % math.tau - math.pi) for b in ((0.0, wa) if walk else (0.0,))
-    )  # angles measured from +Y to the left
+
+    def gap(a):
+        return min(
+            abs((a - b + math.pi) % math.tau - math.pi) for b in ((0.0, wa) if walk else (0.0,))
+        )  # angles measured from +Y to the left
+
     for i in range(seg * 2 if mk.lod == 0 else seg):
         n = seg * 2 if mk.lod == 0 else seg
         a = (i + 0.5) * math.tau / n
         if gap(a) < 0.80:
             continue
-        p = lambda q, r: (-r * math.sin(q), r * math.cos(q))
+
+        def p(q, r):
+            return (-r * math.sin(q), r * math.cos(q))
+
         d = math.pi / n * 0.92
         q = [p(a - d, R), p(a + d, R), p(a + d, R - 0.05), p(a - d, R - 0.05)]
         mk.prism(q, z0 - 0.02, z0 + h + 0.02, S if i % 2 else P, 'xy')
@@ -1379,7 +1417,10 @@ def jetbridge(mk, M, L=18.0, z0=4.2, z1=3.4, cab=70.0, walk=(), s='12', c=0):
         if g < 0.82:
             continue
         d = math.pi / n * 1.0
-        p = lambda w, o: (-o * math.sin(w), o * math.cos(w))
+
+        def p(w, o):
+            return (-o * math.sin(w), o * math.cos(w))
+
         q.prism([p(t - d, r), p(t + d, r), p(t + d, r - 0.06), p(t - d, r - 0.06)], 0, h + 0.22, P, 'xy')
     q.box(-1.55, 1.55, 0.9, 2.45, -0.30, 0, S, 0.02)
     q.box(-1.45, 1.45, 2.40, 2.62, -0.22, 0.02, M['rubber'], 0.04)

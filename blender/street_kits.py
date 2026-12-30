@@ -2,7 +2,7 @@
 Origin at ground level, +Z up, +X along the street, +Y towards the street from a wall."""
 
 import math, random
-from facade_kits import P3, SQ, flowerbox, scroll
+from facade_kits import scroll
 
 KITS = {}
 
@@ -55,7 +55,10 @@ def parasol(mk, M, r=1.5, c=0, h=2.45):
     for s in range(4):
         a = s * math.pi / 2
         ca, sa = math.cos(a), math.sin(a)
-        rot = lambda p: (p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca, p[2])
+
+        def rot(p):
+            return (p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca, p[2])
+
         U = [2 * i / n - 1 for i in range(n + 1)]
         _cloth(mk, [[rot(top(u, v)) for u in U] for v in V], m, True)
         e = [top(u, 1.0) for u in U]
@@ -139,7 +142,10 @@ def bulbs(mk, M, L=8.0, seed=0):
     """string of light bulbs across the street, along X, z 0 = fixing height"""
     n = 20 if mk.lod == 0 else 8
     sag = L * 0.06
-    f = lambda u: (-L / 2 + L * u, 0, -4 * sag * u * (1 - u))
+
+    def f(u):
+        return (-L / 2 + L * u, 0, -4 * sag * u * (1 - u))
+
     mk.tube([f(i / n) for i in range(n + 1)], 0.006, M['cable'], 4)
     k = round(L / 0.55)
     for i in range(1, k):
@@ -159,7 +165,10 @@ def bulbs(mk, M, L=8.0, seed=0):
 def garland(mk, M, L=8.0, seed=0):
     """paper bunting for the fair (fiestas)"""
     sag = L * 0.05
-    f = lambda u: (-L / 2 + L * u, 0, -4 * sag * u * (1 - u))
+
+    def f(u):
+        return (-L / 2 + L * u, 0, -4 * sag * u * (1 - u))
+
     mk.tube([f(i / 14) for i in range(15)], 0.004, M['letters'], 3)
     k = round(L / 0.30)
     rnd = random.Random(seed)
@@ -200,7 +209,7 @@ def planter(mk, M, st='square', seed=0):
         b -= 0.1
     n = (190 if mk.lod == 0 else 40 if mk.lod == 1 else 12) * (1 if a < 0.7 else 2)
     H = rnd.uniform(0.55, 1.0) if st != 'long' else 0.5
-    for i in range(n):  # leafy cards in a dome that starts on the soil
+    for _i in range(n):  # leafy cards in a dome that starts on the soil
         t = rnd.uniform(0, math.tau)
         u = rnd.random() ** 1.3
         q = math.sqrt(1 - u * u) * rnd.random() ** 0.4
@@ -228,9 +237,13 @@ def fountain_big(mk, M, r=2.6):
     """octagonal stone basin, turned column, two bowls with falling water"""
     s = M['stone']
     g = M['granite']
-    ring = lambda q: [
-        (q * math.cos(math.pi / 8 + k * math.pi / 4), q * math.sin(math.pi / 8 + k * math.pi / 4), 0) for k in range(8)
-    ]
+
+    def ring(q):
+        return [
+            (q * math.cos(math.pi / 8 + k * math.pi / 4), q * math.sin(math.pi / 8 + k * math.pi / 4), 0)
+            for k in range(8)
+        ]
+
     mk.prism([(p[0], p[1]) for p in ring(r + 0.55)], 0, 0.14, g, 'xy')
     mk.sweep(
         ring(r),
@@ -299,11 +312,14 @@ def fountain_big(mk, M, r=2.6):
 
     def thread(a, x0, dx, z0, dz, w):  # water that falls from the rim: a smooth bow that gets thinner, then drops
         c, q = math.cos(a), math.sin(a)
-        at = lambda t: (
-            (x0 + dx * t) * c,
-            (x0 + dx * t) * q,
-            z0 + 0.012 * math.sin(math.pi * min(1, t * 3)) - dz * t * t,
-        )
+
+        def at(t):
+            return (
+                (x0 + dx * t) * c,
+                (x0 + dx * t) * q,
+                z0 + 0.012 * math.sin(math.pi * min(1, t * 3)) - dz * t * t,
+            )
+
         end = rnd.uniform(0.72, 0.9) if near else 1
         T = [end * (j / n) for j in range(n + 1)]
         m = 5 if near else 3
@@ -366,7 +382,10 @@ def kiosk(mk, M, c=2, name='PRENSA'):
             for j in range(1, 4):
                 x, y = A[0] + (B[0] - A[0]) * j / 4, A[1] + (B[1] - A[1]) * j / 4
                 mk.tube([(x * 1.02, y * 1.02, 0.2), (x * 1.02, y * 1.02, 0.85)], 0.015, f, 5)
-    hx = lambda q, z: [(q * math.cos(k * math.pi / 3), q * math.sin(k * math.pi / 3), z) for k in range(6)]
+
+    def hx(q, z):
+        return [(q * math.cos(k * math.pi / 3), q * math.sin(k * math.pi / 3), z) for k in range(6)]
+
     rings = [
         hx(1.75, 2.52),
         hx(1.78, 2.72),
@@ -523,9 +542,12 @@ def bandstand(mk, M):
     """octagonal bandstand (templete) for the middle of a square"""
     R0 = 3.4
     st, ir = M['stone'], M['frame'][2]
-    O = lambda q: [
-        (q * math.cos(math.pi / 8 + k * math.pi / 4), q * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)
-    ]
+
+    def O(q):
+        return [
+            (q * math.cos(math.pi / 8 + k * math.pi / 4), q * math.sin(math.pi / 8 + k * math.pi / 4)) for k in range(8)
+        ]
+
     mk.prism(O(R0 + 0.1), 0, 0.9, st, 'xy')
     mk.prism(O(R0 + 0.25), 0.82, 0.95, M['cornice'], 'xy')
     mk.prism(O(R0 + 0.2), 0, 0.18, M['granite'], 'xy')

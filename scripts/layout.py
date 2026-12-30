@@ -109,10 +109,13 @@ class Layout:
                 roof = dict(roof)
                 e = roof.pop('axis', None)  # ridge direction -> eaves on the edges along it
                 R = ring(poly)
-                eaves = lambda R: [
-                    1 if abs(math.cos(math.atan2(b[1] - a[1], b[0] - a[0]) - e)) > 0.8 else 0
-                    for a, b in zip(R, R[1:] + R[:1])
-                ]
+
+                def eaves(R):
+                    return [
+                        1 if abs(math.cos(math.atan2(b[1] - a[1], b[0] - a[0]) - e)) > 0.8 else 0
+                        for a, b in zip(R, R[1:] + R[:1])
+                    ]
+
                 if e is not None:
                     roof['eaves'] = eaves(R)
                 if 'poly' in roof:

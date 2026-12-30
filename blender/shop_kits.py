@@ -6,7 +6,11 @@ import meshkit
 from facade_kits import outline, P3
 from shop_goods import Room, A, size
 
-PAINT = lambda M, c: M['front'].get(c) or M['gilt'] if c != 'steel' else M['steel']
+
+def PAINT(M, c):
+    return M['front'].get(c) or M['gilt'] if c != 'steel' else M['steel']
+
+
 DOOR = {'es': 'ABIERTO', 'en': 'OPEN', 'de': 'OFFEN'}
 VACANT = {'es': ('SE ALQUILA', 'LOCAL COMERCIAL'), 'en': ('TO LET', 'SHOP UNIT'), 'de': ('ZU VERMIETEN', 'LADENLOKAL')}
 
@@ -202,7 +206,7 @@ def shop_front(
         zt = zd - (0.045 if back else 0.005)
         for k in range(leaves):
             hinge = (
-                -1 if leaves == 2 and k == 0 or leaves == 1 and abs(d0 + a) < abs(d1 - a) else 1
+                -1 if (leaves == 2 and k == 0) or (leaves == 1 and abs(d0 + a) < abs(d1 - a)) else 1
             )  # at the side of the wall
             L = meshkit.Mesh(mk.lod)
             b = min(0.08, 0.05 + dp * 0.3) if st not in ('panel', 'stone', 'grid') else 0.05
@@ -371,7 +375,7 @@ def shop_sign(
     if mk.lod == 2:
         if st in ('letters', 'painted'):
             return
-        mk.box(x - a, x + a, 0, 0.06, z0, z1, bd if st != 'tile' else M['cornice'] if 'cornice' in M else bd)
+        mk.box(x - a, x + a, 0, 0.06, z0, z1, bd if st != 'tile' else M.get('cornice', bd))
         return
     if st == 'board':  # a painted fascia under a small cornice
         k = min(0.16, fh * 0.24)
@@ -657,11 +661,14 @@ def shop_blade(
         n, k = 12, 10 if near else 5  # the stripes wind around it
         for i in range(k):
             for j in range(n):
-                P = lambda a, b: (
-                    0.066 * math.cos(b * math.tau / n),
-                    0.16 + 0.066 * math.sin(b * math.tau / n),
-                    -0.30 + 0.6 * a / k,
-                )
+
+                def P(a, b):
+                    return (
+                        0.066 * math.cos(b * math.tau / n),
+                        0.16 + 0.066 * math.sin(b * math.tau / n),
+                        -0.30 + 0.6 * a / k,
+                    )
+
                 cell = ('c_red', 'c_white', 'c_blue', 'c_white')[(i + j // 1) % 12 // 3]
                 u = A.uv(cell)
                 q = ((u[0] + u[2]) / 2, (u[1] + u[3]) / 2)
@@ -766,7 +773,10 @@ def shop_awning(
     """slope: sun blind on folding arms; box: fixed, closed at the sides; dome: a ribbed half dome. c, c2: colours of the stripes"""
     a = w / 2
     n = max(4, 2 * round(w / 0.44) + 1) if c2 else max(1, round(w / 0.9))
-    cell = lambda i: 'c_' + (c2 if c2 and i % 2 else c)
+
+    def cell(i):
+        return 'c_' + (c2 if c2 and i % 2 else c)
+
     near = mk.lod == 0
     m = M['shop'][4]
 
@@ -792,16 +802,22 @@ def shop_awning(
 
     if mk.lod == 2:
         for i in range(n if c2 else 1):
-            e = lambda j: a - 2 * a * j / (n if c2 else 1)
+
+            def e(j):
+                return a - 2 * a * j / (n if c2 else 1)
+
             face([(e(i), 0.05, 0), (e(i + 1), 0.05, 0), (e(i + 1), d, -drop), (e(i), d, -drop)], cell(i))
         return
     if st == 'dome':
         k, g = 5 if near else 3, 12 if near else 6
-        P = lambda i, j: (
-            a * math.cos(math.pi * i / g) * (1 if j < k else 1),
-            0.03 + d * math.sin(math.pi * i / g) ** 0.8 * math.sin(math.pi / 2 * j / k),
-            -drop * (1 - math.cos(math.pi / 2 * j / k)) ** 1.0,
-        )
+
+        def P(i, j):
+            return (
+                a * math.cos(math.pi * i / g) * (1 if j < k else 1),
+                0.03 + d * math.sin(math.pi * i / g) ** 0.8 * math.sin(math.pi / 2 * j / k),
+                -drop * (1 - math.cos(math.pi / 2 * j / k)) ** 1.0,
+            )
+
         for i in range(g):
             for j in range(k):
                 face([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], cell(i))
@@ -813,8 +829,13 @@ def shop_awning(
             )
         return
     k = 8 if near and st == 'slope' else 1 if st == 'box' else 3
-    Y = lambda j: 0.05 + (d - 0.05) * j / k
-    Z = lambda j: -drop * j / k - (0.05 * math.sin(math.pi * j / k) if st == 'slope' else 0)
+
+    def Y(j):
+        return 0.05 + (d - 0.05) * j / k
+
+    def Z(j):
+        return -drop * j / k - (0.05 * math.sin(math.pi * j / k) if st == 'slope' else 0)
+
     for i in range(n):
         x0, x1 = a - 2 * a * i / n, a - 2 * a * (i + 1) / n
         for j in range(k):
@@ -1006,7 +1027,10 @@ def shop_stand(mk, M, kind, seed=0, lang='es', w=1.4):
             t = meshkit.Mesh(mk.lod)
             T = Room(t, M, outside=True)
             g = 0.24
-            P = lambda x, z, o=0.0: (x, g * (1 - z / 1.02) + 0.012 + o, z)
+
+            def P(x, z, o=0.0):
+                return (x, g * (1 - z / 1.02) + 0.012 + o, z)
+
             T.quad(P(b / 2, 0.08), P(-b / 2, 0.08), P(-b / 2, 0.95), P(b / 2, 0.95), c)
             for x0, x1, z0, z1 in (
                 (-b / 2 - 0.035, -b / 2, 0, 1.0),

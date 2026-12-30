@@ -6,7 +6,7 @@ that stands among blocks of flats keeps its garden."""
 
 import json, math, random
 from shapely import make_valid, union_all
-from shapely.geometry import LineString, MultiPoint, Point, Polygon
+from shapely.geometry import LineString, MultiPoint, Point
 from shapely.ops import substring, unary_union, voronoi_diagram
 from shapely.prepared import prep
 from shapely.strtree import STRtree
@@ -25,7 +25,10 @@ def blocks(ways, to_local):
         and w['tags'].get('footway') != 'crossing'
         and len(w['pts']) > 1
     ]
-    at = lambda p: (round(p[0], 1), round(p[1], 1))
+
+    def at(p):
+        return (round(p[0], 1), round(p[1], 1))
+
     use = {}
     for w in ways:
         for i, p in enumerate(w['pts']):

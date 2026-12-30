@@ -156,10 +156,9 @@ def hedge(mk, M, L=1.5, h=1.15):
     mk.box(-L / 2, L / 2, -w + q, w - q, 0, h - q - 0.02, M['hedge_core'])
     n, s = ((620, 0.20), (150, 0.38), (30, 0.80))[mk.lod]
     A = 2 * L * h + 2 * w * L + 2 * (2 * w * h)
-    for i in range(n):
+    for _i in range(n):
         f = rnd.random() * A
         e = rnd.uniform(-0.055, 0.02)
-        flat = False
         if f < 2 * L * h:
             x = rnd.uniform(-L / 2, L / 2)
             y = rnd.choice([-1, 1])

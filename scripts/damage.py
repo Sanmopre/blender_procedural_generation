@@ -118,7 +118,7 @@ def refine(P, N, U, M, near, edge, limit=600000):
     for _ in range(40):
         a, b = P, P[:, [1, 2, 0]]
         L = np.linalg.norm(b - a, axis=2)
-        long = L > edge
+        long = edge < L
         if long.any():
             i, k = np.nonzero(long)
             long[i, k] = near((a[i, k] + b[i, k]) / 2, L[i, k] / 2)
@@ -158,7 +158,10 @@ def torn(kept, gone):
         return np.zeros(0, int), np.zeros((0, 3)), np.zeros((0, 3))
     a, b, k = edges_of(kept)
     _, _, g = edges_of(gone)
-    pack = lambda x: x.view([('', x.dtype)] * 2).ravel()
+
+    def pack(x):
+        return x.view([('', x.dtype)] * 2).ravel()
+
     hit = np.isin(pack(np.ascontiguousarray(k)), pack(np.ascontiguousarray(g)))
     i = np.nonzero(hit)[0]
     return i // 3, a[i], b[i]
@@ -391,7 +394,10 @@ class Site:
         q = (np.asarray(xy, float) - (t['x0'], t['y0'])) / t['step']
         i = np.clip(np.floor(q).astype(int), 0, (t['nx'] - 2, t['ny'] - 2))
         f = np.clip(q - i, 0, 1)
-        h = lambda a, b: self.h[i[..., 1] + b, i[..., 0] + a]
+
+        def h(a, b):
+            return self.h[i[..., 1] + b, i[..., 0] + a]
+
         return (h(0, 0) * (1 - f[..., 0]) + h(1, 0) * f[..., 0]) * (1 - f[..., 1]) + (
             h(0, 1) * (1 - f[..., 0]) + h(1, 1) * f[..., 0]
         ) * f[..., 1]
@@ -512,9 +518,9 @@ class Collapsed:
     def __init__(self, house):
         rng = np.random.default_rng(house.seed + 1)
         self.house, self.seed = house, house.seed + 1
-        l, a, b, n, h = house.fronts[0]
+        l, a, b, n, _h = house.fronts[0]
         self.d, self.n = (b - a) / l, n
-        x0, y0, x1, y1 = house.area.bounds
+        _x0, _y0, _x1, _y1 = house.area.bounds
         rings = [np.array(q.exterior.simplify(1.0).coords)[:-1] for q in getattr(house.area, 'geoms', [house.area])]
         self.tall = [(c, rng.uniform(0.32, 0.72)) for c in np.concatenate(rings) if rng.random() < 0.55][
             :7
@@ -568,7 +574,7 @@ def broken(soup, model, shell, field, level, inner):
     keep = field(P.mean(1)) > 0
     keep[loose(P, keep, field)] = False
     for m in np.unique(M[keep]):
-        k = keep & (M == m)
+        k = keep & (m == M)
         soup.add(int(m), P[k], N[k], U[k])
     if level > 1:
         return
@@ -681,9 +687,17 @@ def rooms(soup, house, field, level):
                 ).reshape(-1, 4, 2)
                 m = q.mean(1)
                 door = l * rng.uniform(0.25, 0.7)
-                p3 = lambda e, o: np.stack(
-                    [a[0] + d[0] * e[..., 0] + n[0] * o, a[1] + d[1] * e[..., 0] + n[1] * o, house.base + e[..., 1]], -1
-                )
+
+                def p3(e, o):
+                    return np.stack(
+                        [
+                            a[0] + d[0] * e[..., 0] + n[0] * o,
+                            a[1] + d[1] * e[..., 0] + n[1] * o,
+                            house.base + e[..., 1],
+                        ],
+                        -1,
+                    )
+
                 on = (field(p3(m, 0)) > -0.04) & ~((np.abs(m[:, 0] - door) < 0.45) & (m[:, 1] < z + 2.05) & (l > 2.4))
                 paint = ROOMS[int(rng.integers(3))], ROOMS[int(rng.integers(3))]
                 soup.quads(paint[0], p3(q[on], 0.05)[:, ::-1], 3.0)
@@ -775,7 +789,7 @@ def heap(soup, house, site, level, height, where, rng, dense):
 
 def soot(soup, shell, field, house, rng, level):
     """smoke stains on the walls above and around the holes: a picture laid over the wall"""
-    P, N = shell[0], shell[1]
+    P, _N = shell[0], shell[1]
     if not len(P) or not isinstance(field, Damaged):
         return
     g = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
@@ -829,7 +843,7 @@ def make(model, house, site, levels, state):
             else:  # far away: something dark behind the hole
                 for g, p in zip(house.shapes, house.parts):
                     core(soup, g.buffer(-1.2), house.base, house.base + p['height'] - 3.2)
-            l, a, b, n, h = house.fronts[0]
+            _l, a, b, n, h = house.fronts[0]
             c = field.holes[0][0][:2]
             w = field.holes[0][1][0]
             front = LineString([a, b])
@@ -882,7 +896,10 @@ def core(soup, g, z0, z1):
         r = np.array(q.exterior.coords)
         r = r if q.exterior.is_ccw else r[::-1]
         a, b = r[:-1], r[1:]
-        e = lambda p, z: np.concatenate([p, np.full((len(p), 1), z)], 1)
+
+        def e(p, z):
+            return np.concatenate([p, np.full((len(p), 1), z)], 1)
+
         soup.quads('Damage_Rubble_Concrete', np.stack([e(a, z0), e(b, z0), e(b, z1), e(a, z1)], 1), 4)
         T = grid(q, 4.0)
         soup.add('Damage_Rubble_Concrete', np.concatenate([T, np.full(T.shape[:2] + (1,), z1)], -1), scale=4)
@@ -1013,7 +1030,10 @@ class Writer:
             }
         else:
             tex, _, tint, rough = OWN[m]
-            at = lambda k: os.path.join(ROOT, 'textures', f'{tex}_{k}.jpg')
+
+            def at(k):
+                return os.path.join(ROOT, 'textures', f'{tex}_{k}.jpg')
+
             out = {
                 'name': m,
                 'pbrMetallicRoughness': {
@@ -1088,7 +1108,7 @@ def run(glb, plan, site, out, only=None, states=STATES):
     os.makedirs(os.path.join(os.path.dirname(out) or '.', 'textures'), exist_ok=True)
     for st in sorted(plan['buildings'], key=lambda b: b['ref']):
         ref = str(st['ref'])
-        if not there.get(ref) or only and ref not in only:
+        if not there.get(ref) or (only and ref not in only):
             continue
         house = House(plan, site, st)
         levels = there[ref]

@@ -53,7 +53,7 @@ class S:
 
     def _bin(self, op, o, rev=False):
         a, b = (o, self) if rev else (self, o)
-        ov = isinstance(o, S) and o.is_vec or isinstance(o, tuple)
+        ov = (isinstance(o, S) and o.is_vec) or isinstance(o, tuple)
         if self.is_vec or ov:
             if op == 'MULTIPLY' and not (self.is_vec and ov):
                 v, f = (self, o) if self.is_vec else (o, self)

@@ -1,11 +1,11 @@
 """The shops: every kind complete, neighbours unlike each other, rooms inside their houses, nothing on the pavement in the way."""
 
-import json, math, os, random, re, sys
+import json, math, os, re, sys
 
 import pytest
 from shapely.geometry import Point, Polygon
 
-import facade, shop_atlas, shop_names, shop_views, shops, street_life
+import facade, shop_names, shop_views, shops, street_life
 from test_plans import ROOT, STYLES, plan
 
 LIFE = street_life.StreetLife

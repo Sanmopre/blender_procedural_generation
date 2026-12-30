@@ -47,7 +47,10 @@ def _figure(mk, M, v='man_walk', c=0):
     I = json.loads(str(F[v + '_info']))
     W = I['wear'].split()
     R = M['wear']
-    pick = lambda q: q[c % len(q)]
+
+    def pick(q):
+        return q[c % len(q)]
+
     top = pick(next(TOPS[w] for w in W if w in TOPS))
     legs = next((pick(LEGS[w]) for w in W if w in LEGS), top)
     hair = 'grey_hair' if I['age'] > 0.8 else pick(HAIR.get(I['skin'], HAIR[0])) + '_hair'

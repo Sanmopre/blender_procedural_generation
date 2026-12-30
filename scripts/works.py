@@ -62,7 +62,10 @@ class Works:
 
     def strip(self, m, path, ss, left, right, top, low):
         """a bar along the path between two offsets (left > right); every size is a number or a function of the distance"""
-        val = lambda q, s: q(s) if callable(q) else q
+
+        def val(q, s):
+            return q(s) if callable(q) else q
+
         v = []
         for s in ss:
             l, r = path.side(s, val(left, s)), path.side(s, val(right, s))
@@ -125,10 +128,13 @@ def treads(h, L):
     out, s, z = [], 0.0, h(0.0)
     end = max(h(L), z)
     while s < L - 0.05:
-        ahead = lambda d: max(h(min(s + d * i / 4, L)) for i in range(5))
-        if (s > 0 or not out) and ahead(0.45) > z + 0.005 or ahead(TREAD * 2) > z + RISER:
+
+        def ahead(d):
+            return max(h(min(s + d * i / 4, L)) for i in range(5))
+
+        if ((s > 0 or not out) and ahead(0.45) > z + 0.005) or ahead(TREAD * 2) > z + RISER:
             n = 0  # a flight: at least three steps, then as many as the ground asks for
-            while s < L - 0.05 and (ahead(TREAD * 1.5) > z or n < 3 and z < end - 0.02):
+            while s < L - 0.05 and (ahead(TREAD * 1.5) > z or (n < 3 and z < end - 0.02)):
                 rise = min(max(RISER, ahead(TREAD) - z), 0.19 if ahead(TREAD) - z < 0.3 else 9)
                 z = min(z + rise, max(end, ahead(TREAD))) if n else z + rise
                 e = min(s + TREAD, L)
@@ -170,7 +176,10 @@ def stairs(W, ways, terrain, build, keep_off, box):
             if any(zone.intersection(q).area > 0.25 * zone.area for q in taken) or zone.area < 0.5:
                 continue
             taken.append(zone)
-            h = lambda s: max(terrain(*path.side(s, o)) for o in (l, 0, -r)) + 0.05
+
+            def h(s):
+                return max(terrain(*path.side(s, o)) for o in (l, 0, -r)) + 0.05
+
             low = min(terrain(*path.side(s, o)) for s in ss for o in (l, 0, -r)) - 0.5
             steps = treads(h, path.L)
             for s0, s1, z in steps:  # the edge of a step stands out a little
@@ -180,7 +189,7 @@ def stairs(W, ways, terrain, build, keep_off, box):
             def level(s):
                 """the slope over the edges of the steps"""
                 k = next((i for i, q in enumerate(steps) if s <= q[1] + 1e-6), len(steps) - 1)
-                s0, s1, z = steps[k]
+                _s0, s1, z = steps[k]
                 nxt = steps[min(k + 1, len(steps) - 1)][2]
                 return z + (nxt - z) * min(max((s - s1 + 0.32) / 0.32, 0), 1)
 
@@ -335,7 +344,10 @@ def bridge(W, b, terrain, roads_below, box):
         [s for s in inside if a <= s <= a + 12.001] for a in inside[:-1:6]
     ]  # (small pieces, so that a district can be cut)
     parts = [p for p in parts if len(p) > 1]
-    under = lambda s: min(terrain(*path.side(s, o)) for o in (l, (l + r) / 2, r))
+
+    def under(s):
+        return min(terrain(*path.side(s, o)) for o in (l, (l + r) / 2, r))
+
     walk = 0.16 if b['cl'] is not None else 0.04
     for p in parts:
         W.strip(CONCRETE, path, p, l, r, lambda s: z(s) - 0.02, lambda s: z(s) - 0.75)
@@ -352,7 +364,7 @@ def bridge(W, b, terrain, roads_below, box):
         for o in (l + 0.05, r - 0.05):
             W.railing(path, p[0], p[-1], o, lambda s: z(s) + walk + 0.12)
     if b['cl'] is not None:  # markings
-        for off, n, half in b['lanes']:
+        for off, n, _half in b['lanes']:
             for k in range(1, n):
                 o = off - n * 1.65 + k * 3.3
                 s = a0 + 1
@@ -372,8 +384,11 @@ def bridge(W, b, terrain, roads_below, box):
             for p in parts:
                 for d in (0.12, -0.12):
                     W.strip('paint', path, p, o + d + 0.05, o + d - 0.05, lambda q: z(q) + 0.026, lambda q: z(q) + 0.01)
+
     # what carries it: solid ends where there is little room below, arches or piers between them
-    clear = lambda s: z(s) - 0.75 - under(s)
+    def clear(s):
+        return z(s) - 0.75 - under(s)
+
     low = [s for s in inside if clear(s) < 2.6]
     opened = [s for s in inside if clear(s) >= 2.6]
     for p, q in zip(inside, inside[1:]):
@@ -439,9 +454,15 @@ def bridge(W, b, terrain, roads_below, box):
             crown = min(z(a), z(c), z((a + c) / 2)) - 0.95
             span = c - a
             foot = max(min(under(a), under(c)) + 1.0, crown - span * 0.62)
-            curve = lambda s: foot + (crown - foot) * (1 - (2 * (s - a) / span - 1) ** 2)
+
+            def curve(s):
+                return foot + (crown - foot) * (1 - (2 * (s - a) / span - 1) ** 2)
+
             q = [a + span * i / 20 for i in range(21)]
-            thick = lambda s: 0.75 + 0.7 * abs(2 * (s - a) / span - 1)
+
+            def thick(s):
+                return 0.75 + 0.7 * abs(2 * (s - a) / span - 1)
+
             for o in ribs:
                 for j in (0, 5, 10, 15):
                     W.strip(
@@ -551,7 +572,10 @@ def retaining(W, inner, street, build, keep_off, box, terrain, grid, green):
                 tops = [f + min(max(rise[i + n], 0.8), 6) + 0.25 if up else f + 0.95 for n, f in enumerate(foot)]
                 tops = [sum(tops[max(0, n - 2) : n + 3]) / len(tops[max(0, n - 2) : n + 3]) for n in range(len(tops))]
                 far = [foot[n] + rise[i + n] for n in range(len(run))]
-                pick = lambda rows: lambda s: rows[min(range(len(run)), key=lambda n: abs(run[n] - s))]
+
+                def pick(rows):
+                    return lambda s: rows[min(range(len(run)), key=lambda n: abs(run[n] - s))]
+
                 top, down = pick(tops), pick([min(a, b) - 0.8 for a, b in zip(foot, far)])
                 stuff = 'grass' if meadow.contains(Point(path.side(run[len(run) // 2], 1.5))) else 'dirt'
                 for n in range(0, len(run) - 1, 10):

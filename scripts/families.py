@@ -393,7 +393,7 @@ def edge(F, g, st):
 
 
 def house(F, g, st):
-    rnd, L, gh, H = F.rnd, g['L'], st['ground_h'], st['upper_h']
+    rnd, L, _gh, _H = F.rnd, g['L'], st['ground_h'], st['upper_h']
     front, low = g['front'], g['z0'] < 0.01
     gutters(F, g)
     if low:
@@ -507,7 +507,7 @@ def cottage(F, g, st):
                     F.put('door_hood', u, 2.32, w=1.6, tile=st['roof_mat'] if st['roof_mat'] != 5 else 3)
                 continue
             if st['shops'] and front == 1 and f == 0 and bw > 2.4:
-                F.shop(u, bw - 0.1, gh, 'cottage')
+                F.shop(u, bw - 0.1, st["ground_h"], 'cottage')
                 continue
             if front != 1 and rnd.random() < (0.45 if front == 0 else 0.2):
                 continue
@@ -520,7 +520,7 @@ def cottage(F, g, st):
                 F.put('shutters', u, z, w=w, h=h, z=s, fr=[2, 4, 1, 3, 4, 2][st.get('accent', 0)])
             if front == 1 and rnd.random() < 0.7:
                 F.put('box_flowers', u, z + s + 0.02, w=w, seed=rnd.randrange(6), out=0.02)
-    if low and (front == 1 and rnd.random() < 0.45 or front == 0 and rnd.random() < 0.5) and L > 4:
+    if low and ((front == 1 and rnd.random() < 0.45) or (front == 0 and rnd.random() < 0.5)) and L > 4:
         F.put(
             'ivy',
             0.9 if rnd.random() < 0.5 else L - 0.9,
@@ -534,7 +534,7 @@ def cottage(F, g, st):
 def timber(F, g, st):
     """half-timbering: a frame of posts, sill and lintel rails per bay, laid on the render"""
     rnd, L, gh, H = F.rnd, g['L'], st['ground_h'], st['upper_h']
-    low, z1 = g['z0'] < 0.01, g['z1']
+    low, _z1 = g['z0'] < 0.01, g['z1']
     gutters(F, g, 'timber')
     if not g['roof']:
         parapet(F, g, st, f'wall:{st["wall_mat"]}', 'stone', 0.5)
@@ -686,7 +686,7 @@ def barn(F, g, st):
 
 # ======================================================================== industry
 def shed(F, g, st):
-    rnd, L, z1, front, low = F.rnd, g['L'], g['z1'], g['front'], g['z0'] < 0.01
+    _rnd, L, z1, front, low = F.rnd, g['L'], g['z1'], g['front'], g['z0'] < 0.01
     acc = ['sign:2', 'sign:0', 'cont_lid:0', 'sign:1', 'frame:4', 'frame:3'][st.get('accent', 0)]
     if g['part_role'] == 'office':
         parapet(F, g, st, 'wall:32', 'steel', 0.4)
@@ -747,7 +747,7 @@ def shed(F, g, st):
 
 
 def factory(F, g, st):
-    rnd, L, gh, H, low = F.rnd, g['L'], st['ground_h'], st['upper_h'], g['z0'] < 0.01
+    _rnd, L, gh, H, low = F.rnd, g['L'], st['ground_h'], st['upper_h'], g['z0'] < 0.01
     wall = f'wall:{st["wall_mat"]}'
     parapet(F, g, st, wall, 'stone', 0.9)
     if not g['win'] or L < 1.6:
@@ -791,7 +791,7 @@ def factory(F, g, st):
 
 # ======================================================================== seaside
 def medit(F, g, st):
-    rnd, L, gh, H = F.rnd, g['L'], st['ground_h'], st['upper_h']
+    rnd, L, gh, _H = F.rnd, g['L'], st['ground_h'], st['upper_h']
     wall = f'wall:{st["wall_mat"]}'
     street = g['street']
     low = g['z0'] < 0.01
@@ -866,7 +866,6 @@ def resort(F, g, st):
     wall = f'wall:{st["wall_mat"]}'
     street = g['street']
     z1 = g['z1']
-    low = g['z0'] < 0.01
     F.strip(wall, 0, L, -0.2, 0, z1 - 0.05, z1 + 0.5, 2)
     F.strip('cornice', -0.05, L + 0.05, -0.25, 0.06, z1 + 0.5, z1 + 0.58, 2)
     if street:
@@ -988,7 +987,7 @@ def sawtooth(F, poly, z, st, bid):
         s = 0.6 + (i + 0.5) * q
         F.decor.append(
             {
-                'k': 'sawtooth|{"L": %.2f, "w": %.2f}' % (D - 1.2, q),
+                'k': 'sawtooth|{{"L": {:.2f}, "w": {:.2f}}}'.format(D - 1.2, q),
                 'p': [round(e[0][0] + ux * s - uy * D / 2, 3), round(e[0][1] + uy * s + ux * D / 2, 3), z],
                 'yaw': round(math.atan2(uy, ux), 4),
                 'bid': bid,

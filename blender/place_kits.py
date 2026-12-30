@@ -1,7 +1,6 @@
 """Things that stand around in the styles: streets, gardens, villages, yards, beach. Origin on the ground, +Y = front."""
 
 import math, random
-from facade_kits import SQ
 from street_kits import _cloth
 from vehicle_kits import loft
 
@@ -275,9 +274,12 @@ def bbq(mk, M):
     D = M['plastic_dark']
     S = M['chrome']
     near = mk.lod == 0
-    arc = lambda a, b, n, z, k: [
-        (0.285 * math.cos(a + (b - a) * i / n), z + k * 0.285 * math.sin(a + (b - a) * i / n)) for i in range(n + 1)
-    ]
+
+    def arc(a, b, n, z, k):
+        return [
+            (0.285 * math.cos(a + (b - a) * i / n), z + k * 0.285 * math.sin(a + (b - a) * i / n)) for i in range(n + 1)
+        ]
+
     mk.lathe([(0.06, 0.565)] + arc(-1.36, 0, 7, 0.83, 0.93), 0, 0, D, 28)
     mk.lathe([(0.292, 0.828), (0.295, 0.838), (0.292, 0.846)], 0, 0, S, 28)
     mk.lathe(arc(0, 1.5, 7, 0.846, 0.84) + [(0.003, 1.086)], 0, 0, D, 28)
@@ -422,7 +424,10 @@ def lounger(mk, M, x, y, seed=0, yaw=0.0, z=0.0):
 @kit
 def trampoline(mk, M):
     n = 24 if mk.lod == 0 else 12
-    ring = lambda r, z: [(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n), z) for k in range(n)]
+
+    def ring(r, z):
+        return [(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n), z) for k in range(n)]
+
     mk.lathe([(1.55, 0.70), (1.55, 0.72)], 0, 0, M['plastic_dark'], n, smooth=False)
     mk.lathe([(1.55, 0.69), (1.86, 0.69), (1.86, 0.76), (1.55, 0.76)], 0, 0, M['cloth'][1], n, smooth=False)
     for k in range(6):
@@ -519,11 +524,14 @@ def mailbox(mk, M, num=1):
     mk.box(-0.045, 0.045, -0.045, 0.045, -0.2, 1.02, W, 0.008)
     mk.box(-0.035, 0.035, -0.24, 0.24, 0.985, 1.03, W, 0.006)
     mk.prism([(0.045, 0.70), (0.045, 0.77), (0.19, 0.985), (0.25, 0.985)], -0.02, 0.02, W, 'yz')
-    O = lambda k, y: [
-        (a * k, y, 1.03 + 0.09 + (b - 0.09) * k)
-        for a, b in [(-0.095, 0), (0.095, 0)]
-        + [(0.095 * math.cos(i * math.pi / n), 0.125 + 0.095 * math.sin(i * math.pi / n)) for i in range(n + 1)]
-    ]
+
+    def O(k, y):
+        return [
+            (a * k, y, 1.03 + 0.09 + (b - 0.09) * k)
+            for a, b in [(-0.095, 0), (0.095, 0)]
+            + [(0.095 * math.cos(i * math.pi / n), 0.125 + 0.095 * math.sin(i * math.pi / n)) for i in range(n + 1)]
+        ]
+
     mk.skin([O(1, -0.25), O(1, 0.24)], m, crease=0.6)
     mk.skin([O(1.03, 0.235), O(1.04, 0.24), O(1.04, 0.252), O(0.99, 0.26)], m, crease=0.6)
     mk.box(0.095, 0.108, 0.04, 0.056, 1.14, 1.33, M['sign'][0], 0.002)
@@ -551,7 +559,10 @@ def wheelie(mk, M, c=0):
     l = M['cont_lid'][[2, 0, 1][c]]
     n = (4, 2, 1)[mk.lod]
     near = mk.lod == 0
-    R = lambda a, b, z, y=0.0, r=0.05: rounded(a, b, r, z, n, 0, y)
+
+    def R(a, b, z, y=0.0, r=0.05):
+        return rounded(a, b, r, z, n, 0, y)
+
     mk.skin(
         [
             R(0.205, 0.215, 0.03, 0.03),
@@ -820,10 +831,13 @@ def hay_bale(mk, M, st=0):
     r = 0.72
     n = (32, 14, 8)[mk.lod]
     wob = [1 + rnd.uniform(-0.012, 0.012) * near for _ in range(n)]
-    O = lambda x, q: [
-        (x, q * wob[i] * math.cos(i * math.tau / n), r * 0.985 + q * wob[i] * math.sin(i * math.tau / n))
-        for i in range(n)
-    ]
+
+    def O(x, q):
+        return [
+            (x, q * wob[i] * math.cos(i * math.tau / n), r * 0.985 + q * wob[i] * math.sin(i * math.tau / n))
+            for i in range(n)
+        ]
+
     mk.skin(
         [
             O(-0.58, 0.10),
@@ -915,7 +929,10 @@ def sheep(mk, M, seed=0):
     mk.tube([A, tuple(a + 0.55 * q for a, q in zip(A, d))], 0.105 if near else 0.10, W, 12)
     pitch = -1.05 if g else -0.42
     c, s = math.cos(pitch), math.sin(pitch)
-    hd = lambda u, v, x: (x, E[1] + u * c - v * s, E[2] + u * s + v * c)  # along the nose, up, across
+
+    def hd(u, v, x):
+        return (x, E[1] + u * c - v * s, E[2] + u * s + v * c)  # along the nose, up, across
+
     HEAD = [
         (-0.13, 0.0, 0.055, 0.060),
         (-0.09, 0.005, 0.073, 0.082),
@@ -960,7 +977,7 @@ def sheep(mk, M, seed=0):
             for q in (-1, 1):
                 e = hd(-0.005, 0.028, q * 0.069)
                 mk.lathe([(0.002, -0.009), (0.010, 0), (0.002, 0.009)], *e[:2], M['petal'][3], 6, z=e[2])
-    for i, (x, y) in enumerate(((-0.115, -0.30), (0.115, -0.27), (-0.11, 0.25), (0.11, 0.29))):
+    for _i, (x, y) in enumerate(((-0.115, -0.30), (0.115, -0.27), (-0.11, 0.25), (0.11, 0.29))):
         b = -0.03 if y < 0 else 0.0
         P = [(x, y, 0.47), (x, y + b, 0.27), (x, y + b * 0.4, 0.07), (x, y + 0.01, 0.035)]
         r = (0.052, 0.027, 0.022, 0.030)
@@ -1105,7 +1122,6 @@ def silo(mk, M, r=2.4, h=10.0, st=0):
 @kit
 def pallets(mk, M, seed=0):
     """stack of pallets, or a pallet with wrapped boxes"""
-    rnd = random.Random(seed)
     w = M['fence_wood'][0]
 
     def pal(z):
@@ -1242,7 +1258,10 @@ def chainlink(mk, M, L=2.5):
                 z1 = h - (b - L)
                 b = L
             if z1 - z0 > 0.05:
-                x = lambda u: s * (u - L / 2)
+
+                def x(u):
+                    return s * (u - L / 2)
+
                 mk.tube([(x(a), 0, 0.08 + z0), (x(b), 0, 0.08 + z1)], 0.004, f, 3)
 
 
@@ -1296,9 +1315,10 @@ def pipe_rack(mk, M, L=10.0):
 def sea(mk, M, w=60.0, d=20.0, z=0):
     """gently swelling water with a line of foam at the +Y edge"""
     nx, ny = (60, 26) if mk.lod == 0 else (24, 10)
-    H = lambda x, y: (
-        0.06 * math.sin(x * 0.7 + y * 0.9) + 0.05 * math.sin(y * 1.7 - x * 0.25) + 0.025 * math.sin(x * 2.3)
-    )
+
+    def H(x, y):
+        return 0.06 * math.sin(x * 0.7 + y * 0.9) + 0.05 * math.sin(y * 1.7 - x * 0.25) + 0.025 * math.sin(x * 2.3)
+
     vs = [
         (
             -w / 2 + w * i / nx,
@@ -1323,7 +1343,10 @@ def surf(mk, M, w=60.0, amp=1.2, seed=0, z=0.0):
     """ragged band of foam"""
     rnd = random.Random(seed)
     n = 150 if mk.lod == 0 else 50
-    f = lambda x: amp * (math.sin(x * 0.21 + seed) + 0.4 * math.sin(x * 0.77 + 2 * seed))
+
+    def f(x):
+        return amp * (math.sin(x * 0.21 + seed) + 0.4 * math.sin(x * 0.77 + 2 * seed))
+
     a, b = [], []
     for i in range(n + 1):
         x = -w / 2 + w * i / n
@@ -1378,14 +1401,17 @@ def beach_set(mk, M, c=0):
         n = (28, 14, 8)[mk.lod]
         S = M['straw']
         mk.tube([(0, 0, -0.3), (0, 0, 2.6)], 0.045, M['fence_wood'][0], 10)
-        ring = lambda r, z, w=0.0: [
-            (
-                r * (1 + w * rnd.uniform(-0.5, 0.5)) * math.cos(i * math.tau / n),
-                r * (1 + w * rnd.uniform(-0.5, 0.5)) * math.sin(i * math.tau / n),
-                z + w * rnd.uniform(-0.4, 0.4),
-            )
-            for i in range(n)
-        ]
+
+        def ring(r, z, w=0.0):
+            return [
+                (
+                    r * (1 + w * rnd.uniform(-0.5, 0.5)) * math.cos(i * math.tau / n),
+                    r * (1 + w * rnd.uniform(-0.5, 0.5)) * math.sin(i * math.tau / n),
+                    z + w * rnd.uniform(-0.4, 0.4),
+                )
+                for i in range(n)
+            ]
+
         w = 0.06 if near else 0  # three coats of thatch, each hangs over the one below
         coats = (
             ((1.46, 1.86, 0.84, 2.36), (0.98, 2.16, 0.44, 2.66), (0.56, 2.48, 0.06, 2.92))
@@ -1436,11 +1462,14 @@ def beach_set(mk, M, c=0):
         n = 8
         q = 3 if near else 1
         V = (0, 0.25, 0.5, 0.75, 1) if near else (0, 0.5, 1)
-        P = lambda u, a, d: (
-            1.25 * u * math.cos(a) * d,
-            1.25 * u * math.sin(a) * d,
-            2.42 - 0.46 * u**1.6 - (1 - d) * 0.55 * u,
-        )
+
+        def P(u, a, d):
+            return (
+                1.25 * u * math.cos(a) * d,
+                1.25 * u * math.sin(a) * d,
+                2.42 - 0.46 * u**1.6 - (1 - d) * 0.55 * u,
+            )
+
         for k in range(n):  # one gore after the other, drawn in between the ribs
             m = M['cloth'][[0, 2, 1][c % 3] if k % 2 else 0]
             A = [(k + j / q) * math.tau / n for j in range(q + 1)]
@@ -1478,12 +1507,15 @@ def towel_spot(mk, M, c=0, seed=0):
     nx = (10, 2, 1)[mk.lod]
     rnd = random.Random(seed + c * 7)
     ph = [rnd.uniform(0, 6.28) for _ in range(4)]
-    h = lambda x, y: (
-        0.016
-        + 0.010 * math.sin(3.1 * x + 2.2 * y + ph[0])
-        + 0.008 * math.sin(7 * y - 2 * x + ph[1])
-        + (0.012 * math.sin(11 * x + ph[2]) if near else 0) * abs(y)
-    )
+
+    def h(x, y):
+        return (
+            0.016
+            + 0.010 * math.sin(3.1 * x + 2.2 * y + ph[0])
+            + 0.008 * math.sin(7 * y - 2 * x + ph[1])
+            + (0.012 * math.sin(11 * x + ph[2]) if near else 0) * abs(y)
+        )
+
     V = (
         [j / 20 for j in range(21)]
         if near
@@ -1599,7 +1631,10 @@ def beach_bar(mk, M, name='LA OLA'):
         (a - 0.3, -b + 0.06, 2.2),
         M['display'][4],
     )
-    R = lambda k, z: [(-(a + k), -(b + k), z), (a + k, -(b + k), z), (a + k, b + k, z), (-(a + k), b + k, z)]
+
+    def R(k, z):
+        return [(-(a + k), -(b + k), z), (a + k, -(b + k), z), (a + k, b + k, z), (-(a + k), b + k, z)]
+
     loft(mk, [R(0.75, 2.35), R(0.78, 2.62), R(-0.4, 3.6), R(-1.2, 3.95)], M['straw'], smooth=False)
     mk.box(-1.3, 1.3, b + 0.62, b + 0.68, 2.45, 2.95, t, 0.01)
     mk.text(name, 0.36, M['letters'], 0, b + 0.68, 2.7, 0.03, 2.3)
@@ -1614,10 +1649,16 @@ def barrel(mk, M):
     """oak barrel with bowed staves, hoops and a bung"""
     w = M['fence_wood'][0]
     n = (24, 12, 8)[mk.lod]
-    R = lambda z: 0.245 + 0.080 * (1 - ((z - 0.45) / 0.45) ** 2)
+
+    def R(z):
+        return 0.245 + 0.080 * (1 - ((z - 0.45) / 0.45) ** 2)
+
     near = mk.lod == 0
     Z = (0, 0.06, 0.16, 0.30, 0.45, 0.60, 0.74, 0.84, 0.90) if near else (0, 0.2, 0.45, 0.7, 0.90)
-    ring = lambda q, z: [(q * math.cos(i * math.tau / n), q * math.sin(i * math.tau / n), z) for i in range(n)]
+
+    def ring(q, z):
+        return [(q * math.cos(i * math.tau / n), q * math.sin(i * math.tau / n), z) for i in range(n)]
+
     mk.skin([ring(R(z), z) for z in Z] + [ring(0.225, 0.90), ring(0.222, 0.865)], w, crease=0.5)
     for z in (0.045, 0.16, 0.29, 0.61, 0.74, 0.855):
         h = 0.020 if abs(z - 0.45) < 0.3 else 0.024
@@ -1642,22 +1683,25 @@ def road_barrier(mk, M):
     c = M['wall'][29]
     near = mk.lod == 0
     e = 0.025 if near else 0
-    P = lambda i: [
-        (-0.30 + i, 0.0),
-        (0.30 - i, 0),
-        (0.30 - i, 0.075),
-        (0.285 - i, 0.09),
-        (0.145 - i, 0.31),
-        (0.13 - i, 0.35),
-        (0.095 - i, 0.80 - i),
-        (0.08 - i, 0.82 - i),
-        (-0.08 + i, 0.82 - i),
-        (-0.095 + i, 0.80 - i),
-        (-0.13 + i, 0.35),
-        (-0.145 + i, 0.31),
-        (-0.285 + i, 0.09),
-        (-0.30 + i, 0.075),
-    ]
+
+    def P(i):
+        return [
+            (-0.30 + i, 0.0),
+            (0.30 - i, 0),
+            (0.30 - i, 0.075),
+            (0.285 - i, 0.09),
+            (0.145 - i, 0.31),
+            (0.13 - i, 0.35),
+            (0.095 - i, 0.80 - i),
+            (0.08 - i, 0.82 - i),
+            (-0.08 + i, 0.82 - i),
+            (-0.095 + i, 0.80 - i),
+            (-0.13 + i, 0.35),
+            (-0.145 + i, 0.31),
+            (-0.285 + i, 0.09),
+            (-0.30 + i, 0.075),
+        ]
+
     X = [(-1.0, e), (-1.0 + e, 0), (1.0 - e, 0), (1.0, e)] if near else [(-1.0, 0), (1.0, 0)]
     mk.skin([[(x, y, z) for y, z in P(i)] for x, i in X], c, crease=0.3)
     if mk.lod < 2:

@@ -10,7 +10,7 @@ writes data/gen/<name>_{buildings,streets,zones}.json; then, like scripts/genera
 --build runs those two and Blender (out/<name>.blend, out/<name>_*.png); --photos aerial,street picks the photos
 """
 
-import json, math, os, random, subprocess, sys
+import json, os, random, subprocess, sys
 import style_map
 
 ROOT = style_map.ROOT
@@ -139,9 +139,10 @@ def main():
     out = os.path.join(ROOT, 'data', 'gen')
     os.makedirs(out, exist_ok=True)
     os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)
-    dump = lambda part, o: json.dump(
-        o, open(os.path.join(out, f'{name}_{part}.json'), 'w', encoding='utf-8'), ensure_ascii=False
-    )
+
+    def dump(part, o):
+        return json.dump(o, open(os.path.join(out, f'{name}_{part}.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+
     dump('buildings', {**meta, 'buildings': buildings})
     dump('zones', zones)
     dump(

@@ -31,7 +31,10 @@ def picture(mk, M, name, x=0.0, y=0.0, z=0.0, s=1.0, tilt=0.0):
     w, h = atlas.size(name)
     w, h = w * s / 2, h * s
     c, q = math.cos(tilt), math.sin(tilt)
-    P = lambda u, v: (x + u * c - v * q, y, z + u * q + v * c)
+
+    def P(u, v):
+        return (x + u * c - v * q, y, z + u * q + v * c)
+
     mk.card(P(w, 0), P(-w, 0), P(-w, h), P(w, h), M[atlas.CELL[name][0]], atlas.uv(name))
 
 
@@ -45,7 +48,10 @@ def bicycle(mk, M, st='city', c=0, basket=0, tip=0.0):
     R = 0.335
     A, F, B = (-0.52, R), (0.55, R), (-0.07, 0.285)
     seat, top, low = (-0.24, 0.74), (0.345, 0.87), (0.385, 0.73)
-    T = lambda pts, r, m, n=8, y=0.0: mk.tube([(x, y, z) for x, z in pts], r, m, n)
+
+    def T(pts, r, m, n=8, y=0.0):
+        return mk.tube([(x, y, z) for x, z in pts], r, m, n)
+
     n = (30, 16, 9)[mk.lod]
     for x, z in (A, F):
         mk.tube(ring(R - 0.018, x, z, n), 0.018 if st == 'city' else 0.022, k, 7, closed=True)
@@ -250,14 +256,17 @@ def moped(mk, M, c=0, case=0, screen=0):
     """step-through motor scooter on its stand, 1.8 m long"""
     p, b, s = M['paint_car'][c], M['plastic_dark'], M['steel']
     n = (14, 10, 6)[mk.lod]
-    oval = lambda x, z, w, h, e=2.6: [
-        (
-            x,
-            w * math.copysign(abs(math.cos(a)) ** (2 / e), math.cos(a)),
-            z + h * math.copysign(abs(math.sin(a)) ** (2 / e), math.sin(a)),
-        )
-        for a in ((k + 0.5) * math.tau / n for k in range(n))
-    ]
+
+    def oval(x, z, w, h, e=2.6):
+        return [
+            (
+                x,
+                w * math.copysign(abs(math.cos(a)) ** (2 / e), math.cos(a)),
+                z + h * math.copysign(abs(math.sin(a)) ** (2 / e), math.sin(a)),
+            )
+            for a in ((k + 0.5) * math.tau / n for k in range(n))
+        ]
+
     for x in (-0.60, 0.64):
         mk.lathe(
             [(0.13, -0.05), (0.215, -0.048), (0.236, -0.022), (0.236, 0.022), (0.215, 0.048), (0.13, 0.05)],
@@ -312,10 +321,12 @@ def moped(mk, M, c=0, case=0, screen=0):
         (0.35, 0.84, 0.15),
         (0.325, 0.90, 0.09),
     ]
-    sec = lambda x, z, w: (
-        [(x + 0.075 * (1 - (q / 5) ** 2), w * q / 5, z) for q in range(-5, 6)]
-        + [(x + 0.03 - 0.045 * (q / 5) ** 2, w * 0.96 * q / 5, z) for q in range(5, -6, -1)]
-    )
+
+    def sec(x, z, w):
+        return [(x + 0.075 * (1 - (q / 5) ** 2), w * q / 5, z) for q in range(-5, 6)] + [
+            (x + 0.03 - 0.045 * (q / 5) ** 2, w * 0.96 * q / 5, z) for q in range(5, -6, -1)
+        ]
+
     loft(mk, [sec(*q) for q in H], p)
     mk.box(0.30, 0.345, -0.13, 0.13, 0.50, 0.74, b, 0.02)
     loft(
@@ -522,7 +533,7 @@ def kegs(mk, M, seed=0):
         (0.05, 0.49),
     ]
     at = [(-0.44, 0.22, 0), (0, 0.22, 0), (0.44, 0.24, 0), (-0.22, 0.22, 0.562), (0.22, 0.23, 0.562)][: 3 + seed % 3]
-    for i, (x, y, z) in enumerate(at):
+    for _i, (x, y, z) in enumerate(at):
         mk.lathe(P, x, y, M['keg'], 20, z=z)
         mk.lathe(
             [(0.206, 0.33), (0.2065, 0.335), (0.2065, 0.42), (0.206, 0.425)],
@@ -539,7 +550,7 @@ def kegs(mk, M, seed=0):
 @kit
 def gas_bottles(mk, M, seed=0):
     """orange butane bottles at a door"""
-    for i, (x, y) in enumerate(((-0.17, 0.17), (0.16, 0.18), (0.0, 0.47))[: 2 + seed % 2]):
+    for _i, (x, y) in enumerate(((-0.17, 0.17), (0.16, 0.18), (0.0, 0.47))[: 2 + seed % 2]):
         mk.lathe(
             [
                 (0.12, 0),
@@ -693,7 +704,10 @@ def works_fence(mk, M, L=2.0, st=0, lamp=0):
 def cone(mk, M, tip=0):
     b = len(mk.v)
     mk.box(-0.19, 0.19, -0.19, 0.19, 0, 0.035, M['rubber'], 0.012)
-    r = lambda z: 0.13 - 0.105 * (z - 0.035) / 0.67
+
+    def r(z):
+        return 0.13 - 0.105 * (z - 0.035) / 0.67
+
     for z0, z1, m in (
         (0.035, 0.28, 'works_red'),
         (0.28, 0.42, 'letters'),
@@ -710,7 +724,7 @@ def cone(mk, M, tip=0):
 def works_sign(mk, M, n='works', h=0.55):
     """sign on a folding stand, looking to +Y"""
     s = M['alu_dark']
-    w, q = atlas.size(n)
+    _w, q = atlas.size(n)
     for x in (-0.26, 0.26):
         mk.tube([(x, 0.30, 0.012), (x * 0.8, 0.02, h + q * 0.5), (x, -0.34, 0.012)], 0.013, s, 5)
     mk.tube([(-0.26, 0.30, 0.02), (0.26, 0.30, 0.02)], 0.010, s, 4)
@@ -744,11 +758,13 @@ def trench(mk, M, L=2.4, w=0.8, d=0.75):
     for k, (z0, z1, m) in enumerate(
         ((0.0, -0.09, M['concrete']), (-0.09, -0.24, M['g_gravel']), (-0.24, -d, M['dirt']))
     ):
-        P = lambda k, z: [
-            (x * (1 - (1 - wob[k][i]) * 0.35), y * wob[k][i], z + (rnd.uniform(-0.02, 0.02) if 0 < k < 3 else 0))
-            for i, (x, y) in enumerate(edge)
-        ]
-        r = random.Random(k)
+
+        def P(k, z):
+            return [
+                (x * (1 - (1 - wob[k][i]) * 0.35), y * wob[k][i], z + (rnd.uniform(-0.02, 0.02) if 0 < k < 3 else 0))
+                for i, (x, y) in enumerate(edge)
+            ]
+
         top = P(k, z0)
         bot = P(k + 1, z1)
         mk.add(top + bot, [(i, (i + 1) % N, N + (i + 1) % N, N + i) for i in range(N)], m, closed=False)
@@ -918,7 +934,7 @@ def skip(mk, M, c=0, seed=0):
     mk.box(-a + 0.10, a - 0.10, -b + t, b - t, h - 0.34, h - 0.26, M['concrete'])
     n = 14 if mk.lod == 0 else 7
     q = n // 2
-    ph = rnd.uniform(0, 6)  # the load
+    rnd.uniform(0, 6)  # (not used; the numbers after it stay the same)
     g = [
         (
             (a - 0.08) * (2 * i / n - 1),
@@ -1014,7 +1030,10 @@ def scaffold(mk, M, n=3, bay=2.4, k=4, net=1, firm=0, seed=0):
     top = Z[-1] + 1.05
     s = M['steel']
     r = 8 if mk.lod == 0 else 6
-    T = lambda a, b, q=0.024, m=s: mk.tube([a, b], q, m, r)
+
+    def T(a, b, q=0.024, m=s):
+        return mk.tube([a, b], q, m, r)
+
     for x in X:
         for y in (0, D):
             T((x, y, 0.06), (x, y, top if y else Z[-1] + 0.05))

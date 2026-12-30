@@ -75,7 +75,7 @@ def choose_style(ref, year, use, maxf, near, preset=None, own=None, plot=None):
                 preset['families'] = fam
     rnd = random.Random(ref)
     best = None
-    for k in range(12):
+    for _k in range(12):
         fam = own.get('family') or family(year, use, rnd, preset)
         walls = preset.get('walls', {}).get(fam) or WALLS.get(fam) or families.DEFAULTS[fam]['walls']
         wall = own.get('wall_mat', rnd.choice(walls))
@@ -173,7 +173,7 @@ def choose_style(ref, year, use, maxf, near, preset=None, own=None, plot=None):
         'flags': preset.get('flags', ['spain', 'eu'] if preset.get('lang', 'es') == 'es' else ['eu']),
     }
     st['shops'] = (
-        0 if fam == 'civic' else 1 if ('retail' in use or 'office' in use or maxf >= 3 and rnd.random() < 0.7) else 0
+        0 if fam == 'civic' else 1 if ('retail' in use or 'office' in use or (maxf >= 3 and rnd.random() < 0.7)) else 0
     )
     if fam in preset.get('tiled', {}):  # share of the houses of a family with a tiled roof
         st['pitched'] = int(random.Random(ref + 'tiled').random() < preset['tiled'][fam])
@@ -558,13 +558,16 @@ class Facades:
             st['family'], 1
         )
         dip = min(0, *g['gz']) if z0 <= 0.01 and self.sloped() else 0  # the wall goes on down to a falling street
-        free = lambda a, b, lo, hi: (
-            a > 0.1
-            and b < L - 0.1
-            and lo >= z0 + dip
-            and hi <= z1
-            and not any(a < q and b > p and lo < t and hi > s for p, q, s, t in self.holes)
-        )
+
+        def free(a, b, lo, hi):
+            return (
+                a > 0.1
+                and b < L - 0.1
+                and lo >= z0 + dip
+                and hi <= z1
+                and not any(a < q and b > p and lo < t and hi > s for p, q, s, t in self.holes)
+            )
+
         top = z1 - (0.24 if g['win'] else 0.06)
         for i in range(int(L / 1.6)):  # below the cornice or the coping
             if rnd.random() < 0.75 * wear:
@@ -655,7 +658,7 @@ class Facades:
         def spot(w, h, lo, hi, tries=30):
             """(u, z, how far out): a place for something w x h with its foot between lo and hi"""
             for _ in range(tries):
-                if L < w + 0.3:
+                if w + 0.3 > L:
                     return None
                 u, z = rnd.uniform(w / 2 + 0.12, L - w / 2 - 0.12), rnd.uniform(lo, hi)
                 d = self.shift(u, z)
@@ -1274,7 +1277,7 @@ class Facades:
                 self.strip(f'frame:{st["fr"]}', -0.42, 0.42, 1.25, 1.33, z, z + 2.05, 2)
                 self.g = {'sx': 0, 'sy': 0, 'dx': 1, 'dy': 0, 'yaw': 0}
             elif k == 'plants':
-                for i in range(rnd.randint(2, 4)):
+                for _i in range(rnd.randint(2, 4)):
                     self.decor.append(
                         {
                             'k': 'pot_plant|' + json.dumps({'v': rnd.randrange(8)}),

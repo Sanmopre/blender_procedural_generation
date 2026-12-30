@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import linemerge, substring, unary_union
+from shapely.ops import substring, unary_union
 from shapely.prepared import prep
 
 LANE = 0.045  # the most a driving lane may differ from the terrain
@@ -76,7 +76,10 @@ class Relief:
     def distance(self, geom, outside=False):
         im = Image.new('L', self.n, 0)
         d = ImageDraw.Draw(im)
-        px = lambda r: [((x - self.x0) / self.CELL, (y - self.y0) / self.CELL) for x, y, *_ in r.coords]
+
+        def px(r):
+            return [((x - self.x0) / self.CELL, (y - self.y0) / self.CELL) for x, y, *_ in r.coords]
+
         for g in parts(geom, 'Polygon'):
             if len(g.interiors):  # (holes: drawn apart, another polygon may lie in one)
                 one = Image.new('L', self.n, 0)
@@ -166,7 +169,10 @@ def strip(pts, width, tile, u0=0.0, step=1.2, flip=False, whole=True):
 def sheet(x, y, a, b, yaw, uv=None):
     """one rectangle, a by b half sizes. uv: metres per unit (a picture that repeats); without, the picture fills it once"""
     c, s = math.cos(yaw), math.sin(yaw)
-    at = lambda u, v: (x + c * u - s * v, y + s * u + c * v)
+
+    def at(u, v):
+        return (x + c * u - s * v, y + s * u + c * v)
+
     r = random.Random(round(x * 97 + y * 31, 1))
     o = (r.random(), r.random())
     return [
@@ -250,7 +256,7 @@ class Wear:
 
     def wheels(self):
         rnd = self.rnd
-        for L, w in self.lanes:
+        for L, _w in self.lanes:
             for l in self.along(L):
                 m = l.interpolate(0.5, normalized=True)
                 if not self.much(m.x, m.y):
@@ -268,7 +274,7 @@ class Wear:
         for x, y in self.junctions:  # turning wheels
             P = Point(x, y)
             ends = []
-            for L, w in self.lanes:
+            for L, _w in self.lanes:
                 if L.distance(P) < 3:
                     s = L.project(P)
                     ends += [L.interpolate(s + d).coords[0] for d in (-8.5, 8.5) if 0 < s + d < L.length]

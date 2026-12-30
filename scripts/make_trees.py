@@ -246,7 +246,7 @@ def branches(Q, N, r, strands, lod, rng, tile=1.0):
             R[0] = min(R[0], R[1] * 1.25)  # a bough does not start as thick as what bears it
         if R.max() < thin or len(s) < 2:
             continue
-        m = R >= thin * 0.6
+        m = thin * 0.6 <= R
         s, R = s[m], R[m]
         big = R.max()
         sides = (
@@ -409,12 +409,15 @@ def spindle(S, form, rng):
     n = S['sprays']
     f = rng.uniform(0, 6.28, 5)
     t = rng.random(n * 3)
-    lim = lambda t, a: (
-        R
-        * np.minimum(1, (t / 0.16 + 0.25)) ** 0.5
-        * (1 - np.clip((t - 0.30) / 0.70, 0, 1) ** 1.7) ** 0.85
-        * (1 + 0.09 * np.sin(4 * a + f[0] + 5 * t) + 0.08 * np.sin(7 * a + f[1] - 13 * t))
-    )
+
+    def lim(t, a):
+        return (
+            R
+            * np.minimum(1, (t / 0.16 + 0.25)) ** 0.5
+            * (1 - np.clip((t - 0.30) / 0.70, 0, 1) ** 1.7) ** 0.85
+            * (1 + 0.09 * np.sin(4 * a + f[0] + 5 * t) + 0.08 * np.sin(7 * a + f[1] - 13 * t))
+        )
+
     a = rng.uniform(0, math.tau, n * 3)
     keep = rng.random(n * 3) < (lim(t, a) / R * 0.9 + 0.1)
     t, a = t[keep][:n], a[keep][:n]
@@ -567,7 +570,7 @@ def fir(S, form, rng):
 
 def palm(S, form, rng):
     """date: feather leaves, every leaflet a blade of its own close by; fan: round pleated leaves over a skirt of dead ones"""
-    kind, H, R, base, r0 = form
+    kind, _H, R, base, r0 = form
     levels = []
     b = rng.uniform(-0.25, 0.25)
     top = base
@@ -617,7 +620,10 @@ def palm(S, form, rng):
                     ff = np.repeat(np.linspace(0.13, 0.995, g), 2)
                     sg = np.tile([-1.0, 1.0], g)
                     ff = np.clip(ff + rng.normal(0, 0.003, 2 * g), 0, 1)
-                    at = lambda A: np.stack([np.interp(ff, t, A[:, q]) for q in range(3)], 1)
+
+                    def at(A):
+                        return np.stack([np.interp(ff, t, A[:, q]) for q in range(3)], 1)
+
                     o, uu = at(p), unit(at(up))
                     tt = unit(at(np.gradient(p, axis=0)))
                     ln = l * 0.150 * np.sin(np.clip(ff * 1.02 + 0.10, 0, 1) ** 0.75 * math.pi) ** 0.55 + 0.05
@@ -693,12 +699,15 @@ def palm(S, form, rng):
                     mid = (q0 + q1) / 2
                     r1 = l * (0.62 + 0.05 * (j % 2))
                     r2 = l * rng.uniform(0.92, 1.08)
-                    ray = lambda q, r, u=0: (
-                        h
-                        + (dd * math.cos(q) + wd * math.sin(q)) * r
-                        + nn * u
-                        - UP * (r * r / l * (0.28 if not dead else 0.75))
-                    )
+
+                    def ray(q, r, u=0):
+                        return (
+                            h
+                            + (dd * math.cos(q) + wd * math.sin(q)) * r
+                            + nn * u
+                            - UP * (r * r / l * (0.28 if not dead else 0.75))
+                        )
+
                     pl = 0.05 * l * (1 if j % 2 else -1)
                     P = np.array(
                         [h, ray(q0, r1, -pl * 0.3), ray(mid, r2 if lod == 0 else r1 * 1.4, 0), ray(q1, r1, pl * 0.3)]
@@ -750,7 +759,10 @@ def make(force=False, only=()):
     from concurrent.futures import ProcessPoolExecutor
 
     here = max(os.path.getmtime(os.path.join(ROOT, 'scripts', f)) for f in ('make_trees.py', 'tree_table.py'))
-    p = lambda s, v: os.path.join(OUT, f'{s}_{v}.npz')
+
+    def p(s, v):
+        return os.path.join(OUT, f'{s}_{v}.npz')
+
     todo = [
         (s, v)
         for s, S in SPECIES.items()

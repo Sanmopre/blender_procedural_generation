@@ -19,7 +19,10 @@ def test_kerb_stones_face_the_road_and_the_sky(worn, near):
 
     faces = Faces()  # along +x, with the road on the left (+y)
     ground_wear.stone(faces, 'stone', {'p': [0.5, 0], 'a': [0, 0, 0, -1, 0], 'b': [1, 0, 0, -1, 0.1], 'c': worn}, near)
-    normal = lambda f: f[0][3:6]
+
+    def normal(f):
+        return f[0][3:6]
+
     top, front = (
         [f for f in faces if min(c[2] for c in f) > 0.1 and abs(normal(f)[2]) > 0.8],
         [f for f in faces if all(abs(c[1]) < 0.03 for c in f) and abs(normal(f)[1]) > 0.8],

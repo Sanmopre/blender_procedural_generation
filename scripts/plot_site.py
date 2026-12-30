@@ -8,7 +8,12 @@ X0, Y0, X1, Y1 = s['box']
 S = 6
 img = Image.new('RGB', (int((X1 - X0) * S), int((Y1 - Y0) * S)), 'white')
 d = ImageDraw.Draw(img)
-P = lambda x, y: ((x - X0) * S, (Y1 - y) * S)
+
+
+def P(x, y):
+    return ((x - X0) * S, (Y1 - y) * S)
+
+
 COL = {
     'lawn': (120, 190, 90),
     'plaza': (225, 210, 230),

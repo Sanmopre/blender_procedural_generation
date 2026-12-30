@@ -243,7 +243,10 @@ def tube_skin(
     d = ImageDraw.Draw(im, 'RGBA')
     px = W / L
     py = H / (math.pi * D)
-    deg = lambda a: a / 360 * H  # height on the skin of an angle from the keel
+
+    def deg(a):
+        return a / 360 * H  # height on the skin of an angle from the keel
+
     if belly:
         d.rectangle([0, 0, W, deg(64)], fill=belly)
         d.rectangle([0, H - deg(64), W, H], fill=belly)
@@ -287,12 +290,15 @@ def tube_skin(
                     fill=(196, 194, 188),
                 )
             x += pitch
-        door = lambda u, w, lo, hi, r=6: d.rounded_rectangle(
-            [u * W - w * px / 2, min(Y(lo), Y(hi)), u * W + w * px / 2, max(Y(lo), Y(hi))],
-            r,
-            outline=(92, 96, 102),
-            width=3,
-        )
+
+        def door(u, w, lo, hi, r=6):
+            return d.rounded_rectangle(
+                [u * W - w * px / 2, min(Y(lo), Y(hi)), u * W + w * px / 2, max(Y(lo), Y(hi))],
+                r,
+                outline=(92, 96, 102),
+                width=3,
+            )
+
         for u in doors:
             door(u, 0.86, 74, 118)
             d.ellipse([u * W - 5, Y(100) - 7, u * W + 5, Y(100) + 7], fill=(28, 32, 38))
@@ -314,7 +320,7 @@ def tube_skin(
         t = Image.new('RGBA', (tw + 30, int(size * 1.35)), (0, 0, 0, 0))
         ImageDraw.Draw(t).text((15, 4), title, font=f, fill=ink + (255,))
         t = t.transpose(Image.ROTATE_180) if side == 0 else t  # (seen from outside, both sides read from left to right)
-        im.paste(t, (int(W * 0.20), int((Y(109) if side == 0 else Y(109) - t.height))), t)
+        im.paste(t, (int(W * 0.20), int(Y(109) if side == 0 else Y(109) - t.height)), t)
         reg = Image.new('RGBA', (int(3.2 * px), int(0.7 * py)), (0, 0, 0, 0))
         ImageDraw.Draw(reg).text(
             (4, 0),
@@ -334,7 +340,7 @@ def tube_skin(
 
 def fin(name, line):
     s = 512
-    _, body, belly, tail, acc, ink = line
+    _, _body, _belly, tail, acc, _ink = line
     im = Image.new('RGB', (s, s), tail)
     d = ImageDraw.Draw(im)
     k = line[0][0]

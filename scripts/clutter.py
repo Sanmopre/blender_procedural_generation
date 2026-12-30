@@ -387,7 +387,7 @@ class Clutter:
         """an open pit in the pavement: fences, signs, a heap of sand, stacked paving"""
         if not self.most('works'):
             return
-        W, cand = 1.75, []
+        _W, cand = 1.75, []
         for q in self.curb_points(2):
             if q['W'] > 0.22 + 2.35 + CLEAR:
                 o = 0.22 + 1.19
@@ -420,7 +420,10 @@ class Clutter:
                 ):
                     continue
                 c, s = math.cos(t), math.sin(t)
-                P = lambda u, v: (x + c * u - s * v, y + s * u + c * v)
+
+                def P(u, v):
+                    return (x + c * u - s * v, y + s * u + c * v)
+
                 z = [self.c['surface_z'](*P(u, v)) for u in (-half, 0, half) for v in (-0.9, 0.9)]
                 if max(z) - min(z) > 0.10:
                     continue
@@ -601,9 +604,7 @@ class Clutter:
                 .difference(self.c['curb'])
                 .difference(self.c['carr'])
             )
-            or good
-            and not self.house.intersects(shape.buffer(CLEAR))
-        )
+        ) or (good and not self.house.intersects(shape.buffer(CLEAR)))
 
     def scooters(self):
         """shared electric scooters near the kerb, a few mopeds along the walls of streets without parking"""
@@ -685,7 +686,10 @@ class Clutter:
             if not s['open'] or r.random() > 0.38 * self.how('deliveries', s['x'], s['y']):
                 continue
             c, q = math.cos(s['yaw']), math.sin(s['yaw'])
-            at = lambda u, o: (s['x'] + c * u - q * o, s['y'] + q * u + c * o)
+
+            def at(u, o):
+                return (s['x'] + c * u - q * o, s['y'] + q * u + c * o)
+
             bar = s['trade'] in ('bar', 'pub', 'wine', 'cafe', 'gelato', 'restaurant', 'deli', 'grocery', 'minimarket')
             kit = r.choice(['bottle_crates', 'bottle_crates', 'kegs']) if bar else 'parcels'
             for sg, o in [
@@ -699,10 +703,8 @@ class Clutter:
                 u = sg * (s['w'] / 2 + 0.95)
                 deep = 0.95 if kit == 'parcels' else 0.55
                 shape = box_at(*at(u, o), s['yaw'], 1.36, deep, 0.48 if kit == 'parcels' else 0.28)
-                if (
-                    not self.ok(shape)
-                    or o > 1
-                    and not self.life.walk_p.contains(box_at(*at(u, o + deep), s['yaw'], 1.3, CLEAR, CLEAR / 2))
+                if not self.ok(shape) or (
+                    o > 1 and not self.life.walk_p.contains(box_at(*at(u, o + deep), s['yaw'], 1.3, CLEAR, CLEAR / 2))
                 ):
                     continue
                 self.put(
@@ -849,7 +851,10 @@ class Clutter:
         ]
         crowns = unary_union(trees + [Point(1e6, 0).buffer(1)])
         placed = []
-        clear = lambda a, b: not self.house.intersects(LineString([a, b]).buffer(0.8))
+
+        def clear(a, b):
+            return not self.house.intersects(LineString([a, b]).buffer(0.8))
+
         carr = prep(self.c['carr'])  # (at a junction, asphalt of the other street)
         lanes = self.c['roads'] or [
             {'line': l, 'lanes': 0, 'lw': 0, 'pl': h, 'pr': h}
@@ -923,7 +928,7 @@ class Clutter:
                 b = w.at(u, 0.02)
                 L = math.dist((x, y), b)
                 top = min(w.g['z1'] - 0.75, 5.4)
-                if not 3.0 < L < 19 or best and L > best[0] or (x - b[0]) * -w.dy + (y - b[1]) * w.dx < L * 0.35:
+                if not 3.0 < L < 19 or (best and best[0] < L) or (x - b[0]) * -w.dy + (y - b[1]) * w.dx < L * 0.35:
                     continue
                 dz = round((w.base + top - z) * 2) / 2
                 q = z + dz - w.base

@@ -26,7 +26,7 @@ def _noise(rng, shape, s):
 
 def _finish(rng, a, veins, colour, vein=(1.28, 1.22, 1.15), gloss=0.0):
     """colours and slopes of a drawn leaf. veins 0..1"""
-    H, W = a.shape
+    _H, W = a.shape
     base = (
         np.array(colour, np.float32) * (1 + 0.07 * _noise(rng, a.shape, 28) + 0.04 * _noise(rng, a.shape, 5))[..., None]
     )
@@ -198,9 +198,12 @@ class Spray:
         yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
         dx, dy = xx - X, yy - Y
         u, v = (c * dx + s * dy) / kx + w / 2, h - (s * dx - c * dy) / ky
-        smp = lambda ch, sm: ndimage.map_coordinates(
-            ndimage.gaussian_filter(ch, sm) if sm > 0.3 else ch, [v, u], order=1, mode='constant'
-        )
+
+        def smp(ch, sm):
+            return ndimage.map_coordinates(
+                ndimage.gaussian_filter(ch, sm) if sm > 0.3 else ch, [v, u], order=1, mode='constant'
+            )
+
         blur = max(0, (0.5 / k - 0.5) * 0.55)
         A = smp(al, blur)
         P = np.stack([smp(rgb[..., i] * al, blur) for i in range(3)], -1) / np.maximum(A, 1e-3)[..., None]
@@ -253,7 +256,7 @@ class Spray:
         p = [(x, y)]
         a = ang
         c = self.rnd.uniform(-curl, curl)
-        for i in range(n):
+        for _i in range(n):
             a += c / n * 2 + self.rnd.uniform(-0.05, 0.05)
             x += math.sin(a) * length / n
             y += math.cos(a) * length / n
@@ -326,13 +329,12 @@ def broadleaf(
             )
     put.sort()
     cut = int(len(put) * 0.45)
-    for j, (z, x, y, a, s) in enumerate(put):
+    for j, (_z, x, y, a, s) in enumerate(put):
         if j == cut:  # the wood lies between the leaves behind it and the ones in front
             for pts, _ in shoots[1:]:
                 S.twig(pts, 0.0050 * m / 0.7, 0.0022, bark)
             S.twig(main, 0.0095 * m / 0.7, 0.0030, bark)
         t = (0.78 + 0.22 * j / len(put)) * r.uniform(1 - tone, 1 + tone)
-        q = 0
         S.paste(r.choice(leaves), x, y, a, s, tilt=r.gauss(0.1, 0.5), roll=r.gauss(0, 0.55), tone=t)
     for leaf, n, s in extra:  # blossom, berries
         for _ in range(n):
@@ -367,7 +369,7 @@ def needles(metres, seed, bark, colour, length=0.11, tufts=9, per=70):
         S.twig(p, 0.008, 0.005, bark)
         ends.append(_at(p, 0.999))
     r.shuffle(ends)
-    for j, (x, y, a) in enumerate(ends):
+    for _j, (x, y, a) in enumerate(ends):
         for i in range(per):
             g = a + r.gauss(0, 0.85)
             d = r.uniform(-0.06, 0.02)
@@ -497,12 +499,18 @@ def birch_bark(root):
     """white paper bark: dark dashes across the stem, grey bands, black scars at the foot of old boughs"""
     S = 1024
     rng = np.random.default_rng(12)
-    n = lambda s: _noise(rng, (S, S), s)
+
+    def n(s):
+        return _noise(rng, (S, S), s)
+
     h = 0.35 * n((3, 40)) + 0.25 * n((9, 60)) + 0.25 * n(2)
     c = np.array([0.80, 0.78, 0.73], np.float32) * (1 + 0.05 * n((14, 90)) + 0.04 * n(40))[..., None]
     dark = np.zeros((S, S), np.float32)
     y, x = np.mgrid[0:S, 0:S].astype(np.float32)
-    wrap = lambda e: np.abs((e + S / 2) % S - S / 2)
+
+    def wrap(e):
+        return np.abs((e + S / 2) % S - S / 2)
+
     for k in range(230):
         cx, cy, w, t = (
             rng.uniform(0, S),
@@ -546,13 +554,21 @@ def _elliptic(root):
 
 def species(root, name):
     """the four sprays of a species"""
-    E = lambda c, k=0.5, nar=1.0: scanned(_elliptic(root), c, k, nar)
-    B = lambda f, *a, **k: [broadleaf(f, *a, seed=100 + i, **k) for i in range(4)]
+
+    def E(c, k=0.5, nar=1.0):
+        return scanned(_elliptic(root), c, k, nar)
+
+    def B(f, *a, **k):
+        return [broadleaf(f, *a, seed=100 + i, **k) for i in range(4)]
+
     brown, grey = (0.36, 0.28, 0.20), (0.44, 0.40, 0.35)
-    vary = lambda f, c, n=5, **k: [
-        f(i, [v * (1 + 0.09 * math.sin(i * 2.1) + 0.03 * math.sin(i * 1.3 + 2 * j)) for j, v in enumerate(c)], **k)
-        for i in range(n)
-    ]
+
+    def vary(f, c, n=5, **k):
+        return [
+            f(i, [v * (1 + 0.09 * math.sin(i * 2.1) + 0.03 * math.sin(i * 1.3 + 2 * j)) for j, v in enumerate(c)], **k)
+            for i in range(n)
+        ]
+
     if name == 'plane':
         return B(
             vary(palmate, (0.36, 0.47, 0.20)), 0.95, 0.165, bark=(0.42, 0.38, 0.26), side=7, gap=0.056, spread=1.15
@@ -657,8 +673,6 @@ def species(root, name):
                 gap=0.085,
                 spread=0.85,
             )
-        rng = np.random.default_rng(4)
-        bell = feather(3, (0.50, 0.38, 0.78), width=0.40, belly=0.72, nv=3, stalk=0.18)
         green = scanned(f, (0.36, 0.50, 0.20), 0.6)
         out = [broadleaf(green, 1.0, 0.38, 100 + i, brown, side=5, gap=0.13, spread=0.8) for i in range(2)]
         for i in range(2):  # panicles
@@ -706,7 +720,7 @@ def species(root, name):
                     )
                 )
             put.append((2, *_at(main, 0.90), 0.24))
-            for z, x, y, a, s in sorted(put):
+            for _z, x, y, a, s in sorted(put):
                 S.paste(r.choice(tw), x, y, a, s, r.gauss(0, 0.2), r.gauss(0, 0.3), r.uniform(0.8, 1.15))
             out.append(S)
         return out
@@ -716,12 +730,15 @@ def species(root, name):
 def make_sprites(root, stem):
     """cut-outs of a twig scan (textures/source/<stem>_diff / _alpha), the thick end down"""
     d = os.path.join(root, 'textures', 'source')
-    find = lambda k: next(os.path.join(d, f) for f in sorted(os.listdir(d)) if f.startswith(f'{stem}_{k}.'))
+
+    def find(k):
+        return next(os.path.join(d, f) for f in sorted(os.listdir(d)) if f.startswith(f'{stem}_{k}.'))
+
     rgb, al = (
         np.asarray(Image.open(find('diff')).convert('RGB')),
         np.asarray(Image.open(find('alpha')).convert('L').resize(Image.open(find('diff')).size)),
     )
-    lab, n = ndimage.label(ndimage.binary_closing(al > 120, iterations=2))
+    lab, _n = ndimage.label(ndimage.binary_closing(al > 120, iterations=2))
     out = []
     for i, sl in enumerate(ndimage.find_objects(lab), 1):
         h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
@@ -772,11 +789,14 @@ def make(root, force=False):
 
     gen = os.path.join(root, 'textures', 'generated')
     here = os.path.getmtime(__file__)
-    old = lambda n: (
-        force
-        or not os.path.exists(os.path.join(gen, f'leaf_{n}_nor.jpg'))
-        or os.path.getmtime(os.path.join(gen, f'leaf_{n}_nor.jpg')) < here
-    )
+
+    def old(n):
+        return (
+            force
+            or not os.path.exists(os.path.join(gen, f'leaf_{n}_nor.jpg'))
+            or os.path.getmtime(os.path.join(gen, f'leaf_{n}_nor.jpg')) < here
+        )
+
     todo = [(root, n) for n in SPECIES if old(n)]
     if todo:
         with ProcessPoolExecutor(max(1, min(4, os.cpu_count() or 1))) as ex:

@@ -90,7 +90,7 @@ def make_validator(scene, data):
         o = Vector(cam)
         d = Vector(tgt) - o
         dist = d.length
-        hit, loc, nrm, idx, ob, mat = scene.ray_cast(dg, o, d.normalized(), distance=dist + 2.0)
+        hit, loc, _nrm, _idx, ob, _mat = scene.ray_cast(dg, o, d.normalized(), distance=dist + 2.0)
         return bool(hit) and ob is not None and ob.name.startswith(f'B_{refs[bid]}') and (loc - o).length > dist * 0.6
 
     return ok
@@ -101,7 +101,7 @@ def make_ground(scene):
     dg = bpy.context.evaluated_depsgraph_get()
 
     def gz(x, y):
-        hit, loc, nrm, idx, ob, mat = scene.ray_cast(dg, Vector((x, y, 300)), Vector((0, 0, -1)), distance=600)
+        hit, loc, _nrm, _idx, ob, _mat = scene.ray_cast(dg, Vector((x, y, 300)), Vector((0, 0, -1)), distance=600)
         if not hit:
             return 0.0
         if ob is None or not ob.name.startswith(('Site_Ground', 'Ground')):

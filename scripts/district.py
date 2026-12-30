@@ -150,7 +150,10 @@ def convert(q, folder, style):
                 **{k: b[k] for k in ('style', 'kind', 'name') if b.get(k)},
             }
         )
-    local = lambda pts: [[round(x - cx, 3), round(y - cy, 3)] for x, y in pts]
+
+    def local(pts):
+        return [[round(x - cx, 3), round(y - cy, 3)] for x, y in pts]
+
     osm = {
         'center_utm': [cx, cy],
         'half': q['radius'] + 200,
@@ -325,11 +328,17 @@ def describe(q, work, out, cs):
     with open(os.path.join(work, f'site_{name}.json'), encoding='utf-8') as f:
         site = json.load(f)
     ox, oy = inp['center_utm']
-    to = lambda pts: [[round(x + ox, 3), round(y + oy, 3)] for x, y in pts]
+
+    def to(pts):
+        return [[round(x + ox, 3), round(y + oy, 3)] for x, y in pts]
+
     materials, built = {}, []
     for c in cs:
         g = share_textures.read_glb(os.path.join(out, f'{c["id"]}.glb'))[0]
-        count = lambda p: g['accessors'][p['indices']]['count'] // 3 if 'indices' in p else 0
+
+        def count(p):
+            return g['accessors'][p['indices']]['count'] // 3 if 'indices' in p else 0
+
         mesh = [sum(count(p) for p in m['primitives']) for m in g['meshes']]
         used = g['materials'] + (
             share_textures.read_glb(os.path.join(out, c['states']))[0]['materials'] if c.get('states') else []
@@ -399,7 +408,10 @@ def main():
         )
     if not re.fullmatch(r'[\w-]+', q['name']):
         sys.exit('name: letters, digits, "_" and "-" only')
-    beside = lambda p: p if os.path.isabs(p) else os.path.join(os.path.dirname(request), p)
+
+    def beside(p):
+        return p if os.path.isabs(p) else os.path.join(os.path.dirname(request), p)
+
     py, name, t0 = sys.executable, q['name'], time.time()
     textures(py)
     work, models = os.path.join(out, 'work'), os.path.join(out, 'blocks')

@@ -45,9 +45,11 @@ def test_every_asset_has_its_credit():
 
 
 def test_district_says_its_contract_and_refuses_another(tmp_path):
-    call = lambda *a: subprocess.run(
-        [sys.executable, os.path.join(ROOT, 'scripts', 'district.py'), *map(str, a)], capture_output=True, text=True
-    )
+    def call(*a):
+        return subprocess.run(
+            [sys.executable, os.path.join(ROOT, 'scripts', 'district.py'), *map(str, a)], capture_output=True, text=True
+        )
+
     assert call('--contract').stdout.strip() == str(district.CONTRACT)
     path = tmp_path / 'request.json'
     path.write_text(json.dumps({**hill.request(), 'contract': 0}))

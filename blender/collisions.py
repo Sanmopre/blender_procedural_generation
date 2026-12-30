@@ -9,7 +9,6 @@ Pieces that are made to touch (a pane in its frame, a flower box on its sill) ar
 """
 
 import math, collections
-import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
@@ -425,10 +424,13 @@ def settle(rows, mesh_of, table, space, base=lambda r: 0.0, log=print, name='', 
         if k in FLAT:
             continue
         (loose if rule(table, k) else fixed).append((k, r))
-    place = lambda r, d=(0, 0, 0), q=1.0: matrix(
-        Vector((r['p'][0], r['p'][1], r['p'][2] + base(r))), r['yaw'], r['s'], d, q
-    )
-    tag = lambda r: (r.get('bid'), *r['p'])
+
+    def place(r, d=(0, 0, 0), q=1.0):
+        return matrix(Vector((r['p'][0], r['p'][1], r['p'][2] + base(r))), r['yaw'], r['s'], d, q)
+
+    def tag(r):
+        return (r.get('bid'), *r['p'])
+
     dropped, holes = collections.Counter(), {}
     for k, r in sorted(
         fixed, key=lambda e: YIELD[::-1].index(e[0]) + 1 if e[0] in YIELD else 0
@@ -445,10 +447,13 @@ def settle(rows, mesh_of, table, space, base=lambda r: 0.0, log=print, name='', 
             continue
         space.add(k, *geo, m, tag=tag(r))
     if holes:
-        near = lambda r: any(
-            h['bid'] == r['bid'] and math.dist(h['p'][:2], r['p'][:2]) < 1.3 and -0.4 < r['p'][2] - h['p'][2] < 2.9
-            for h in holes.values()
-        )
+
+        def near(r):
+            return any(
+                h['bid'] == r['bid'] and math.dist(h['p'][:2], r['p'][:2]) < 1.3 and -0.4 < r['p'][2] - h['p'][2] < 2.9
+                for h in holes.values()
+            )
+
         loose = [(k, r) for k, r in loose if not near(r)]
         rows = [r for r in rows if tag(r) not in holes and not (rule(table, kind(r['k'])) and near(r))]
         if openings is not None:
@@ -496,7 +501,7 @@ def settle(rows, mesh_of, table, space, base=lambda r: 0.0, log=print, name='', 
 def audit(space):
     """counts the pairs of pieces that still cut each other, by kind (mouldings run through the pieces on purpose)"""
     pairs = collections.Counter()
-    for i, (k, w, fs, lo, hi, tag) in enumerate(space.items):
+    for i, (k, w, fs, _lo, _hi, tag) in enumerate(space.items):
         if k in ('trim', '-'):
             continue
         for k2 in space.hits(k, w, fs, Matrix.Identity(4), tag, skip=i, first=False):

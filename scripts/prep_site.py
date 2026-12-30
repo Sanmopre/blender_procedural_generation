@@ -18,7 +18,7 @@ Invented towns (scripts/layout.py) use it too: <osm.json> then also has surfaces
 import sys, os, json, math
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shapely.geometry import LineString, Polygon, MultiPolygon, Point, box, GeometryCollection
+from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import unary_union, substring
 from shapely.geometry.polygon import orient
 
@@ -399,7 +399,10 @@ for r in roads:
             dr.append(side_clearance(p, (-nl[0], -nl[1])))
         dl.sort()
         dr.sort()
-        q = lambda d: d[int(len(d) * 0.2)]  # 20th percentile: ignore small facade jogs
+
+        def q(d):
+            return d[int(len(d) * 0.2)]  # 20th percentile: ignore small facade jogs
+
         el = max(min(want_l, q(dl) - SW_MIN), 1.3)
         er = max(min(want_r, q(dr) - SW_MIN), 1.3)
         seg = Polygon(
@@ -886,7 +889,7 @@ for n in osm['nodes']:
     elif t.get('highway') == 'street_lamp':
         k = 5
     if k is not None and (
-        not BUILD.contains(Point(p)) or k == 0 and t.get('diameter_crown')
+        not BUILD.contains(Point(p)) or (k == 0 and t.get('diameter_crown'))
     ):  # (the middle of a crown may hang over a wall: the planner finds its trunk a place)
         pts.append({'xy': [round(p[0], 3), round(p[1], 3)], 'kind': k})
         name = str(t.get('species') or t.get('genus') or '').lower().split() if k == 0 else []

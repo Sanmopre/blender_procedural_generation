@@ -5,12 +5,12 @@ of the aprons. No Blender here; scripts/airport.py calls it, blender/airport_bui
 Everything is in metres from the centre of the plan, x east, y north. A stand has its own frame: the nose wheel at the origin, +Y where the
 nose points."""
 
-import collections, json, math, os, random, re
+import collections, json, math, random, re
 
 import numpy as np
 import shapely
 import shapely.affinity as A
-from shapely.geometry import LineString, MultiLineString, Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, nearest_points, unary_union
 from shapely.strtree import STRtree
@@ -126,10 +126,12 @@ class Ground:
         H = dem(X, Y)
         from scipy.ndimage import gaussian_filter
 
-        near = lambda g, w: np.clip(
-            1 - shapely.distance(shapely.prepared.prep(g).context, P).reshape(X.shape) / w, 0, 1
-        )
-        smooth = lambda t: t * t * (3 - 2 * t)
+        def near(g, w):
+            return np.clip(1 - shapely.distance(shapely.prepared.prep(g).context, P).reshape(X.shape) / w, 0, 1)
+
+        def smooth(t):
+            return t * t * (3 - 2 * t)
+
         inner = smooth(
             np.clip(shapely.distance(area.boundary, P).reshape(X.shape) / 14, 0, 1)
         ) * shapely.contains_properly(area, P).reshape(X.shape)
@@ -175,10 +177,13 @@ class Ground:
 def kind_of(b, area, apron_d, gate_d):
     """terminal, hangar, cargo...: the name decides before the type, then the place"""
     t, n = b['building'], (b['name'] or '').lower()
-    is_ = lambda p: re.search(p, n) is not None
+
+    def is_(p):
+        return re.search(p, n) is not None
+
     if t == 'storage_tank' or t == 'silo':
         return 'tank'
-    if t in ('garages', 'parking', 'garage') and area > 500 or is_(r'\b(parking|aparcamiento|parkhaus|car park)\b'):
+    if (t in ('garages', 'parking', 'garage') and area > 500) or is_(r'\b(parking|aparcamiento|parkhaus|car park)\b'):
         return 'garage'
     if t in ('roof', 'carport', 'canopy'):
         return 'canopy'
@@ -212,7 +217,7 @@ def kind_of(b, area, apron_d, gate_d):
 
 
 def height_of(b, k, p):
-    w, d = sides(p)
+    _w, d = sides(p)
     if b.get('height') and float(b['height']) > 2.4:
         return max(
             float(b['height']), 13.0 if k == 'terminal' and p.area > 3000 else 0
@@ -259,7 +264,10 @@ def axis_of(p):
             num += d * l
             den += l
     q = math.radians(q + (num / den if den else 0))
-    w = lambda t: (lambda b: b[2] - b[0])(A.rotate(p, -math.degrees(t), origin=(0, 0)).bounds)
+
+    def w(t):
+        return (lambda b: b[2] - b[0])(A.rotate(p, -math.degrees(t), origin=(0, 0)).bounds)
+
     t = q if w(q) >= w(q + math.pi / 2) else q + math.pi / 2
     return (t + math.pi / 2) % math.pi - math.pi / 2
 
@@ -272,7 +280,7 @@ class Plan:
         ap = unary_union([self.poly_abs(p) for p in q['aprons']]).buffer(0)
         part = self.poly_abs(q['part']) if q.get('part') else None
         if part is not None:
-            ap = unary_union([p for p in polys(ap.intersection(part.buffer(60)))])
+            ap = unary_union(list(polys(ap.intersection(part.buffer(60)))))
         cx, cy = ap.envelope.centroid.coords[0]
         self.cx, self.cy = round(cx), round(cy)
         self.mark = {k: [] for k in ('yellow', 'white', 'red', 'black', 'blue')}
@@ -409,11 +417,8 @@ class Plan:
                 self.drop.append(c)
                 continue  # the fixed parts of the passenger bridges
             inside = field.contains(p.centroid) or c['d'] < 20
-            if (
-                inside
-                and (c['d'] < 60 or p.distance(self.terminals) < 90 and k != 'shed')
-                or p.intersects(near)
-                and k in ('garage', 'canopy')
+            if (inside and (c['d'] < 60 or (p.distance(self.terminals) < 90 and k != 'shed'))) or (
+                p.intersects(near) and k in ('garage', 'canopy')
             ):
                 keep.append(c)
         keep.sort(key=lambda c: -c['p'].area)
@@ -529,7 +534,6 @@ class Plan:
         if self.part is not None:
             g = g.intersection(self.part.buffer(80))
         g = unary_union([self.fill(g.buffer(-4).buffer(4), 2500)] + [h['p'].buffer(3.5, join_style=2) for h in H])
-        solid = unary_union([h['p'].buffer(3) for h in H] + [self.apron])
         self.area = unary_union(
             [
                 p
@@ -551,7 +555,6 @@ class Plan:
         self.z = self.G.at
 
     def roads(self):
-        R = {}
         self.ways = []
         for w in self.q['ways']:
             k = w['tags'].get('highway')
@@ -598,7 +601,10 @@ class Plan:
             for a, b in zip(r, r[1:] + r[:1]):
                 L = math.dist(a, b) or 1
                 n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L)
-                at = lambda d, t=0.5: Point(a[0] + (b[0] - a[0]) * t + n[0] * d, a[1] + (b[1] - a[1]) * t + n[1] * d)
+
+                def at(d, t=0.5):
+                    return Point(a[0] + (b[0] - a[0]) * t + n[0] * d, a[1] + (b[1] - a[1]) * t + n[1] * d)
+
                 ts = [0.5] if L < 60 else [(i + 0.5) / int(L / 20) for i in range(int(L / 20))]
                 apron = sum(self.apron.contains(at(6, t)) or self.apron.contains(at(12, t)) for t in ts) > (
                     0.3 if L >= 60 and h['kind'] == 'terminal' else 0.5
@@ -621,14 +627,17 @@ class Plan:
                 lanes = unary_union(
                     [l['line'] for l in self.lines if l['kind'] in ('taxiway', 'taxilane')] or [Point(1e6, 1e6)]
                 )
-                rank = lambda i: (
-                    lambda a, b: (
-                        math.dist(a, b)
-                        * (3 if s[i] == 'air' else 1.6 if s[i] == 'land' else 1)
-                        / (1 + LineString([a, b]).distance(lanes) / 60)
-                        * (0.1 if math.dist(a, b) < 9 else 1)
-                    )
-                )(r[i], r[(i + 1) % len(r)])
+
+                def rank(i):
+                    return (
+                        lambda a, b: (
+                            math.dist(a, b)
+                            * (3 if s[i] == 'air' else 1.6 if s[i] == 'land' else 1)
+                            / (1 + LineString([a, b]).distance(lanes) / 60)
+                            * (0.1 if math.dist(a, b) < 9 else 1)
+                        )
+                    )(r[i], r[(i + 1) % len(r)])
+
                 around = unary_union([t for t in tree if t is not h['p'] and t.distance(p) < 30] or [Polygon()])
 
                 def shut(i):  # share of the ground before a wall that other buildings take
@@ -665,7 +674,7 @@ class Plan:
             if l['kind'] not in ('taxiway', 'taxilane', 'parking_position'):
                 continue
             c = list(l['line'].coords)
-            for p, q in ((c[-1], c[-2]), (c[0], c[1])):
+            for p, _q in ((c[-1], c[-2]), (c[0], c[1])):
                 if (
                     (l['kind'] == 'parking_position' or ends[round(p[0], 1), round(p[1], 1)] == 1)
                     and self.apron.contains(Point(p))
@@ -684,14 +693,10 @@ class Plan:
     def stand(self, f, k, how, ref='', lane=None):
         """a place for an aircraft, if there is room; how: contact, remote, row"""
         e = f.geom(self.envelope(k))
-        w, l, n = NEED[k]
+        _w, _l, _n = NEED[k]
         if not self.apron.buffer(0.5).contains(e) or e.distance(self.solid) < 3.0:
             return None
-        room = (
-            [t for t in lines_of(self.net)]
-            if lane is None
-            else [t for t in lines_of(self.net.difference(lane.buffer(2)))]
-        )
+        room = list(lines_of(self.net)) if lane is None else list(lines_of(self.net.difference(lane.buffer(2))))
         if any(
             t.distance(e) < (20 if k == 'airliner' or how == 'row' else 12 if k == 'turboprop' else 8) for t in room
         ):
@@ -778,12 +783,15 @@ class Plan:
                                 house=h,
                                 far=dist + NEED[k][2],
                                 upper=h['kind'] == 'terminal' and h['h'] > 7.6 and k == 'airliner',
-                                gate=gate and gate['ref'] and gate['p'].distance(Point(x)) < 45 and gate['ref'] or '',
+                                gate=(gate and gate['ref'] and gate['p'].distance(Point(x)) < 45 and gate['ref']) or '',
                             )
                             self.stands.append(t)
                         a = min(b['f'].x * u[0] + b['f'].y * u[1] for b in best) - w / 2
                         b = max(q['f'].x * u[0] + q['f'].y * u[1] for q in best) + w / 2
-                        at = lambda x, d, u=u, n=n, o=o: (u[0] * x + n[0] * (o + d), u[1] * x + n[1] * (o + d))
+
+                        def at(x, d, u=u, n=n, o=o):
+                            return (u[0] * x + n[0] * (o + d), u[1] * x + n[1] * (o + d))
+
                         self.heads.append(
                             {'at': at, 'a': a, 'b': b, 'road': (3.2, 9.6), 'u': u, 'n': n, 'k': k, 'stands': best}
                         )
@@ -892,7 +900,6 @@ class Plan:
         self.envelopes = [s['e'].buffer(-0.4) for s in self.stands]
         self.taken += self.envelopes
         share = float(self.q.get('aircraft', 0.5))
-        letter = 'A'
         count = collections.Counter()
         order = sorted(self.stands, key=lambda s: ('contact', 'remote', 'row').index(s['how']))
         for s in order:
@@ -901,7 +908,7 @@ class Plan:
             g = [s for s in order if s['how'] == how]
             n = round(len(g) * min(max(share, 0), 1))
             [s.update(used=True) for s in rnd.sample(g, n)]
-        for i, s in enumerate(order):
+        for _i, s in enumerate(order):
             count[s['how']] += 1
             k, f = s['k'], s['f']
             W, L, N = NEED[k]
@@ -910,7 +917,10 @@ class Plan:
                 or s['ref']
                 or {'contact': 0, 'remote': 40, 'row': 70}[s['how']] + count[s['how']]
             )[:4]
-            M = lambda c, g: self.mark[c].append(f.geom(g).intersection(self.apron))
+
+            def M(c, g):
+                return self.mark[c].append(f.geom(g).intersection(self.apron))
+
             y0, y1 = N - L - 2, N + 1.2
             e = W / 2 + GAP[k] / 2 - 0.25
             if k != 'light_plane' or s['how'] != 'row':
@@ -953,11 +963,10 @@ class Plan:
 
     def lead_in(self, s, y0):
         """the line from the centre line of the lane to the stand, in a bow"""
-        f, N = s['f'], NEED[s['k']]
+        f, _N = s['f'], NEED[s['k']]
         if s['lane'] is not None and s['how'] == 'remote':
             return
         start = f.at(0, y0 - 3)
-        q = nearest_points(self.net, LineString([f.at(0, y0 - 4), f.at(0, y0 - 120)]))[0]
         ray = LineString([f.at(0, y0 - 3), f.at(0, y0 - 130)])
         hit = ray.intersection(self.net)
         if hit.is_empty:
@@ -991,7 +1000,6 @@ class Plan:
         far = s['far']
         col = (-13.0, 14.2 if far > 17 else far - 3.2)
         p = f.at(*col)
-        wall = f.at(col[0], far)
         ray = LineString([p, f.at(col[0], far + 16)])
         hit = ray.intersection(s['house']['p'])
         if hit.is_empty:
@@ -1062,8 +1070,7 @@ class Plan:
             or not self.apron.buffer(-0.5).contains(G)
             or any(G.distance(o['e']) < 0.2 for o in self.stands if o is not s)
             or any(G.distance(t) < 0.3 for t in self.keep)
-            or 'cab' in s
-            and G.distance(s['cab']) < 0.6
+            or ('cab' in s and G.distance(s['cab']) < 0.6)
         ):
             return False
         s['busy'].append(g)
@@ -1104,7 +1111,10 @@ class Plan:
             rect(-7.0, 7.0, tail, tail + 6.5) if k == 'airliner' else rect(-4, 4, tail, tail + 4),
             wing if k != 'airliner' else unary_union([wing, rect(-7.6, 7.6, mid - 4, mid + 4.5)]),
         ]
-        P = lambda *a, **q: self.spot(s, *a, **q)
+
+        def P(*a, **q):
+            return self.spot(s, *a, **q)
+
         if k == 'airliner':
             if sill:
                 P('pushback', 0, N + 4.4, 180, c=rnd.randrange(3))
@@ -1185,11 +1195,8 @@ class Plan:
 
     # ------------------------------------------------------------ the rest of the air side
     def tower(self):
-        if (
-            any(h['kind'] == 'tower' for h in self.houses)
-            or self.part is not None
-            and not self.q.get('tower')
-            and self.terminals.is_empty
+        if any(h['kind'] == 'tower' for h in self.houses) or (
+            self.part is not None and not self.q.get('tower') and self.terminals.is_empty
         ):
             return
         ref = self.terminals if not self.terminals.is_empty else self.apron
@@ -1203,9 +1210,6 @@ class Plan:
         if p is None:
             return
         c = min(spot, key=lambda q: q.distance(p))
-        d = max(
-            (c.exterior.interpolate(t, normalized=True) for t in np.linspace(0, 1, 40)), key=lambda t: -t.distance(ref)
-        )
         p = (
             c.representative_point()
             if c.area < 60
@@ -1250,9 +1254,12 @@ class Plan:
         for h in self.heads:
             at, (d0, d1) = h['at'], h['road']
             a, b = h['a'] - 3, h['b'] + 3
-            line = lambda x0, x1, d, w: Polygon(
-                [at(x0, d - w / 2), at(x1, d - w / 2), at(x1, d + w / 2), at(x0, d + w / 2)]
-            ).intersection(self.apron)
+
+            def line(x0, x1, d, w):
+                return Polygon(
+                    [at(x0, d - w / 2), at(x1, d - w / 2), at(x1, d + w / 2), at(x0, d + w / 2)]
+                ).intersection(self.apron)
+
             W += [line(a, b, d0, 0.12), line(a, b, d1, 0.12)]
             W += [line(x, x + 2, (d0 + d1) / 2, 0.10) for x in np.arange(a, b - 2, 5.0)]
             for s in h['stands']:  # where passengers of stands without bridge cross
@@ -1297,12 +1304,15 @@ class Plan:
             n = ((b[1] - a[1]) / L, -(b[0] - a[0]) / L)
             yaw = math.atan2(n[1], n[0]) - math.pi / 2
             x = 3.5
-            free = lambda g: (
-                self.area.contains(g)
-                and g.distance(self.road) > 0.5
-                and g.distance(self.net) > 9
-                and g.distance(self.solid) > 0.4
-            )
+
+            def free(g):
+                return (
+                    self.area.contains(g)
+                    and g.distance(self.road) > 0.5
+                    and g.distance(self.net) > 9
+                    and g.distance(self.solid) > 0.4
+                )
+
             while x < L - 3:
                 kit, foot, d, k = (
                     ('fire_engine', (3.3, 11.8), 8.2, {'c': r.randrange(2)})
@@ -1398,7 +1408,7 @@ class Plan:
         gone = unary_union([h['p'] for h in carports] or [Polygon()])
         self.houses = [h for h in self.houses if not any(h is c for c in carports)]
         hs = unary_union([h['p'].buffer(1.5) for h in self.houses if h['kind'] != 'canopy'] or [Polygon()])
-        self.covered = [h for h in carports]
+        self.covered = list(carports)
         for h in carports:
             p, a = h['p'], h['axis']
             q = A.rotate(p, -math.degrees(a), origin=(0, 0))
@@ -1409,7 +1419,6 @@ class Plan:
             dd = d / 2 if two else d
             part = max(1, round(w / 25))
             n = max(1, int(w / part / 2.5))
-            m = [t for t in polys(p)]
             for i in range(part):
                 for j in (0, 1) if two else (0,):
                     X, Y = f.at(x0 + w * (i + 0.5) / part, (y0 + y1) / 2)
@@ -1475,7 +1484,7 @@ class Plan:
                         ok = c < n and q.contains(box(x0 + c * 2.5 + 0.05, y, x0 + c * 2.5 + 2.45, y + 5.0))
                         run.append(ok)
                     for c in range(n + 1):
-                        if run[c] or c and run[c - 1]:
+                        if run[c] or (c and run[c - 1]):
                             u = x0 + c * 2.5
                             W.append(f.geom(rect(u - 0.05, u + 0.05, y, y + 5)).intersection(self.area))
                         if c < n and run[c] and r.random() < 0.56:
@@ -1510,7 +1519,6 @@ class Plan:
             if self.houses
             else Polygon()
         )
-        solid = self.solid
         near = [h for h in self.houses if h['kind'] in ('terminal', 'oldterminal', 'office', 'garage', 'firestation')]
         walk = unary_union(
             [h['p'].buffer(11 if h['kind'] == 'terminal' else 3.0, join_style=2) for h in near] or [Polygon()]
@@ -1531,9 +1539,15 @@ class Plan:
                 if h['sides'][i] != 'land' or L < 9:
                     continue
                 u, n = ((b[0] - a[0]) / L, (b[1] - a[1]) / L), ((b[1] - a[1]) / L, -(b[0] - a[0]) / L)
-                at = lambda x, d: (a[0] + u[0] * x + n[0] * d, a[1] + u[1] * x + n[1] * d)
+
+                def at(x, d):
+                    return (a[0] + u[0] * x + n[0] * d, a[1] + u[1] * x + n[1] * d)
+
                 yaw = math.atan2(n[1], n[0]) - math.pi / 2
-                ok = lambda x, d, w: self.pave.contains(Point(at(x, d)).buffer(w))
+
+                def ok(x, d, w):
+                    return self.pave.contains(Point(at(x, d)).buffer(w))
+
                 if h['kind'] == 'terminal':
                     for x in np.arange(6, L - 4, 6.5):
                         kit, d, foot, k = r.choice(
@@ -1629,7 +1643,7 @@ class Plan:
                     a, b = k.interpolate(i * s), k.interpolate((i + 1) * s)
                     m = Point((a.x + b.x) / 2, (a.y + b.y) / 2)
                     d = math.dist(a.coords[0], b.coords[0])
-                    if d < 1.5 or m.distance(pub) > 70 and m.distance(land) > 2 or not self.free(m.buffer(0.4), 0.0):
+                    if d < 1.5 or (m.distance(pub) > 70 and m.distance(land) > 2) or not self.free(m.buffer(0.4), 0.0):
                         continue
                     self.things.append(
                         {
@@ -1747,7 +1761,10 @@ class Plan:
         """tyre marks where wheels turn and brake, oil under the engines: [picture, x, y, yaw, length, width]"""
         r = self.rnd
         S = self.spots = []
-        ok = lambda x, y: self.apron.buffer(-3).contains(Point(x, y))
+
+        def ok(x, y):
+            return self.apron.buffer(-3).contains(Point(x, y))
+
         for s in self.stands:
             f = s['f']
             big = s['k'] == 'airliner'
@@ -1904,7 +1921,10 @@ class Plan:
                 )
             ]
         out = []
-        at = lambda u, v: (u * math.cos(a) + v * t[0], u * math.sin(a) + v * t[1])
+
+        def at(u, v):
+            return (u * math.cos(a) + v * t[0], u * math.sin(a) + v * t[1])
+
         edges = [(LineString([x, y]), k) for x, y, k in zip(h['ring'], h['ring'][1:] + h['ring'][:1], h['sides'])]
         i = 0
         for j in range(n):
@@ -1942,7 +1962,7 @@ class Plan:
             and self.q.get('lettering')
             and h['p'].area == max(o['p'].area for o in self.houses if o['kind'] == 'terminal')
         ):
-            L, s, i = max(
+            _L, s, i = max(
                 (
                     (math.dist(p, r) * (4 if s['sides'][i] == 'land' else 1), s, i)
                     for s in specs
@@ -1963,7 +1983,6 @@ class Plan:
         nx, ny = max(1, math.ceil((x1 - x0) / size)), max(1, math.ceil((y1 - y0) / size))
         cs = {}
         C = self.classes()
-        tree = []
         for j in range(ny):
             for i in range(nx):
                 b = box(x0 + i * size, y0 + j * size, x0 + (i + 1) * size, y0 + (j + 1) * size)
@@ -1980,7 +1999,10 @@ class Plan:
                     }
         keys = list(cs)
         boxes = STRtree([box(*cs[k]['box']) for k in keys])
-        own = lambda x, y: cs[keys[int(boxes.nearest(Point(x, y)))]]
+
+        def own(x, y):
+            return cs[keys[int(boxes.nearest(Point(x, y)))]]
+
         for h in self.houses:
             for s in self.named(h, self.sections(h)):
                 c = Polygon(s['poly']).centroid
@@ -2006,14 +2028,17 @@ class Plan:
             )
         for t in self.spots:
             own(t[2], t[3])['spots'].append([t[0], t[1]] + [round(v, 3) for v in t[2:]])
-        rings = lambda g: [
-            [[[round(x, 3), round(y, 3)] for x, y in r.coords[:-1]] for r in (p.exterior, *p.interiors)]
-            for p in polys(g)
-        ]
+
+        def rings(g):
+            return [
+                [[[round(x, 3), round(y, 3)] for x, y in r.coords[:-1]] for r in (p.exterior, *p.interiors)]
+                for p in polys(g)
+            ]
+
         for c in cs.values():
             b = box(*c['box']).buffer(0.5)
             c['ground'] = [[n, rings(g.intersection(b)), dz] for n, g, dz in C if g.intersects(b)]
-        return [c for c in cs.values()]
+        return list(cs.values())
 
     def summary(self):
         c = collections.Counter(h['kind'] for h in self.houses)
@@ -2054,7 +2079,9 @@ def picture(plan, path, view=None):
     k = min(2600 / (x1 - x0), 2600 / (y1 - y0))
     im = Image.new('RGB', (int((x1 - x0) * k), int((y1 - y0) * k)), (236, 236, 228))
     d = ImageDraw.Draw(im)
-    at = lambda c: [((x - x0) * k, (y1 - y) * k) for x, y in c]
+
+    def at(c):
+        return [((x - x0) * k, (y1 - y) * k) for x, y in c]
 
     def fill(g, c, o=None):
         m = Image.new('L', im.size)

@@ -136,7 +136,7 @@ def load(path):
                 q /= np.maximum(np.linalg.norm(q, axis=1), 1e-9)[:, None]
                 if np.linalg.det(R) < 0:
                     f = f[:, ::-1]
-                if m.startswith('License_Plate_White') or m.startswith('License_Plate_Backing'):
+                if m.startswith(('License_Plate_White', 'License_Plate_Backing')):
                     plate.append((v[f], q[f]))
                 k = part(m)
                 if k:
@@ -280,7 +280,7 @@ def wrapped(P, C, h=0.055):
     between the two drawn onto the model. Returns points, their material and triangles"""
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
-    from scipy.ndimage import binary_fill_holes, label
+    from scipy.ndimage import label
 
     lo = P.reshape(-1, 3).min(0) - 2.5 * h
     dim = np.ceil((P.reshape(-1, 3).max(0) - lo) / h).astype(int) + 3
@@ -386,7 +386,7 @@ def wheels(P, W):
 
 
 def make(path, name):
-    import bpy, seen  # (bpy brings mathutils)
+    import seen  # (bpy brings mathutils)
 
     P, N, C, I, W, plates = load(path)
     i = PARTS.index
@@ -404,18 +404,20 @@ def make(path, name):
         P, N, C, I, W = P[keep], N[keep], C[keep], I[keep], W[keep]
         out['plates'] = out['plates'][out['plates'][:, 0, 1] > 0]
     I = I | np.isin(C, (i('light'), i('seat')))
-    C = np.where(I & (C == i('dark')), i('inside'), C)
-    see = lambda p, f, solid: seen.keep(p.astype(float).tolist(), f.tolist(), solid.tolist(), 'car')
+    C = np.where(I & (i('dark') == C), i('inside'), C)
+
+    def see(p, f, solid):
+        return seen.keep(p.astype(float).tolist(), f.tolist(), solid.tolist(), 'car')
+
     text = []
     for lod, (want, err, small) in enumerate(
         zip(BUDGET.get(name, (9500, 2800, 450)), (0.012, 0.10, 0.15), (0.012, 0.07, 0.22))
     ):
-        inside = I if lod == 0 else np.zeros_like(I)
         use = np.ones(len(P), bool) if lod == 0 else ~I
         p, n, c, f = welded(P[use], N[use], C[use])
         f = big(p, f, small)
         if lod == 0:
-            p0, n0, c0, f0 = p, n, c, f
+            _p0, _n0, _c0, _f0 = p, n, c, f
             f = f[see(p, f, c[f[:, 0]] != i('glass'))]
         elif lod == 2:
             far = np.arange(len(PARTS))

@@ -214,7 +214,7 @@ def form(sp, v):
 def fit(sp, room, lane, rnd, lo=0.78, hi=1.06):
     """a model of the species for a place with `room` metres to the next wall and `lane` metres to the road -> (v, scale) or None"""
     out = []
-    for v, (_, h, r, base, _) in enumerate(SPECIES[sp]['forms']):
+    for v, (_, _h, r, base, _) in enumerate(SPECIES[sp]['forms']):
         top, low = min(hi, room / r), lo
         if r * top > lane:  # over the road only with a high crown, or a smaller tree
             if top * base >= HEIGHT_CLEAR:

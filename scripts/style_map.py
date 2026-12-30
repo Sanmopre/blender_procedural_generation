@@ -200,12 +200,16 @@ def load_style(name):
 
 # ---------------------------------------------------------------- test vectors shared with the two other implementations
 def vectors():
-    sq = lambda x, y, w, h: [[[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]]
-    f = lambda style, geom, **p: {
-        'type': 'Feature',
-        'properties': {'style': style, **p},
-        'geometry': {'type': 'Polygon', 'coordinates': geom},
-    }
+    def sq(x, y, w, h):
+        return [[[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]]
+
+    def f(style, geom, **p):
+        return {
+            'type': 'Feature',
+            'properties': {'style': style, **p},
+            'geometry': {'type': 'Polygon', 'coordinates': geom},
+        }
+
     doc = {
         'type': 'FeatureCollection',
         'style_defaults': {'style': 'urban', 'transition_m': 90, 'mix': 0.9},

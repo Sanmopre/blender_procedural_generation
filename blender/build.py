@@ -135,7 +135,7 @@ def footprint(p, poly, eave, roof):
         ('top', st.get('top', -1)),
         (
             'chimney',
-            1 if old or st['family'] in ('house', 'cottage', 'timber') and p.get('role', 'main') == 'main' else 0,
+            1 if old or (st['family'] in ('house', 'cottage', 'timber') and p.get('role', 'main') == 'main') else 0,
         ),
         ('pitch', math.radians(p.get('pitch', 24))),
         ('cap', p.get('cap', 2.6)),
@@ -261,7 +261,7 @@ surfaces = {m.name for k in ('wall', 'tile', 'top', 'dado', 'frame', 'sign', 'co
 }
 uv_tree = main_tree.uv_group(MATS, {k: v for k, v in UVS.items() if k in surfaces or k in materials.CLASSIC})
 K = kits.build_all(M)
-log('kits built', len([g for g in bpy.data.node_groups]))
+log('kits built', len(list(bpy.data.node_groups)))
 
 
 def hide(c):
@@ -336,7 +336,10 @@ def point_object(name, rows, index):
     return ob
 
 
-rank = lambda keys: {k: i for i, k in enumerate(keys)}
+def rank(keys):
+    return {k: i for i, k in enumerate(keys)}
+
+
 ci, ti, ki = rank(cut_specs), rank(trim_keys), rank(kit_specs)
 op_ob = point_object('SB_Openings', data['openings'], lambda r: ci[r['c']])
 tr_ob = point_object('SB_Trims', data['trims'], lambda r: ti[r['m']])
@@ -586,7 +589,7 @@ for ob in list(parents.values()) + objs + site_objs:
 
 # evaluate once for stats (triangles; instanced kits / props counted per instance and per unique mesh)
 dg = bpy.context.evaluated_depsgraph_get()
-keep = set(o.name for o in objs + site_objs)
+keep = {o.name for o in objs + site_objs}
 
 
 def group_of(name):

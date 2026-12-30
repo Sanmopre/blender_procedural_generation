@@ -218,7 +218,7 @@ def tidy(ring, w):
         l, r = math.dist(a, b), math.dist(b, c)
         turn = abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) / max(l * r, 1e-12)
         along = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) > 0
-        if min(l, r) < 0.05 or turn < 0.02 and along:
+        if min(l, r) < 0.05 or (turn < 0.02 and along):
             i = (k - 1) % len(ring)
             w[i] = w[i] if l >= r else w[k]
             del ring[k], w[k]
@@ -295,7 +295,10 @@ def _once(rings, w, prof, over, cap, free, jitter, rnd):
         lines.append(P.boundary)
     edges = [e for l in loops for e in l]
     lines = union_all(lines, grid_size=GRID)
-    when = lambda e, p: (e.n[0] * p[0] + e.n[1] * p[1] - e.c) / e.w - over
+
+    def when(e, p):
+        return (e.n[0] * p[0] + e.n[1] * p[1] - e.c) / e.w - over
+
     ringed = [
         (e, LineString([base[i][k], base[i][(k + 1) % len(base[i])]]))
         for i, l in enumerate(loops)
@@ -385,11 +388,13 @@ def roof(rings, eaves, pitch=24.0, over=0.45, cap=4.5, shape='hipped', free=None
         ws.append(w)
     if not rs or not any(map(any, ws)):
         return None
+
     # an upright end next to an inner corner would go on as a cliff across the roof: there it slopes too
-    turn = lambda r, k: (
-        (r[k][0] - r[k - 1][0]) * (r[(k + 1) % len(r)][1] - r[k][1])
-        - (r[k][1] - r[k - 1][1]) * (r[(k + 1) % len(r)][0] - r[k][0])
-    )
+    def turn(r, k):
+        return (r[k][0] - r[k - 1][0]) * (r[(k + 1) % len(r)][1] - r[k][1]) - (r[k][1] - r[k - 1][1]) * (
+            r[(k + 1) % len(r)][0] - r[k][0]
+        )
+
     ws = [
         [1 if v or turn(r, k) < 0 or turn(r, (k + 1) % len(r)) < 0 else 0 for k, v in enumerate(w)]
         for r, w in zip(rs, ws)

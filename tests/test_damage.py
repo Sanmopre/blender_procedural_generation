@@ -32,7 +32,10 @@ def ruins(tmp_path_factory):
     }
     for n, d in ('plan', plan), ('site', site):
         (out / f'{n}.json').write_text(json.dumps(d))
-    run = lambda name: damage.run(*(str(out / f) for f in ('block.glb', 'plan.json', 'site.json', name)))
+
+    def run(name):
+        return damage.run(*(str(out / f) for f in ('block.glb', 'plan.json', 'site.json', name)))
+
     assert run('a.glb') == run('b.glb') == 2
     return out
 

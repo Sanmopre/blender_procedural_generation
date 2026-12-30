@@ -63,7 +63,8 @@ def test_steps_follow_the_ground(slope):
     assert all(-0.01 < z - slope * s1 < 0.7 for _, s1, z in t[:-1])  # never under the ground, never far above
 
 
-VALLEY = lambda x, y: -12 * math.exp(-((x / 22) ** 2))
+def VALLEY(x, y):
+    return -12 * math.exp(-((x / 22) ** 2))
 
 
 def test_a_bridge_crosses_the_valley_and_leaves_the_road_free():
@@ -93,7 +94,10 @@ def test_no_bridge_where_the_ground_is_level():
 
 def test_a_wall_holds_the_higher_garden():
     street, yard = box(-30, -4, 30, 0), box(-30, 0, 30, 20)
-    ground = lambda x, y: min(max(y, 0), 6) * 0.5
+
+    def ground(x, y):
+        return min(max(y, 0), 6) * 0.5
+
     grid = {'x0': -30, 'y0': -10, 'step': 1.0, 'h': [[ground(x, y) for x in range(-30, 31)] for y in range(-10, 21)]}
     W = works.Works()
     yard = GeometryCollection([yard, LineString([(-30, 25), (-20, 25)])])  # as a difference of areas may leave it

@@ -37,8 +37,13 @@ def test_split_gives_every_thing_to_one_block():
     cs = blocks.cells(core, 100, 25)
     x0, y0, x1, y1 = blocks.area(cs).bounds
     parts = [{'bid': i, 'poly': list(h.exterior.coords)[:-1]} for i, h in enumerate(core)]
-    middle = lambda i: [core[i].centroid.x, core[i].centroid.y, 3.0]
-    rows = lambda k: [{'bid': i, k: middle(i), 'no': i} for i in range(len(core))]
+
+    def middle(i):
+        return [core[i].centroid.x, core[i].centroid.y, 3.0]
+
+    def rows(k):
+        return [{'bid': i, k: middle(i), 'no': i} for i in range(len(core))]
+
     plan = {
         'site_cells': cs,
         'parts': parts,
@@ -78,7 +83,10 @@ def test_split_gives_every_thing_to_one_block():
     }
     out = blocks.split(plan, site)
     assert len(out) == len(cs)
-    own = lambda i, k: sorted(r['no'] for o in out for r in o[i][k] if not r.get('halo'))
+
+    def own(i, k):
+        return sorted(r['no'] for o in out for r in o[i][k] if not r.get('halo'))
+
     for k in ('openings', 'trims', 'decor', 'roofs'):
         assert own(1, k) == list(range(len(core)))
     assert own(2, 'street') == own(2, 'works') == own(2, 'kerbs') == sorted(s['no'] for s in street)

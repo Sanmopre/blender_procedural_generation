@@ -72,8 +72,13 @@ def matter(w, h, n, rnd):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u, v = x / w, y / h
     s = sum(map(ord, n))
-    nz = lambda r, c, k=0: _noise(h, w, (r, c), s + k)
-    col = lambda *c: np.array(c, np.float32) / 255
+
+    def nz(r, c, k=0):
+        return _noise(h, w, (r, c), s + k)
+
+    def col(*c):
+        return np.array(c, np.float32) / 255
+
     if n in ('oak', 'walnut', 'pine', 'painted'):  # four boards
         b = np.floor(v * 4)
         f = (v * 4) % 1
@@ -716,7 +721,10 @@ def odd(name):
     def f(w, h, i, rnd):
         im = Image.new('RGB', (w, h), (214, 216, 218))
         d = ImageDraw.Draw(im)
-        box = lambda r: [w / 2 - w * r, h / 2 - w * r, w / 2 + w * r, h / 2 + w * r]
+
+        def box(r):
+            return [w / 2 - w * r, h / 2 - w * r, w / 2 + w * r, h / 2 + w * r]
+
         if name == 'drum':
             d.ellipse(box(0.48), fill=(150, 154, 160))
             d.ellipse(box(0.40), fill=(40, 46, 54))
@@ -850,7 +858,6 @@ def leaves(d, w, h, rnd, n, c=(52, 96, 40), y0=0.55):
 def flower(kind, w, h, i, rnd):
     im = Image.new('RGBA', (w, h), (52, 84, 36, 0))
     d = ImageDraw.Draw(im)
-    n = 1
     if kind == 'green':
         c = [(52, 96, 40), (110, 140, 112), (36, 78, 34), (120, 150, 60), (70, 110, 60), (150, 176, 140)][i]
         for _ in range(7):

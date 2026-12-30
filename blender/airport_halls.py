@@ -7,7 +7,6 @@ A wall is drawn in its own frame: X along it from its end back to its start, +Y 
 import math, random
 import mathutils, shapely
 from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import unary_union
 from meshkit import Mesh
 import airport_kits as AK, people_kits, world_kits
 
@@ -123,7 +122,10 @@ class Roof:
         big = 4000
         dx, dy = self.d
         out = []
-        at = lambda t, s: (self.o[0] + dx * self.span * t - dy * s, self.o[1] + dy * self.span * t + dx * s)
+
+        def at(t, s):
+            return (self.o[0] + dx * self.span * t - dy * s, self.o[1] + dy * self.span * t + dx * s)
+
         for a, b in zip([-50] + c, c + [50]):
             out += polys(p.intersection(Polygon([at(a, -big), at(b, -big), at(b, big), at(a, big)])))
         return out
@@ -219,7 +221,7 @@ def panels(q, M, L, z0, z1, rnd, mat, bay=1.5, row=1.2, y=0.0):
     """flat metal panels with open joints"""
     q.box(0, L, y - 0.2, y, z0, z1, mat)
     if q.lod == 0:
-        for a, b in split(L, bay)[1:]:
+        for a, _b in split(L, bay)[1:]:
             q.box(a - 0.008, a + 0.008, y, y + 0.003, z0, z1, M['panel']['dark'])
         n = max(1, round((z1 - z0) / row))
         for i in range(1, n):
@@ -234,7 +236,6 @@ def lamp(q, M, x, z):
 
 def back_of_house(q, M, L, z0, z1, rnd, mat, sort=True):
     """ground floor towards the apron: roller shutters of the baggage hall, doors, grilles, lamps, guard rails"""
-    D = M['plastic_dark']
     panels(q, M, L, z0, z1, rnd, mat, 1.5, 1.4)
     q.box(0, L, 0, 0.05, z0, z0 + 0.45, M['cast'])
     if q.lod > 2:
@@ -598,7 +599,10 @@ def screens(mk, M, c=0):
 def furnish(mk, M, room, z, h, axis, rnd, kind, s=None):
     """halls between floor z and ceiling z + h: things on a grid along the axis, well apart, all inside `room`"""
     ux, uy = math.cos(axis), math.sin(axis)
-    at = lambda a, b: (a * ux - b * uy, a * uy + b * ux)
+
+    def at(a, b):
+        return (a * ux - b * uy, a * uy + b * ux)
+
     R = shapely.affinity.rotate(room, -math.degrees(axis), origin=(0, 0))
     inn = R.buffer(-1.3)
     taken = []
@@ -614,9 +618,9 @@ def furnish(mk, M, room, z, h, axis, rnd, kind, s=None):
                 mk.lathe([(0.32, z), (0.32, z + h)], X, Y, M['panel']['white'], 16)
                 taken.append(Point(a, b).buffer(0.5))
                 (mk.lathe([(0.36, z), (0.36, z + 0.25)], X, Y, M['panel']['dark'], 16) if mk.lod == 0 else None)
-    out = lambda f, *k, **q: (lambda t: (KITS[f] if f in KITS else people_kits.KITS[f])(t, M, *k, **q) or t)(
-        Mesh(mk.lod)
-    )
+
+    def out(f, *k, **q):
+        return (lambda t: (KITS[f] if f in KITS else people_kits.KITS[f])(t, M, *k, **q) or t)(Mesh(mk.lod))
 
     def put(f, a, b, w, d, yaw=0.0, dz=0.0, **q):
         c, e = abs(math.cos(yaw)), abs(math.sin(yaw))
@@ -715,7 +719,10 @@ def on_roof(mk, M, p, z, rnd, axis, skylights=True, dense=1.0):
     inn = R.buffer(-1.8)
     taken = []
     ux, uy = math.cos(axis), math.sin(axis)
-    at = lambda a, b: (a * ux - b * uy, a * uy + b * ux)
+
+    def at(a, b):
+        return (a * ux - b * uy, a * uy + b * ux)
+
     if inn.is_empty:
         return
     x0, y0, x1, y1 = R.bounds
@@ -780,7 +787,7 @@ def house(spec, M, lod):
     rnd = random.Random(spec['seed'])
     mk = Mesh(lod)
     k = spec['kind']
-    f = globals()['_' + k] if '_' + k in globals() else _shed
+    f = globals().get('_' + k, _shed)
     p = Polygon(spec['poly'], spec.get('holes') or [])
     f(mk, M, spec, p, rnd)
     return mk
@@ -970,7 +977,10 @@ def _hangar(mk, M, spec, p, rnd):
         R = shapely.affinity.rotate(p, -math.degrees(spec['axis']), origin=(0, 0))
         x0, y0, x1, y1 = R.bounds
         ux, uy = math.cos(spec['axis']), math.sin(spec['axis'])
-        at = lambda a, b: (a * ux - b * uy, a * uy + b * ux)
+
+        def at(a, b):
+            return (a * ux - b * uy, a * uy + b * ux)
+
         S = M['panel']['white']
         for i in range(1, max(2, round((x1 - x0) / 6))):
             a = x0 + (x1 - x0) * i / max(2, round((x1 - x0) / 6))
@@ -1006,21 +1016,28 @@ def _in_hangar(mk, M, spec, p, gaps, clear, rnd):
 
     room = p.buffer(-1.2)
     used = []
-    fits = lambda g: room.contains(g) and all(g.distance(u) > 0.6 for u in used)
+
+    def fits(g):
+        return room.contains(g) and all(g.distance(u) > 0.6 for u in used)
+
     for a, b, u, v in gaps:
         L = math.dist(a, b)
         ux, uy = (a[0] - b[0]) / L, (a[1] - b[1]) / L
         nx, ny = -uy, ux
         yaw = math.atan2(uy, ux)
-        at = lambda x, y: (b[0] + ux * x + nx * y, b[1] + uy * x + ny * y)
-        rect = lambda x0, x1, y0, y1: Polygon([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)])
+
+        def at(x, y):
+            return (b[0] + ux * x + nx * y, b[1] + uy * x + ny * y)
+
+        def rect(x0, x1, y0, y1):
+            return Polygon([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)])
+
         c = (u + v) / 2
-        n = None
         if spec.get('look', {}).get('aircraft', 1):
             for k, high in (('airliner', 12.4), ('turboprop', 8.6), ('bizjet', 6.3), ('light_plane', 3.0)):
                 W, D, N = SIZE[k]
                 y = -(N + rnd.uniform(3.5, 6))
-                if clear < high or v - u < W * 0.5 and k != 'light_plane' or k == 'light_plane' and v - u < 9:
+                if clear < high or (v - u < W * 0.5 and k != 'light_plane') or (k == 'light_plane' and v - u < 9):
                     continue
                 best = next(
                     (
@@ -1035,9 +1052,8 @@ def _in_hangar(mk, M, spec, p, gaps, clear, rnd):
                 X, Y = at(best, y)
                 put(k, X, Y, yaw, c=rnd.randrange({'airliner': 4, 'turboprop': 2, 'bizjet': 2, 'light_plane': 4}[k]))
                 used.append(rect(best - W / 2, best + W / 2, y + N - D, y + N))
-                n = (best, W, D)
                 break
-        for i in range(rnd.randint(4, 8)):  # along the sides and in the depth
+        for _i in range(rnd.randint(4, 8)):  # along the sides and in the depth
             k = rnd.choice(
                 (
                     'gpu',
@@ -1070,7 +1086,6 @@ def _cargo(mk, M, spec, p, rnd):
     h = spec['h']
     mat = M['ribbed'][look.get('clad', 'silver')]
     trim = M['panel'][look.get('trim', 'blue')]
-    pr = 0.9
     e = h
 
     def wall(q, L, side, i, a, b):
@@ -1224,7 +1239,7 @@ def _garage(mk, M, spec, p, rnd):
         if q.lod > 2:
             q.box(0, L, -0.6, -0.5, 0, h, M['cont_hole'])
             return
-        for u, v in split(L, 7.5)[1:]:
+        for u, _v in split(L, 7.5)[1:]:
             q.box(u - 0.25, u + 0.25, -0.6, -0.15, 0, h, C)
         k = 0.28 if q.lod == 0 else 1.1
         for m in range(int(L / k)):
@@ -1248,7 +1263,10 @@ def _garage(mk, M, spec, p, rnd):
     inn = R.buffer(-1.2)
     x0, y0, x1, y1 = R.bounds
     ux, uy = math.cos(spec['axis']), math.sin(spec['axis'])
-    at = lambda a, b: (a * ux - b * uy, a * uy + b * ux)
+
+    def at(a, b):
+        return (a * ux - b * uy, a * uy + b * ux)
+
     sheet(mk, p.buffer(-0.1), 0.03, M['tarmac'])
     if mk.lod > 2:
         return
@@ -1303,7 +1321,10 @@ def _canopy(mk, M, spec, p, rnd):
         inn = shapely.prepared.prep(R.buffer(-0.5))
         x0, y0, x1, y1 = R.bounds
         ux, uy = math.cos(a), math.sin(a)
-        at = lambda u, v, z: (u * ux - v * uy, u * uy + v * ux, z)
+
+        def at(u, v, z):
+            return (u * ux - v * uy, u * uy + v * ux, z)
+
         w, d = (2.1, 1.1) if mk.lod < 2 else (8.4, 4.4)
         for i in range(int((x1 - x0) / w)):
             for j in range(int((y1 - y0) / d)):
@@ -1352,8 +1373,13 @@ def tank(mk, M, r, h):
     if mk.lod > 1:
         return
     n = round(h / 0.22)
-    a = lambda i: i * 0.28 / r
-    ring = lambda i, q: (q * math.cos(a(i)), q * math.sin(a(i)), 0.15 + h * (i + 1) / n - 0.05)
+
+    def a(i):
+        return i * 0.28 / r
+
+    def ring(i, q):
+        return (q * math.cos(a(i)), q * math.sin(a(i)), 0.15 + h * (i + 1) / n - 0.05)
+
     for i in range(n if mk.lod == 0 else 0):
         p, q = ring(i, r + 0.05), ring(i, r + 0.85)
         mk.tube([p, q], 0.05, M['steel'], 4)
@@ -1375,9 +1401,13 @@ def control_tower(mk, M, h=34.0, r=3.1, c=0):
     C = M['cast']
     cab = h - 4.6
     R = 5.0
-    ring = lambda q, z, o=0.0: [
-        (q * math.cos((k + 0.5 + o) * math.tau / n), q * math.sin((k + 0.5 + o) * math.tau / n), z) for k in range(n)
-    ]
+
+    def ring(q, z, o=0.0):
+        return [
+            (q * math.cos((k + 0.5 + o) * math.tau / n), q * math.sin((k + 0.5 + o) * math.tau / n), z)
+            for k in range(n)
+        ]
+
     from vehicle_kits import loft
 
     loft(mk, [ring(r * 1.18, 0), ring(r * 1.06, 2.0), ring(r, 6.0), ring(r * 0.96, cab - 7.5)], C, smooth=False)

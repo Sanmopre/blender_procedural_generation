@@ -74,9 +74,12 @@ def curve(pts):
 def wheel(mk, M, x, y, r=0.33, w=0.22, s=1):
     """wheel of a machine: tyre, steel disc with its bolts. s: side the rim looks at"""
     sg = (30, 14, 8)[min(mk.lod, 2)]
-    ring = lambda q, o: [
-        (x + s * o, y + q * math.cos(k * math.tau / sg), r + q * math.sin(k * math.tau / sg)) for k in range(sg)
-    ]
+
+    def ring(q, o):
+        return [
+            (x + s * o, y + q * math.cos(k * math.tau / sg), r + q * math.sin(k * math.tau / sg)) for k in range(sg)
+        ]
+
     if mk.lod >= 2:
         loft(mk, [ring(r, -w / 2), ring(r, w / 2)], M['rubber'])
         d = ring(r * 0.62, w / 2 + 0.004)
@@ -298,7 +301,7 @@ def truck(mk, M, c=0, L=13.0):
                     y1 - 2.7,
                     z,
                     z + 0.12,
-                    M['alu_light'] if 'alu_light' in M else S,
+                    M.get('alu_light', S),
                     0.01,
                 )  # guard along the side
             for y in (y0 + 4.6, y1 - 2.8):
@@ -462,7 +465,10 @@ def boat(mk, M, c=0, sand=0, z=0):
     n = (18, 9, 5)[mk.lod]
     Y = [-2.2 + 4.56 * (1 - (1 - i / n) ** 1.25) for i in range(n + 1)]
     ns = (6, 3, 2)[mk.lod]
-    F = lambda t: math.sin(math.pi / 2 * min(1, t * 1.02)) ** 0.62 if t < 1 else 1.0  # half width over the height
+
+    def F(t):
+        return math.sin(math.pi / 2 * min(1, t * 1.02)) ** 0.62 if t < 1 else 1.0  # half width over the height
+
     T = (
         [0]
         + ([v for i in range(1, ns) for v in (i / ns - 0.001, i / ns)] if near else [i / ns for i in range(1, ns)])
@@ -490,7 +496,6 @@ def boat(mk, M, c=0, sand=0, z=0):
     O = [ring(y, False) for y in Y]
     I = [ring(min(y, 2.30), True) for y in Y]
     I[0] = [(x, -2.165, q) for x, _, q in I[0]]
-    white = lambda a: 1.0 if near else 1.0
     for part, mat in ((lambda t: t < 0.58, W), (lambda t: t >= 0.58, col)):
         fs = [
             (i * m + a, i * m + a + 1, (i + 1) * m + a + 1, (i + 1) * m + a)
