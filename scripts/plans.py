@@ -665,7 +665,12 @@ def _written(module: str, name: str) -> frozenset[str]:
     with open(os.path.join(ROOT, 'scripts', f'{module}.py'), encoding='utf-8') as f:
         tree = ast.parse(f.read())
     for n in tree.body:
-        if isinstance(n, ast.AnnAssign) and getattr(n.target, 'id', '') == name or isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == name:
+        if (
+            isinstance(n, ast.AnnAssign)
+            and getattr(n.target, 'id', '') == name
+            or isinstance(n, ast.Assign)
+            and getattr(n.targets[0], 'id', '') == name
+        ):
             v = n.value
         else:
             continue
