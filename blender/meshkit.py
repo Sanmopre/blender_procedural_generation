@@ -16,6 +16,28 @@ def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
+def sides(r, e):
+    """how many sides a round thing of radius r needs so that it is nowhere more than e metres off"""
+    return math.ceil(math.pi / math.acos(max(-.5, 1 - e / max(r, 1e-4))))
+
+
+def thinned(P, e):
+    """an open line of points without those that are less than e metres off (Douglas-Peucker)"""
+    if len(P) < 3:
+        return P
+    a, b = P[0], P[-1]; ab = [q - p for p, q in zip(a, b)]; L = sum(c * c for c in ab)
+
+    def off(p):
+        t = min(1, max(0, sum((x - y) * c for x, y, c in zip(p, a, ab)) / L)) if L > 1e-12 else 0
+        return math.sqrt(sum((x - y - t * c) ** 2 for x, y, c in zip(p, a, ab)))
+    d, i = max((off(p), i) for i, p in enumerate(P[1:-1], 1))
+    return [a, b] if d < e else thinned(P[:i + 1], e)[:-1] + thinned(P[i:], e)
+
+
+SMALL = (0, .035, .13)                       # the lighter levels leave out what is smaller than about a pixel where they begin
+OFF = (.0012, .008, .03)                     # and how far their round things may be off
+
+
 def unit(a):
     l = math.sqrt(dot(a, a)) or 1.0
     return (a[0] / l, a[1] / l, a[2] / l)
@@ -30,6 +52,8 @@ class Mesh:
     # ------------------------------------------------------------ raw
     def add(self, vs, fs, mat, uvs=None, smooth=False, closed=True, normals=None):
         """uvs: one (u, v) per vertex; closed solids are turned outside out"""
+        if self.lod and vs and max(max(c) - min(c) for c in zip(*vs)) < SMALL[self.lod]:
+            return
         if closed:
             vol = 0.0
             for f in fs:
@@ -38,6 +62,15 @@ class Mesh:
                     vol += dot(a, cross(vs[f[i]], vs[f[i + 1]]))
             if vol < 0:
                 fs = [tuple(reversed(f)) for f in fs]
+        if not closed:                                       # the same face once more, turned over: needless, all these materials
+            seen, once, again = set(), [], []                # have two sides (and its normals would cancel those of the first)
+            for f in fs:
+                k = frozenset(f); (again if k in seen else once).append(f); seen.add(k)
+            if again:
+                if mat is None or not mat.use_backface_culling:
+                    fs = once
+                else:                                        # pictures with one side only: the back gets points of its own
+                    n = len(vs); vs = list(vs) * 2; fs = once + [tuple(n + i for i in f) for f in again]; uvs = uvs and list(uvs) * 2; normals = normals and list(normals) + [tuple(-c for c in q) for q in normals]
         b = len(self.v)
         self.v += vs
         for f in fs:
@@ -125,7 +158,10 @@ class Mesh:
     def tube(self, path, r, mat, res=8, closed=False):
         """round bar along any 3D path"""
         if self.lod:
-            res = max(3, res // 2)
+            res = max(3, min(res // 2, sides(r, OFF[self.lod])))
+            path = thinned(list(path), OFF[self.lod] * .6) if not closed else path[::2] if len(path) > 11 else path
+        elif res > 5:
+            res = max(res, min(sides(r, OFF[0]), 32)) if r > .03 else min(res, max(5, sides(r, .0006)))
         n = len(path); vs, up = [], None
         for i, p in enumerate(path):
             a = path[i - 1] if (i > 0 or closed) else p
@@ -142,21 +178,40 @@ class Mesh:
         for i in range(n if closed else n - 1):
             j = (i + 1) % n
             fs += [(i * res + a, i * res + (a + 1) % res, j * res + (a + 1) % res, j * res + a) for a in range(res)]
-        if not closed:
-            fs += [tuple(reversed(range(res))), tuple((n - 1) * res + a for a in range(res))]
-        self.add(vs, fs, mat, smooth=res > 4)
+        if not closed:                                       # ends with an edge: points of their own
+            k = len(vs); vs = vs + vs[:res] + vs[-res:]
+            fs += [tuple(reversed(range(k, k + res))), tuple(range(k + res, k + 2 * res))]
+        self.add(vs, fs, mat, smooth=self.lod > 0 or res > 4)
 
     def lathe(self, prof, x, y, mat, seg=12, z=0.0, axis='z', smooth=True):
         """turned solid: prof = [(radius, height)] from bottom to top"""
+        R = max(r for r, _ in prof); smooth = smooth or seg >= 12
         if self.lod:
-            seg = max(5, seg // 2)
-        vs, fs = [], []
+            seg = max(5 if self.lod == 1 else 4, min(seg, sides(R, OFF[self.lod])))
+            prof = thinned(list(prof), OFF[self.lod] * .6)
+        elif seg >= 8:
+            seg = max(seg, min(sides(R, OFF[0]), 40)) if R > .05 else min(seg, max(6, sides(R, .0004)))
         P = (lambda a, b, h: (x + a, y + b, z + h)) if axis == 'z' else (lambda a, b, h: (x + a, y + h, z + b))
-        for r, h in prof:
-            vs += [P(r * math.cos(k * math.tau / seg), r * math.sin(k * math.tau / seg), h) for k in range(seg)]
-        for i in range(len(prof) - 1):
-            fs += [(i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k) for k in range(seg)]
-        fs += [tuple(reversed(range(seg))), tuple((len(prof) - 1) * seg + k for k in range(seg))]
+        prof = [p for i, p in enumerate(prof) if i == 0 or math.dist(p, prof[i - 1]) > 1e-5]
+        runs, cur = [], [prof[0]]                            # the outline in smooth stretches: an edge gets two rows of points
+        for a, b, c in zip(prof, prof[1:], prof[2:]):
+            cur.append(b); t = math.atan2(b[1] - a[1], b[0] - a[0]) - math.atan2(c[1] - b[1], c[0] - b[0])
+            if abs(math.remainder(t, math.tau)) > .62:
+                runs.append(cur); cur = [b]
+        cur.append(prof[-1]); runs.append(cur); vs, fs = [], []
+        for run in runs:
+            o = len(vs)
+            for r, h in run:
+                vs += [P(r * math.cos(k * math.tau / seg), r * math.sin(k * math.tau / seg), h) for k in range(seg)]
+            for i in range(len(run) - 1):
+                a, b = o + i * seg, o + (i + 1) * seg
+                if run[i][0] < 1e-3: fs += [(a, b + (k + 1) % seg, b + k) for k in range(seg)]
+                elif run[i + 1][0] < 1e-3: fs += [(a + k, a + (k + 1) % seg, b) for k in range(seg)]
+                else: fs += [(a + k, a + (k + 1) % seg, b + (k + 1) % seg, b + k) for k in range(seg)]
+        for (r, h), turn in ((prof[0], True), (prof[-1], False)):
+            if r >= 1e-3:
+                o = len(vs); vs += [P(r * math.cos(k * math.tau / seg), r * math.sin(k * math.tau / seg), h) for k in range(seg)]
+                fs.append(tuple(range(o, o + seg))[::-1 if turn else 1])
         self.add(vs, fs, mat, smooth=smooth)
 
     def card(self, p0, p1, p2, p3, mat, uv=(0, 0, 1, 1), n=None):
@@ -183,6 +238,17 @@ class Mesh:
             self.add([(x - a * q, y + b + (depth if flat and self.lod == 0 else depth / 2), z + (h - zc) * q) for a, h, b in co],
                      [tuple(p.vertices) for p in me.polygons if flat or p.normal.z > -.9], mat, closed=False)      # (the back lies on the board)
         bpy.data.objects.remove(ob); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me)
+
+    def without_hidden(self, name):
+        """leaves out the faces nobody can see (blender/seen.py); name: of the kit"""
+        import seen
+        if self.f:
+            ok = seen.keep(self.v, self.f, [not seen.clear(m) for m in self.m], name)
+            if not ok.all():
+                for k in 'f m uv s n'.split(): setattr(self, k, [q for q, o in zip(getattr(self, k), ok) if o])
+                used = sorted({i for f in self.f for i in f}); at = {i: j for j, i in enumerate(used)}
+                self.v = [self.v[i] for i in used]; self.f = [tuple(at[i] for i in f) for f in self.f]
+        return self
 
     # ------------------------------------------------------------ result
     def to_mesh(self, name, uv_scale):

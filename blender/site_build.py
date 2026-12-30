@@ -94,12 +94,13 @@ def _decimated(src, name, ratio, coll):
     ob.name = name
     bpy.context.scene.collection.objects.link(ob)      # must be in the view layer to apply the modifier
     if ratio < 0.999:
+        w = ob.modifiers.new('weld', 'WELD'); w.merge_threshold = 1e-5      # the points along the seams of the picture are double: they would tear open
         d = ob.modifiers.new('dec', 'DECIMATE')
         d.ratio = ratio
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.select_all(action='DESELECT')
         ob.select_set(True)
-        bpy.ops.object.modifier_apply(modifier='dec')
+        bpy.ops.object.modifier_apply(modifier='weld'); bpy.ops.object.modifier_apply(modifier='dec')
     return ob
 
 
