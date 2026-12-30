@@ -98,7 +98,8 @@ def quat(q):
 
 def load(path):
     """all triangles of a GLB: (points n x 3 x 3, normals, part, inside?, node name), turned to +Y"""
-    b = open(path, 'rb').read()
+    with open(path, 'rb') as f:
+        b = f.read()
     n = struct.unpack('<I', b[12:16])[0]
     g = json.loads(b[20 : 20 + n])
     raw = b[28 + n :]

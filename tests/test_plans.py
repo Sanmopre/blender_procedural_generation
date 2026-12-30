@@ -14,7 +14,13 @@ STYLES = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'styles')) if f.en
 
 def run(*a):
     r = subprocess.run(
-        [sys.executable, *map(str, a)], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace'
+        [sys.executable, *map(str, a)],
+        check=False,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
     )
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-4000:]
 

@@ -39,7 +39,7 @@ def parasol(mk, M, r=1.5, c=0, h=2.45):
     )
     mk.pad(-0.27, 0.27, -0.27, 0.27, 0, 0.07, 0.03, M['granite'], 0.012)
     mk.lathe([(0.075, 0.07), (0.070, 0.085), (0.036, 0.095), (0.034, 0.30)], 0, 0, f, 12)
-    n = 8 if near else 2 if mk.lod else 2
+    n = 8 if near else 2
     V = (0.02, 0.30, 0.55, 0.80, 1.0) if near else (0.02, 1.0) if mk.lod == 2 else (0.02, 0.5, 1.0)
 
     def top(u, v, o=0.0):  # u -1 to 1 along the side, v from the middle to the edge

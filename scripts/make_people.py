@@ -353,7 +353,7 @@ class Base:
     def __init__(self, data):
         self.data = data
         v, vt, F, g = [], [], defaultdict(list), None
-        for l in open(data / '3dobjs/base.obj'):
+        for l in (data / '3dobjs/base.obj').read_text().splitlines():
             p = l.split()
             if not p:
                 continue
@@ -371,7 +371,7 @@ class Base:
             for k, q in F.items()
             if not k.startswith('joint') and len({len(f) for f in q}) == 1
         }
-        sk = json.load(open(data / 'rigs/default.mhskel'))
+        sk = json.loads((data / 'rigs/default.mhskel').read_text())
         self.bones, self.joints = sk['bones'], sk['joints']
         self.order = []
 
@@ -382,7 +382,7 @@ class Base:
                     walk(k)
 
         walk(None)
-        W = json.load(open(data / 'rigs/default_weights.mhw'))['weights']
+        W = json.loads((data / 'rigs/default_weights.mhw').read_text())['weights']
         self.w = np.zeros((len(v), len(self.order)), np.float32)
         for i, b in enumerate(self.order):
             for vi, x in W.get(b, []):
@@ -423,8 +423,8 @@ class Base:
 
     def target(self, name):
         d = np.zeros_like(self.v)
-        for l in open(self.data / 'targets' / (name + '.target')):
-            if l[0] != '#' and l.strip():
+        for l in (self.data / 'targets' / (name + '.target')).read_text().splitlines():
+            if l.strip() and l[0] != '#':
                 i, x, y, z = l.split()
                 d[int(i)] += (float(x), float(y), float(z))
         return d
@@ -997,8 +997,9 @@ class Person:
             self.ribbon([[h[0], fl, h[2] + 0.25], [h[0], h[1], h[2] + 0.02]], 0.11, 'gadget', 0.11)
             self.ribbon([h + [0, 0, -0.45], h + [0, 0.06, 0.0], h + [0, 0, 0.42]], 0.13, 'gadget', 0.13)
 
-    def box(self, part, c, h, r, R=np.eye(3)):
+    def box(self, part, c, h, r, R=None):
         """box with rounded edges: a ball pulled out to its corners"""
+        R = np.eye(3) if R is None else R
         V, q = ball((0, 0, 0), 1, 1, 12)
         h = np.array(h)
         r = min(r, h.min())

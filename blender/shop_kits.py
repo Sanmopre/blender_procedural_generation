@@ -813,7 +813,7 @@ def shop_awning(
 
         def P(i, j):
             return (
-                a * math.cos(math.pi * i / g) * (1 if j < k else 1),
+                a * math.cos(math.pi * i / g),
                 0.03 + d * math.sin(math.pi * i / g) ** 0.8 * math.sin(math.pi / 2 * j / k),
                 -drop * (1 - math.cos(math.pi / 2 * j / k)) ** 1.0,
             )

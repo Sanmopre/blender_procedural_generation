@@ -18,6 +18,7 @@ More families (lofts, towers, houses, cottages, sheds...) live in families.py.
 """
 
 import json, math, random
+from typing import ClassVar
 import families, shops
 import clutter_atlas as atlas
 
@@ -605,7 +606,7 @@ class Facades:
                     self.put('weather', u, z, out=0.010, s=(q, 1, q * 0.8), i=rnd.choice((5, 6, 7)))
 
     # ------------------------------------------------------------ graffiti, posters, notices
-    SPARED = {
+    SPARED: ClassVar = {
         'church': 0,
         'iglesia': 0,
         'tower': 0,

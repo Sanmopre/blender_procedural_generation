@@ -5,7 +5,7 @@ usage: python blender/airport_build.py -- <block.json> <out without .glb> [--no-
 The block comes from scripts/airport_plan.py by way of scripts/airport.py. The GLB follows the rules of scripts/district.py: x east, y up, z south from the
 origin of the package; nodes with lod_group and lod; B_<ref> holds what has to be seen from afar (buildings, aircraft, bridges, masts)."""
 
-import collections, json, math, os, sys, time
+import argparse, collections, json, math, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'blender'), os.path.join(ROOT, 'scripts')]
@@ -15,18 +15,15 @@ import shapely
 from mathutils import Matrix
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import polygonize, unary_union
-import airport_halls, airport_kits, airport_materials, aircraft_kits, kit_library, lod, materials, meshkit, people_kits, surfaces
+import aircraft_kits, airport_halls, airport_kits, airport_materials, kit_library, lod, materials, meshkit, people_kits, runner, surfaces
+from files import read_json
+from runner import log
 
 for m in (aircraft_kits, airport_kits, airport_halls):
     kit_library.KITS.update(m.KITS)
 airport_halls.PEOPLE[:] = [
     k[:-5] for k in people_kits.figures() if k.endswith('_info') and not any(w in k for w in ('sit', 'seat'))
 ]
-T0 = time.time()
-
-
-def log(*a):
-    print(f'[{time.time() - T0:6.1f}s]', *a, flush=True)
 
 
 class Heights:
@@ -323,40 +320,49 @@ def export(path, webp):
     log('written', path, f'{os.path.getsize(path) / 1e6:.1f} MB')
 
 
-def main():
-    a = sys.argv[sys.argv.index('--') + 1 :]
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    with open(a[0], encoding='utf-8') as f:
-        q = json.load(f)
-    M = airport_materials.extend(materials.build(), q.get('code', 'airport'))
-    build(q, M)
-    if '--no-export' not in a:
-        export(a[1] + '.glb', '--no-webp' not in a)
-    if '--shot' in a:
-        import render
+def photos(out, views):
+    """views: camera x,y,z, target x,y,z, lens and name, one after the other"""
+    import render
 
-        s = a[a.index('--shot') + 1 :]
+    def v(t):
+        return tuple(float(x) for x in t.split(','))
 
-        def v(t):
-            return tuple(float(x) for x in t.split(','))
-
-        hide = [o for o in bpy.data.objects if o.get('lod', 0) != 0]
-        for o in hide:
+    if len(views) % 4:
+        sys.exit('--shot: camera, target, lens and name for every photo')
+    for o in bpy.data.objects:
+        if o.get('lod', 0) != 0:
             o.hide_render = True
-        for i in range(0, len(s) - 3, 4):
-            render.preview(
-                bpy.context.scene,
-                [],
-                a[1],
-                views={s[i + 3]: (v(s[i]), v(s[i + 1]), float(s[i + 2]))},
-                samples=int(os.environ.get('S', 24)),
-                res=(1600, 900),
-                sun_energy=3,
-                sky_power=0.12,
-                sun_from=float(os.environ.get('SUN', -40)),
-            )
-        log('photos')
+    for cam, target, lens, name in zip(*[iter(views)] * 4, strict=True):
+        render.preview(
+            bpy.context.scene,
+            [],
+            out,
+            views={name: (v(cam), v(target), float(lens))},
+            samples=int(os.environ.get('S', '24')),
+            res=(1600, 900),
+            sun_energy=3,
+            sky_power=0.12,
+            sun_from=float(os.environ.get('SUN', '-40')),
+        )
+    log('photos')
+
+
+def main():
+    p = argparse.ArgumentParser(prog='airport_build.py --')
+    p.add_argument('block', help='plan of one block')
+    p.add_argument('out', help='the model without .glb')
+    p.add_argument('--no-webp', action='store_true', help='the pictures as they are')
+    p.add_argument('--no-export', action='store_true')
+    p.add_argument('--shot', nargs='+', default=[], help='x,y,z of the camera, x,y,z of its target, lens, name; ...')
+    a = p.parse_args(runner.arguments())
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    q = read_json(a.block)
+    build(q, airport_materials.extend(materials.build(), q.get('code', 'airport')))
+    if not a.no_export:
+        export(a.out + '.glb', not a.no_webp)
+    if a.shot:
+        photos(a.out, a.shot)
 
 
 if __name__ == '__main__':
-    main()
+    runner.run(main)

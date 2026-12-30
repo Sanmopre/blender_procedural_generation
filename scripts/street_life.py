@@ -9,6 +9,7 @@ Output rows: {k: "kit|{parameters}" (blender/street_kits.py, facade_kits.py or a
 """
 
 import json, math, random
+from typing import ClassVar
 from shapely.geometry import Point, LineString, Polygon, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
@@ -193,7 +194,7 @@ class StreetLife:
 
     # ------------------------------------------------------------ in front of the shops
     # what a shop puts out: (piece of blender/shop_kits.py, its width) or an imported model
-    PUTS = {
+    PUTS: ClassVar = {
         'florist': ['flowers', 'pots', 'flowers'],
         'greengrocer': ['fruit', 'fruit'],
         'grocery': ['fruit', 'bench'],
@@ -231,7 +232,7 @@ class StreetLife:
         'tobacco': ['cards'],
         'electronics': ['board'],
     }
-    WIDE = {
+    WIDE: ClassVar = {
         'flowers': (1.5, 0.86),
         'pots': (1.4, 0.64),
         'fruit': (1.7, 1.0),
@@ -252,7 +253,7 @@ class StreetLife:
         'menu': (0.44, 0.48),
         'freezer': (1.2, 0.74),
     }
-    TERRACE = {
+    TERRACE: ClassVar = {
         'bar': 0.8,
         'pub': 0.7,
         'cafe': 0.95,
@@ -263,7 +264,7 @@ class StreetLife:
         'wine': 0.5,
         'deli': 0.2,
     }
-    SEATS = {
+    SEATS: ClassVar = {
         'bar': ['plastic', 'wood', 'bistro', 'barrel', 'metal'],
         'pub': ['wood', 'barrel', 'dark'],
         'cafe': ['bistro', 'metal', 'wood', 'dark'],

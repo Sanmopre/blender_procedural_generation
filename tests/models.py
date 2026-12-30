@@ -10,9 +10,12 @@ unseen  = share of the closest level's triangles that no ray from outside reache
 levels  = triangles of the lighter levels as a share of the closest one.
 """
 
-import argparse, collections, glob, json, math, os, subprocess, sys
+import argparse, collections, glob, json, math, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+from files import read_json, write_json
+
 WALL = {
     'pane',
     'frame',
@@ -95,7 +98,7 @@ def used(plans):
     for f in glob.glob(os.path.join(plans, '*.json')):
         if f.endswith(('_buildings.json', '_streets.json')):
             continue
-        d = json.load(open(f, encoding='utf-8'))
+        d = read_json(f)
         for q in d.get('decor', []) + d.get('street', []):
             k, _, js = q['k'].partition('|')
             r['model:' + json.loads(js)['n'] if k == 'model' else k][q['k']] += 1
@@ -150,10 +153,7 @@ def work(a, names):
     import materials, kit_library, props_kits, site_build, aircraft_kits, airport_kits, airport_materials
 
     M = materials.build()
-    try:
-        airport_materials.extend(M, 'airport')
-    except Exception as e:
-        print('no airport materials', e)
+    airport_materials.extend(M, 'airport')
     kit_library.KITS.update({k: f for m in (airport_kits, aircraft_kits) for k, f in m.KITS.items()})
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
@@ -240,10 +240,10 @@ def work(a, names):
                 sc.render.filepath = os.path.join(a.out, name.replace(':', '_') + '.jpg')
                 bpy.ops.render.render(write_still=True)
                 bpy.data.objects.remove(ob)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 (the sheet shows which model failed, whatever the reason)
             row['error'] = repr(e)[:300]
         res[name] = row
-    json.dump(res, open(os.path.join(a.out, f'part_{a.part}.json'), 'w'))
+    write_json(os.path.join(a.out, f'part_{a.part}.json'), res)
 
 
 def sheets(a, rows):
@@ -279,13 +279,12 @@ def main():
     a.out = os.path.abspath(a.out)
     os.makedirs(a.out, exist_ok=True)
     if a.part is not None:
-        return work(a, json.load(open(os.path.join(a.out, f'todo_{a.part}.json'))))
+        return work(a, read_json(os.path.join(a.out, f'todo_{a.part}.json')))
     U = used(a.plans)
-    src = ''.join(open(f, encoding='utf-8').read() for f in glob.glob(os.path.join(ROOT, 'blender/*_kits.py')))
-    import re
-
-    for k in re.findall(r'@kit\s+def (\w+)\(', src):
-        U.setdefault(k, collections.Counter({k: 0}))
+    for path in glob.glob(os.path.join(ROOT, 'blender/*_kits.py')):
+        with open(path, encoding='utf-8') as f:
+            for k in re.findall(r'@kit\s+def (\w+)\(', f.read()):
+                U.setdefault(k, collections.Counter({k: 0}))
     for k, v in ((1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 5), (8, 1), (9, 2), (10, 1), (12, 1)):
         for i in range(v):
             U[f'prop:{k}:{i}'] = collections.Counter({'prop': 0})
@@ -300,32 +299,34 @@ def main():
     )
     J = min(a.jobs, len(todo))
     for j in range(J):
-        json.dump(todo[j::J], open(os.path.join(a.out, f'todo_{j}.json'), 'w'))
+        write_json(os.path.join(a.out, f'todo_{j}.json'), todo[j::J])
     args = list(sys.argv[1:])
-    ps = [
-        subprocess.Popen(
-            [sys.executable, os.path.abspath(__file__), *args, '--part', str(j)],
-            stdout=open(os.path.join(a.out, f'log_{j}.txt'), 'w'),
-            stderr=subprocess.STDOUT,
-        )
-        for j in range(J)
-    ]
-    [q.wait() for q in ps]
-    rows = {}
+    logs = [os.path.join(a.out, f'log_{j}.txt') for j in range(J)]
+    ps = []
+    for j, log in enumerate(logs):
+        with open(log, 'w', encoding='utf-8') as f:
+            call = [sys.executable, os.path.abspath(__file__), *args, '--part', str(j)]
+            ps.append(subprocess.Popen(call, stdout=f, stderr=subprocess.STDOUT))
+    for q in ps:
+        q.wait()
+    rows, broken = {}, []
     for j in range(J):
         f = os.path.join(a.out, f'part_{j}.json')
         if os.path.exists(f):
-            rows.update(json.load(open(f)))
+            rows.update(read_json(f))
             os.remove(f)
         else:
-            print('job', j, 'failed: see', f'log_{j}.txt')
+            broken.append(f'job {j}, see log_{j}.txt')
     rows = dict(sorted(rows.items()))
-    json.dump(rows, open(os.path.join(a.out, 'models.json'), 'w'), indent=0)
+    write_json(os.path.join(a.out, 'models.json'), rows, indent=0)
     for n, q in rows.items():
         t = q['tris'] or [0]
         print(f'{n:28} n {q["n"]:5} tris {"/".join(map(str, t)):20} unseen {q["unseen"]:.0%} {q.get("error", "")}')
     if not a.no_photos:
         sheets(a, rows)
+    broken += [n for n, q in rows.items() if q.get('error')]
+    if broken:
+        sys.exit('failed: ' + ', '.join(broken))
 
 
 if __name__ == '__main__':

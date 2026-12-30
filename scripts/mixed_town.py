@@ -10,8 +10,9 @@ writes data/gen/<name>_{buildings,streets,zones}.json; then, like scripts/genera
 --build runs those two and Blender (out/<name>.blend, out/<name>_*.png); --photos aerial,street picks the photos
 """
 
-import json, os, random, subprocess, sys
+import os, random, subprocess, sys
 import style_map
+from files import read_json, write_json
 
 ROOT = style_map.ROOT
 X, Y0, Y1 = 105.0, -38.0, 84.0
@@ -141,7 +142,7 @@ def main():
     os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)
 
     def dump(part, o):
-        return json.dump(o, open(os.path.join(out, f'{name}_{part}.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+        write_json(os.path.join(out, f'{name}_{part}.json'), o, ensure_ascii=False)
 
     dump('buildings', {**meta, 'buildings': buildings})
     dump('zones', zones)
@@ -158,7 +159,7 @@ def main():
         ):
             subprocess.run([sys.executable, *cmd], cwd=ROOT, check=True)
         f = os.path.join(out, f'{name}.json')
-        d = json.load(open(f, encoding='utf-8'))
+        d = read_json(f)
         d['style']['shots'] = {
             'aerial': [[-20, -165, 150], [6, 22, 8], 34],
             'west': [[-104, -1.7, 2.2], [-40, 4, 5], 22],
@@ -167,7 +168,7 @@ def main():
         }
         if '--photos' in a:
             d['style']['shots'] = {q: d['style']['shots'][q] for q in opt(a, '--photos', '').split(',')}
-        json.dump(d, open(f, 'w', encoding='utf-8'))
+        write_json(f, d)
         subprocess.run(
             [
                 sys.executable,

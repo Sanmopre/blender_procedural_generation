@@ -1912,7 +1912,7 @@ class Plan:
             return [
                 self.spec(
                     h,
-                    list(p.exterior.coords)[:-1] if not p.exterior.is_ccw else list(p.exterior.coords)[:-1],
+                    list(p.exterior.coords)[:-1],
                     list(h['sides']),
                     [list(q.coords)[:-1] for q in p.interiors],
                     0,

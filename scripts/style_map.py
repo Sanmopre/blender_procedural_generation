@@ -21,7 +21,10 @@ type of the other side, more of them the closer they are. The same rule is writt
 in the tiler (building_profiles.cpp) of spain_tileset_generator; data/style_map_vectors.json keeps the three equal.
 """
 
-import json, math, os
+import json, math, os, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from files import write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 R_EARTH = 6378137.0
@@ -127,7 +130,7 @@ class StyleMap:
                 return i
             if here:  # pushed out: what lies there, unless that is the business of a higher zone
                 h = self.hard(*q)
-                return h if h < i else i
+                return min(h, i)
         return -1
 
     def zone_of(self, ref, x, y):
@@ -238,6 +241,4 @@ def vectors():
 
 
 if __name__ == '__main__':
-    json.dump(
-        vectors(), open(os.path.join(ROOT, 'data', 'style_map_vectors.json'), 'w', encoding='utf-8'), ensure_ascii=False
-    )
+    write_json(os.path.join(ROOT, 'data', 'style_map_vectors.json'), vectors(), ensure_ascii=False)

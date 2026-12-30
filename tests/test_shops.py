@@ -13,7 +13,7 @@ LIFE = street_life.StreetLife
 
 def test_every_trade_is_complete():
     with open(os.path.join(ROOT, 'blender', 'shop_rooms.py'), encoding='utf-8') as f:
-        rooms = set(re.findall(r"^    '(\w+)': dict\(", f.read(), re.M))
+        rooms = set(re.findall(r"^    '(\w+)': dict\(", f.read(), re.MULTILINE))
     assert set(shops.TRADES) == set(shop_names.TEXT) == set(shop_views.TRADES) == rooms
     assert {k for v in LIFE.PUTS.values() for k in v} == set(LIFE.WIDE)
     for t in {

@@ -25,7 +25,7 @@ GRID = 0.001  # metres: the ends of the lines meet on it
 
 
 class Edge:
-    __slots__ = ('n', 'c', 'w', 'd', 'i')
+    __slots__ = ('c', 'd', 'i', 'n', 'w')
 
     def __init__(self, a, b, w, i):
         L = math.dist(a, b)
@@ -38,7 +38,7 @@ class Edge:
 class Corner:
     """meeting point of two moving edges"""
 
-    __slots__ = ('l', 'r', 'p', 'v', 't', 'prev', 'next', 'alive', 'reflex')
+    __slots__ = ('alive', 'l', 'next', 'p', 'prev', 'r', 'reflex', 't', 'v')
 
     def __init__(self, l, r, p, t):
         self.l, self.r, self.p, self.t, self.alive = l, r, p, t, True

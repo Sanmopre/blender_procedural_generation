@@ -44,6 +44,7 @@ def build(scene, out):
         nonlocal log
         r = subprocess.run(
             [sys.executable, *map(str, a)],
+            check=False,
             cwd=ROOT,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -112,7 +113,7 @@ def read_log(log):
         elif m[1].strip() != 'none':
             bad.append(f'{name}: {m[1].strip()[:300]}')
     tris = {}
-    for group, n in re.findall(r'^\[ *[\d.]+s\] (\w+?) +tris +(\d+)', log, re.M):
+    for group, n in re.findall(r'^\[ *[\d.]+s\] (\w+?) +tris +(\d+)', log, re.MULTILINE):
         tris[group] = tris.get(group, 0) + int(n)
     for lv in '012':
         facts[f'triangles, level {lv}'] = sum(n for g, n in tris.items() if g.endswith(f'LOD{lv}')) + tris.get(
@@ -186,7 +187,7 @@ class Before:
                 return None
             with open(p, 'rb') as f:
                 return f.read()
-        r = subprocess.run(['git', 'show', f'{self.where}:{name}'], cwd=ROOT, capture_output=True)
+        r = subprocess.run(['git', 'show', f'{self.where}:{name}'], check=False, cwd=ROOT, capture_output=True)
         return r.stdout if r.returncode == 0 else None
 
 
@@ -297,6 +298,7 @@ def main():
     if a.against == 'origin/looks':
         subprocess.run(
             ['git', 'fetch', '-q', '--depth', '1', 'origin', '+looks:refs/remotes/origin/looks'],
+            check=False,
             cwd=ROOT,
             capture_output=True,
         )

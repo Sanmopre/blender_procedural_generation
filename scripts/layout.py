@@ -17,13 +17,14 @@ usage: python scripts/layout.py <style> <out_buildings.json> <out_streets.json> 
 import json, math, os, random, sys
 from shapely.geometry.polygon import orient
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from files import read_json, write_json
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def load_style(name):
-    return json.load(
-        open(name if name.endswith('.json') else os.path.join(ROOT, 'styles', f'{name}.json'), encoding='utf-8')
-    )
+    return read_json(name if name.endswith('.json') else os.path.join(ROOT, 'styles', f'{name}.json'))
 
 
 def polys(g):
@@ -148,8 +149,9 @@ class Layout:
     # ------------------------------------------------------------ results
     def save(self, cat, osm):
         meta = {'center': [0, 0], 'crs': 'local', 'site_box': list(self.box)}
-        json.dump({**meta, 'buildings': self.buildings}, open(cat, 'w'))
-        json.dump(
+        write_json(cat, {**meta, 'buildings': self.buildings})
+        write_json(
+            osm,
             {
                 'center_utm': [0, 0],
                 'ways': self.ways,
@@ -161,7 +163,6 @@ class Layout:
                 'ground': self.ground,
                 'style': self.style,
             },
-            open(osm, 'w'),
         )
         print(
             self.style['name'],
@@ -194,5 +195,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     main()

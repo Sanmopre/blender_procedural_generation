@@ -17,7 +17,8 @@ EXT = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/ktx
 
 
 def read_glb(path):
-    b = open(path, 'rb').read()
+    with open(path, 'rb') as f:
+        b = f.read()
     magic, version, _ = struct.unpack_from('<4sII', b)
     if magic != b'glTF' or version != 2:
         raise ValueError(f'{path} is not a glTF 2 binary file')

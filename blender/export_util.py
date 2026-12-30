@@ -132,7 +132,7 @@ def instances_to_objects(kit_objs, coll, log=print):
         e.parent = src.parent
         e.matrix_parent_inverse = src.matrix_parent_inverse.copy()
         e.matrix_basis = src.matrix_basis.copy()
-        for k in src.keys():  # noqa: SIM118 (an object of Blender)
+        for k in src.keys():  # (an object of Blender has no iterator)
             e[k] = src[k]
         holders[src.name] = e
         hw_inv[src.name] = src.matrix_world.inverted()  # holder world == GN object world
@@ -176,7 +176,7 @@ def bake(obs, coll):
         o.parent = src.parent
         o.matrix_parent_inverse = src.matrix_parent_inverse.copy()
         o.matrix_basis = src.matrix_basis.copy()
-        for k in src.keys():  # noqa: SIM118 (an object of Blender)
+        for k in src.keys():  # (an object of Blender has no iterator)
             o[k] = src[k]
         made[src.name] = o
     return made

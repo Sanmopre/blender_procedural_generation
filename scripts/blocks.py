@@ -16,6 +16,9 @@ from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from files import write_if_new
+
 HALO = 5.0
 PLANNED = (
     'buildings',
@@ -240,9 +243,7 @@ def write(path, folder):
         for name, d in ((f'{c["id"]}.json', P), (f'site_{c["id"]}.json', S)):
             text = json.dumps(d)
             p = os.path.join(folder, name)
-            if not os.path.exists(p) or open(p, encoding='utf-8').read() != text:
-                with open(p, 'w', encoding='utf-8') as f:
-                    f.write(text)
+            write_if_new(p, text)
         cs.append(c)
         print(f'block {c["id"]}: {len(P["buildings"])} buildings, closest level {c["closest"]}', flush=True)
     return cs

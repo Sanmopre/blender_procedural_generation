@@ -20,7 +20,7 @@ def test_style_map_gives_the_shared_answers():
 
 
 def test_godot_has_the_same_distances():
-    table = re.search(r'const RANGES := (\{.*?\n\})', read('godot', 'procedural_buildings_import.gd'), re.S)[1]
+    table = re.search(r'const RANGES := (\{.*?\n\})', read('godot', 'procedural_buildings_import.gd'), re.DOTALL)[1]
     godot = json.loads(re.sub(r',(\s*[}\]])', r'\1', table))
     assert godot == {k: [list(r) for r in v] for k, v in lod.RANGES.items()}
 
@@ -47,7 +47,10 @@ def test_every_asset_has_its_credit():
 def test_district_says_its_contract_and_refuses_another(tmp_path):
     def call(*a):
         return subprocess.run(
-            [sys.executable, os.path.join(ROOT, 'scripts', 'district.py'), *map(str, a)], capture_output=True, text=True
+            [sys.executable, os.path.join(ROOT, 'scripts', 'district.py'), *map(str, a)],
+            check=False,
+            capture_output=True,
+            text=True,
         )
 
     assert call('--contract').stdout.strip() == str(district.CONTRACT)

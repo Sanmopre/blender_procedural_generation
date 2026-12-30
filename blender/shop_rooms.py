@@ -484,7 +484,7 @@ def window(R, kind, kinds, x0, x1, d, h, spec, y=-0.10):
     if kind == 'mannequins':
         R.box(x0, x1, y - 0.75, y, 0, 0.14, m)
         n = max(1, round(w / 0.78))
-        wear = ['cloth_%d' % r.randrange(18) for _ in range(9)]
+        wear = [f'cloth_{r.randrange(18)}' for _ in range(9)]
         for i in range(n):
             x = x0 + w * (i + 0.5) / n
             v = r.choice(

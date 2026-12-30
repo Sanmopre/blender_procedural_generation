@@ -252,7 +252,7 @@ class SitePlanner:
                                 {
                                     'ref': b['ref'],
                                     'poly': [
-                                        list(map(lambda v: round(v, 3), c))
+                                        [round(v, 3) for v in c]
                                         for c in list(orient(g.simplify(0.05), 1).exterior.coords)[:-1]
                                     ],
                                     'floors': fl,

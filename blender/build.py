@@ -257,7 +257,7 @@ class TownBuilder:
             facade_kits.LANGUAGES.get(self.data.get('style', {}).get('buildings', {}).get('lang'), {})
         )
         self.materials = {}
-        for k, v in self.M.items():
+        for v in self.M.values():
             if isinstance(v, dict):
                 v = [m for e in v.values() for m in (e if isinstance(e, tuple) else (e,))]
             if isinstance(v, list):
@@ -653,7 +653,7 @@ class TownBuilder:
             return
         bpy.data.batch_remove(kit_copies + list(holders.values()))  # back to the GN objects for the previews
         for o in kit_objs:
-            o.name = o.name[:-3] if o.name.endswith('_gn') else o.name
+            o.name = o.name.removesuffix('_gn')
             for m in o.modifiers:
                 m.show_viewport = True
         bpy.context.view_layer.update()

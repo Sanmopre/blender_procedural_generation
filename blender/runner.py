@@ -27,7 +27,7 @@ def run(main: Callable[[], None]) -> None:
         code = e.code if isinstance(e.code, int) else 0 if e.code is None else 1
         if isinstance(e.code, str):
             print(e.code, file=sys.stderr)
-    except BaseException:
+    except BaseException:  # noqa: BLE001 (every one of them has to end the program with 1)
         traceback.print_exc()
         code = 1
     sys.stdout.flush()

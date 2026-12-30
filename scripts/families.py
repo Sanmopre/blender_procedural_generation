@@ -987,7 +987,7 @@ def sawtooth(F, poly, z, st, bid):
         s = 0.6 + (i + 0.5) * q
         F.decor.append(
             {
-                'k': 'sawtooth|{{"L": {:.2f}, "w": {:.2f}}}'.format(D - 1.2, q),
+                'k': f'sawtooth|{{"L": {D - 1.2:.2f}, "w": {q:.2f}}}',
                 'p': [round(e[0][0] + ux * s - uy * D / 2, 3), round(e[0][1] + uy * s + ux * D / 2, 3), z],
                 'yaw': round(math.atan2(uy, ux), 4),
                 'bid': bid,

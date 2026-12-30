@@ -81,7 +81,7 @@ def _mode(nd, prop, value, sock=None):
     """enum as node property (older API) or as menu socket (newer API)"""
     try:
         setattr(nd.node, prop, value)
-    except Exception:
+    except (AttributeError, TypeError):
         s = nd.node.inputs.get(sock or prop.capitalize())
         if s is not None:
             s.default_value = value.replace('_', ' ').title()

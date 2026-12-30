@@ -22,7 +22,7 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
                 d.use = True
             sc.cycles.device = 'GPU'
             break
-        except Exception:
+        except TypeError:  # Blender was built without this kind of card
             continue
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
@@ -38,16 +38,10 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
     nt = world.node_tree
     bg = nt.nodes['Background']
     sky = nt.nodes.new('ShaderNodeTexSky')
-    try:
-        sky.sky_type = 'MULTIPLE_SCATTERING'  # (the Nishita sky, since Blender 5)
-    except Exception:
-        pass
-    try:
-        sky.sun_elevation = math.radians(38)
-        sky.sun_rotation = math.radians(90 - sun_from)
-        sky.sun_disc = False  # the sun lamp provides the direct light (avoid double sun)
-    except Exception:
-        pass
+    sky.sky_type = 'MULTIPLE_SCATTERING'  # (the Nishita sky, since Blender 5)
+    sky.sun_elevation = math.radians(38)
+    sky.sun_rotation = math.radians(90 - sun_from)
+    sky.sun_disc = False  # the sun lamp provides the direct light (avoid double sun)
     nt.links.new(sky.outputs[0], bg.inputs[0])
     bg.inputs[1].default_value = sky_power
     sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))

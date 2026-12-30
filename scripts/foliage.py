@@ -63,7 +63,7 @@ def feather(
     LL = y0 - 6
     t = np.linspace(0, 1, 420)
     p = math.log(0.5) / math.log(belly)
-    w = np.sin(math.pi * t**p) ** (0.80 if tip <= 1 else 0.80) * np.where(
+    w = np.sin(math.pi * t**p) ** 0.80 * np.where(
         t > belly, (1 - ((t - belly) / (1 - belly)) ** 2 * (tip - 1) * 0.8), 1
     )
     if lobes:

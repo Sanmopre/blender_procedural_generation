@@ -301,12 +301,10 @@ class Room:
     def rod(self, path, r, cell, seg=4):
         self.mk.tube(path, r, self.M['shop'][4 if self.outside else 1], seg)
         u0, v0, u1, v1 = A.uv(cell if cell in A.DRAWN else 'c_' + cell)
-        k = 0
-        for i in range(len(self.mk.uv) - 1, -1, -1):  # the tube has no picture coordinates of its own
+        for k, i in enumerate(range(len(self.mk.uv) - 1, -1, -1)):  # the tube has no picture coordinates of its own
             if self.mk.uv[i] is not None or k > 400:
                 break
             self.mk.uv[i] = [((u0 + u1) / 2, (v0 + v1) / 2)] * len(self.mk.f[i])
-            k += 1
 
     def globe(self, x, y, z, r, cell='c_lamp'):
         self.mk.lathe(
@@ -1098,7 +1096,7 @@ class Room:
         """a stepped stand behind the window, the lowest step at the front (y1)"""
         for i, z in enumerate(zs):
             a, b = y1 - run * (i + 1), y1 - run * i
-            self.box(x0, x1, a if i < len(zs) - 1 else a, b, 0 if i == 0 else zs[i - 1], z, mat)
+            self.box(x0, x1, a, b, 0 if i == 0 else zs[i - 1], z, mat)
             self.fill(
                 x0 + 0.02,
                 x1 - 0.02,
