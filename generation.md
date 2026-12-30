@@ -399,7 +399,7 @@ Non-foliage kits get smooth shading with sharp edges > 35°.
   kit objects are now disabled during the export and the depsgraph is updated explicitly.
 
 ## Revision 6: Godot test project (`godot/huelva_demo/`)
-A Godot 4.7.2 project to fly a free camera around the Huelva output, using the repository's import
+A Godot 4.8 project to fly a free camera around the Huelva output, using the repository's import
 script. It also adds the surroundings, a sun cycle, and night lighting. See its `README.md` for setup and controls.
 
 ### Surroundings (`scripts/make_backdrop.py`)

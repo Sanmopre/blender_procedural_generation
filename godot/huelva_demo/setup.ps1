@@ -2,7 +2,7 @@
 # the surroundings (backdrop) and optionally runs Godot's first import headless.
 #
 #   .\setup.ps1                                     # copy + backdrop
-#   .\setup.ps1 -Godot C:\path\Godot_v4.7.2-stable_win64.exe   # ... and import (takes a few minutes)
+#   .\setup.ps1 -Godot C:\path\Godot_v4.8-stable_win64.exe   # ... and import (takes a few minutes)
 #
 # Needs: out\huelva_centro.glb (from ..\..\run.ps1 -Region huelva ...), the project venv (.venv)
 # and the Huelva workspace (Catastro zip, DEM, orthophoto, OSM pbf).
@@ -47,4 +47,4 @@ if ($Godot) {
     Write-Host "== Godot import (opens a window for a minute; the 130 MB city takes ~1 min)"
     & $Godot --path $proj --import
 }
-Write-Host "done. Open $proj\project.godot in Godot 4.7 and press F5."
+Write-Host "done. Open $proj\project.godot in Godot 4.8 and press F5."

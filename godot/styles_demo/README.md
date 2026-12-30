@@ -5,7 +5,7 @@ Shows the samples of `scripts/generate.py` one at a time, with the cameras of th
 ```bash
 python scripts/generate.py all                       # makes out/<style>.glb
 python godot/styles_demo/setup.py                    # copies them here with their import settings
-godot --path godot/styles_demo --import              # Godot 4.7, about 2 minutes per style; not --headless
+godot --path godot/styles_demo --import              # Godot 4.8, about 2 minutes per style; not --headless
 godot --path godot/styles_demo
 ```
 

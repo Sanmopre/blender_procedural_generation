@@ -1,6 +1,6 @@
-# Huelva – procedural city demo (Godot 4.7)
+# Huelva – procedural city demo (Godot 4.8)
 
-A small Godot 4.7.2 project for flying a free camera around the **generated centre of Huelva**: the
+A small Godot 4.8 project for flying a free camera around the **generated centre of Huelva**: the
 GLB that this repository builds from Catastro, OpenStreetMap and the IGN terrain with Blender
 Geometry Nodes (`out/huelva_centro.glb`, see `../../generation.md`).
 
@@ -26,7 +26,7 @@ The city GLB, the backdrop and the copied import script are generated, not commi
 .\run.ps1 -Region huelva -Radius 100 -ExtractHalf 250 -OsmHalf 400
 
 # 2. the demo's files + first import (from this folder)
-.\setup.ps1 -Godot C:\path\to\Godot_v4.7.2-stable_win64.exe
+.\setup.ps1 -Godot C:\path\to\Godot_v4.8-stable_win64.exe
 ```
 
 `setup.ps1` does three things:
@@ -34,7 +34,7 @@ The city GLB, the backdrop and the copied import script are generated, not commi
 2. It extracts the Catastro buildings within 2 km and runs `make_backdrop.py`, which takes about 1 minute. This needs the Huelva workspace (`-Ws`, default `C:\Repos\spain_tileset_generator\ws\huelva`) and the project venv.
 3. It runs Godot's first import.
 
-Then open `project.godot` in Godot 4.7 and press **F5**.
+Then open `project.godot` in Godot 4.8 and press **F5**.
 
 > **Keep Generate LODs off for the city.** This is already set in `city/huelva_centro.glb.import`, along with the import script. Godot's automatic mesh LOD would decimate the building meshes on its own: it tears holes in walls and makes textures swim as the camera moves. The GLB already has its own LOD levels.
 >
