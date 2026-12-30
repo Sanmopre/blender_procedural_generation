@@ -737,6 +737,20 @@ A tree of the request may carry `height` and `diameter_crown` (the tileset pipel
 of its species with the closest proportions (`closest` in tree_table.py), scaled to that crown and, on its own, to that height. A request with
 `"trees": "surveyed"` knows every tree of its place: none is made up in streets, squares, parks and yards.
 
+## Revision 20: every model looked at again
+All models of the kits were photographed one by one with their triangles per level (`tests/models.py`) and the weak ones made anew:
+cars, vans and lorries (free models of real ones, `assets/vehicles/README.md`), street furniture (`props_kits.py`), hedges, shrubs,
+flower beds, ivy, terraces, laundry, garden things, barrels, the beach, boat, forklift and the machines of the airport.
+* **What nobody sees is not made.** `blender/seen.py` leaves out faces from which no ray gets away in a direction somebody can look
+  from: backs on walls, undersides, joints. Four-cornered faces that are not flat are tested as two triangles, else a bumpy skin hides itself.
+  The answers are kept in `textures/generated/seen/`. A new kit that hangs on a wall or in the air belongs into `WALL` or `HANG` there.
+* **Round things by size and distance.** `tube` and `lathe` choose their sides so that they are nowhere more than about 1 mm (level 0),
+  8 mm (level 1) or 3 cm (level 2) off, and the lighter levels leave out what is smaller than a pixel where they begin.
+* **Soft edges**: `add(crease=)`, `skin`, `pad`, `slab` and `rounded` in `meshkit.py`: smooth, with an edge only where two faces meet steeply.
+  Use them instead of `box` for pressed sheet, plastic, cushions and cast iron.
+* **Boxes that cross are never flush**: each is up to 2 mm larger than asked, in turns, so that no two faces lie in one plane and flicker.
+* The cars' far level is a wrapped hull of 600 to 1900 triangles, with separate wheels; the near one has see-through windows and seats.
+
 ## How to run
 ```powershell
 .\run.ps1                                                   # Barajas test block (13 buildings)

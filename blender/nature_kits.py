@@ -63,37 +63,53 @@ def tree_pit(mk, M):
 
 @kit
 def shrub(mk, M, seed=0, flower=False):
-    rnd = random.Random(seed + 7); n, s = ((95, .42), (34, .66), (11, 1.05))[mk.lod]; sp = ['hedge', 'birch', 'hedge', 'olive'][seed % 4]
-    r = (rnd.uniform(.5, .7), rnd.uniform(.5, .65), rnd.uniform(.45, .7))
-    puff(mk, M['leaf'][sp], (0, 0, r[2] * .75), r, n, s, rnd, (0, 0, .1), .4)
+    """a round garden bush: a dark inside, a dense coat of small leaves, some shoots that stand out"""
+    rnd = random.Random(seed + 7); near = mk.lod == 0; n, s = ((230, .27), (92, .44), (26, .74))[mk.lod]; sp = ['hedge', 'birch', 'hedge', 'olive'][seed % 4]
+    r = (rnd.uniform(.5, .7), rnd.uniform(.5, .65), rnd.uniform(.42, .6)); z = r[2] * .92
+    k, g = ((5, 12), (3, 7), (2, 5))[mk.lod]; e = .66
+    mk.skin([[(e * r[0] * q * math.cos(a), e * r[1] * q * math.sin(a), max(0, z + e * r[2] * h)) for a in (i * math.tau / g for i in range(g))] for q, h in ((math.sin(t) + .02, -math.cos(t)) for t in (math.pi * (.15 + .8 * j / k) for j in range(k + 1)))], M['hedge_core'], crease=2.0)
+    puff(mk, M['leaf'][sp], (0, 0, z), (r[0], r[1], r[2] * 1.05), n, s, rnd, (0, 0, .1), .74)
+    if near: puff(mk, M['leaf'][sp], (0, 0, z + .06), (r[0] * 1.1, r[1] * 1.1, r[2] * 1.15), 26, s * .8, rnd, (0, 0, .1), .95)
     if flower and mk.lod < 2:
         m = M['petal'][seed % 5]
-        for _ in range(46 if mk.lod == 0 else 14):
-            z = rnd.uniform(.1, 1); t = rnd.uniform(0, 6.28); q = math.sqrt(1 - z * z); p = (r[0] * q * math.cos(t) * 1.08, r[1] * q * math.sin(t) * 1.08, r[2] * (.75 + z * 1.05))
-            mk.lathe([(.015, -.02), (.05, .0), (.03, .03)], p[0], p[1], m, 6, z=p[2])
+        for _ in range(64 if near else 18):
+            q = rnd.uniform(.05, 1); t = rnd.uniform(0, 6.28); w = math.sqrt(1 - q * q); p = (r[0] * w * math.cos(t) * 1.06, r[1] * w * math.sin(t) * 1.06, z + r[2] * q * 1.08)
+            mk.lathe([(.012, -.02), (.046, .0), (.040, .016), (.012, .026)], p[0], p[1], m, 6, z=p[2])
 
 
 @kit
 def hedge(mk, M, L=1.5, h=1.15):
-    """clipped hedge, one module"""
-    rnd = random.Random(5); w = .30; mk.box(-L / 2, L / 2, -w * .85, w * .85, 0, h - .06, M['hedge_core'])
-    n, s = ((330, .30), (110, .48), (24, .9))[mk.lod]
+    """clipped hedge, one module: two layers of leaves, the inner one darker, no bare block to be seen"""
+    rnd = random.Random(5); w = .30; q = .10 if mk.lod < 2 else .04
+    mk.box(-L / 2, L / 2, -w + q, w - q, 0, h - q - .02, M['hedge_core'])
+    n, s = ((620, .20), (150, .38), (30, .80))[mk.lod]; A = 2 * L * h + 2 * w * L + 2 * (2 * w * h)
     for i in range(n):
-        f = rnd.random(); x = rnd.uniform(-L / 2, L / 2)
-        p = (x, rnd.choice([-1, 1]) * w, rnd.uniform(.12, h)) if f < .72 else (x, rnd.uniform(-w, w), h - .02)
-        leaf(mk, p, s, M['leaf']['hedge'], rnd, (x, 0, h * .4))
+        f = rnd.random() * A; e = rnd.uniform(-.055, .02); flat = False
+        if f < 2 * L * h: x = rnd.uniform(-L / 2, L / 2); y = rnd.choice([-1, 1]); p = (x, y * (w + e), rnd.uniform(.06, h)); c = (x, 0, p[2] - .12)
+        elif f < 2 * L * h + 2 * w * L: x, y = rnd.uniform(-L / 2, L / 2), rnd.uniform(-w, w); p = (x, y, h + e); c = (x, y, h * .4)
+        else: x = rnd.choice([-1, 1]); y = rnd.uniform(-w, w); p = (x * (L / 2 + e * .5), y, rnd.uniform(.06, h)); c = (0, y, p[2] - .12)
+        leaf(mk, p, s * rnd.uniform(.8, 1.2), M['leaf']['hedge'], rnd, c, .12)
 
 
 @kit
 def flower_bed(mk, M, seed=0):
-    """cottage border, 1.3 m long and .7 deep"""
-    rnd = random.Random(seed + 30); mk.box(-.65, .65, -.34, .30, -.1, .05, M['soil'])
-    for i in range(5): tuft(mk, M, -.5 + i * .25, rnd.uniform(-.12, .08), .04, rnd.uniform(.35, .55), rnd, 'hedge' if i % 2 else 'birch')
+    """cottage border, 1.3 m long and .7 deep: cushions of leaves close together, flowers of five petals on them, taller ones at the back"""
+    rnd = random.Random(seed + 30); near = mk.lod == 0; mk.pad(-.66, .66, -.35, .31, -.1, .035, .10, M['soil'], .02)
+    C = [(-.50 + i * .25, y + rnd.uniform(-.02, .02), h) for y, h in ((-.19, .46), (.02, .30), (.19, .18)) for i in range(5)]
+    for i, (x, y, h) in enumerate(C):
+        r = rnd.uniform(.13, .16); h *= rnd.uniform(.85, 1.15); C[i] = (x, y, h, r)
+        puff(mk, M['leaf'][('hedge', 'birch', 'fruit', 'hedge')[(i * 7 + seed) % 4]], (x, y, .04 + h * .5), (r, r, h * .52), (20 if h > .3 else 14, 5, 2)[mk.lod], (.15, .25, .36)[mk.lod], rnd, (x, y, 0), .55)
     if mk.lod == 2: return
-    for i in range(40 if mk.lod == 0 else 12):
-        x, y, h = rnd.uniform(-.6, .6), rnd.uniform(-.25, .22), rnd.uniform(.25, .75); m = M['petal'][(seed + i % 3) % 5]
-        if mk.lod == 0: mk.tube([(x, y, .04), (x + rnd.uniform(-.03, .03), y, h)], .005, M['stem'], 3)
-        mk.lathe([(.01, -.02), (.045, .01), (.05, .03), (.015, .05)], x, y, m, 7, z=h)
+    for i in range(78 if near else 26):
+        x, y, h, w = C[i % 15]; q, a = w * math.sqrt(rnd.random()), rnd.uniform(0, math.tau); x += q * math.cos(a); y += q * math.sin(a); z = .05 + h * (1.02 - .55 * (q / w) ** 2) + rnd.uniform(0, .05)
+        m = M['petal'][(seed + i % 15 * 3) % 5]; r = rnd.uniform(.036, .056)
+        if not near: mk.lathe([(.006, -.015), (r * 1.3, .004), (.006, .01)], x, y, m, 5, z=z); continue
+        mk.tube([(x * .97, y * .97, z - .09), (x, y, z)], .003, M['stem'], 3); a0, t = rnd.uniform(0, 6.28), rnd.uniform(-.4, .4); vs, fs = [(x, y, z)], []
+        for k in range(5):                                              # petals: open to the sky, a little bowed
+            a = a0 + k * math.tau / 5
+            for d, u in ((-.42, .72), (0, 1.05), (.42, .72)): vs.append((x + r * u * math.cos(a + d), y + r * u * math.sin(a + d), z + r * (.32 if d else .22) + t * r * math.cos(a)))
+            fs.append((0, 1 + k * 3, 2 + k * 3, 3 + k * 3))
+        mk.add(vs, fs, m, closed=False, smooth=True); mk.lathe([(.001, .001), (r * .26, .003), (.001, r * .22)], x, y, M['petal'][3 if m is not M['petal'][3] else 0], 6, z=z)
 
 
 @kit
@@ -106,13 +122,6 @@ def crop_row(mk, M, seed=0):
             mk.tube([(x, 0, 0), (x, 0, 1.3)], .012, M['fence_wood'][0], 4); tuft(mk, M, x, 0, .25, .55, rnd, 'birch'); tuft(mk, M, x, 0, .65, .45, rnd, 'birch')
         else:
             tuft(mk, M, x, 0, 0, .42, rnd, 'hedge' if seed % 3 else 'fruit')
-
-
-@kit
-def rock(mk, M, seed=0):
-    rnd = random.Random(seed); n = 9
-    mk.lathe([(.55, -.15), (.62, .1), (.5, .34), (.28, .48), (.05, .5)], 0, 0, M['wall'][20], n, smooth=False)
-    mk.v = [(x * (1 + .28 * math.sin(3 * x + seed)), y * (1 + .25 * math.cos(4 * y + seed)), z * rnd.uniform(.85, 1.15)) for x, y, z in mk.v]
 
 
 @kit

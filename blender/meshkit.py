@@ -16,6 +16,59 @@ def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
+def sides(r, e):
+    """how many sides a round thing of radius r needs so that it is nowhere more than e metres off"""
+    return math.ceil(math.pi / math.acos(max(-.5, 1 - e / max(r, 1e-4))))
+
+
+def thinned(P, e):
+    """an open line of points without those that are less than e metres off (Douglas-Peucker)"""
+    if len(P) < 3:
+        return P
+    a, b = P[0], P[-1]; ab = [q - p for p, q in zip(a, b)]; L = sum(c * c for c in ab)
+
+    def off(p):
+        t = min(1, max(0, sum((x - y) * c for x, y, c in zip(p, a, ab)) / L)) if L > 1e-12 else 0
+        return math.sqrt(sum((x - y - t * c) ** 2 for x, y, c in zip(p, a, ab)))
+    d, i = max((off(p), i) for i, p in enumerate(P[1:-1], 1))
+    return [a, b] if d < e else thinned(P[:i + 1], e)[:-1] + thinned(P[i:], e)
+
+
+def rounded(a, b, r, z=0.0, n=4, x=0.0, y=0.0):
+    """rectangle 2a x 2b with round corners, counter-clockwise, at height z; n: steps in a corner"""
+    r = min(r, a * .98, b * .98); P = []
+    for k, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        for i in range(n + 1):
+            q = (k + i / n) * math.pi / 2; P.append((x + sx * (a - r) + r * math.cos(q), y + sy * (b - r) + r * math.sin(q), z))
+    return P
+
+
+def round_poly(P, r, n=3):
+    """polygon [(a, b)] with its corners rounded by about r in n steps (0: as it is)"""
+    if not n or r <= 0:
+        return list(P)
+    R = []
+    for i, p in enumerate(P):
+        a, b = P[i - 1], P[(i + 1) % len(P)]; la, lb = math.dist(a, p), math.dist(b, p); d = min(r, la * .45, lb * .45)
+        u, v = [p[k] + (a[k] - p[k]) * d / la for k in (0, 1)], [p[k] + (b[k] - p[k]) * d / lb for k in (0, 1)]
+        R += [tuple((1 - t) ** 2 * u[k] + 2 * t * (1 - t) * p[k] + t * t * v[k] for k in (0, 1)) for t in (j / n for j in range(n + 1))]
+    return R
+
+
+def inset(P, e):
+    """the outline moved inwards by e"""
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(P, P[1:] + P[:1])); R = []; s = 1 if area > 0 else -1
+    for i, p in enumerate(P):
+        a, b = P[i - 1], P[(i + 1) % len(P)]; la, lb = math.dist(a, p) or 1, math.dist(b, p) or 1
+        n0, n1 = (-(p[1] - a[1]) / la * s, (p[0] - a[0]) / la * s), (-(b[1] - p[1]) / lb * s, (b[0] - p[0]) / lb * s); m = (n0[0] + n1[0], n0[1] + n1[1]); q = max(.5, 1 + n0[0] * n1[0] + n0[1] * n1[1])
+        R.append((p[0] + m[0] * e / q, p[1] + m[1] * e / q))
+    return R
+
+
+SMALL = (0, .035, .13)                       # the lighter levels leave out what is smaller than about a pixel where they begin
+OFF = (.0012, .008, .03)                     # and how far their round things may be off
+
+
 def unit(a):
     l = math.sqrt(dot(a, a)) or 1.0
     return (a[0] / l, a[1] / l, a[2] / l)
@@ -24,12 +77,15 @@ def unit(a):
 class Mesh:
     def __init__(self, lod=0, mid=False):
         """lod: 0 close, 1 lighter, 2 flat shapes. mid: of the flat ones, the richer set that stands on the wall in front of the pane"""
-        self.lod, self.mid = lod, mid
+        self.lod, self.mid = lod, mid; self.turned = False; self.nr = 0   # turned: boards run sideways, not up (the picture lies on its side)
         self.v, self.f, self.m, self.uv, self.s, self.n = [], [], [], [], [], []       # n: normals per corner of a face or None
 
     # ------------------------------------------------------------ raw
-    def add(self, vs, fs, mat, uvs=None, smooth=False, closed=True, normals=None):
-        """uvs: one (u, v) per vertex; closed solids are turned outside out"""
+    def add(self, vs, fs, mat, uvs=None, smooth=False, closed=True, normals=None, crease=0):
+        """uvs: one (u, v) per vertex; closed solids are turned outside out. crease: smooth, but with an edge wherever two faces meet at
+        more than this angle (radians)"""
+        if self.lod and vs and max(max(c) - min(c) for c in zip(*vs)) < SMALL[self.lod]:
+            return
         if closed:
             vol = 0.0
             for f in fs:
@@ -38,11 +94,51 @@ class Mesh:
                     vol += dot(a, cross(vs[f[i]], vs[f[i + 1]]))
             if vol < 0:
                 fs = [tuple(reversed(f)) for f in fs]
+        if not closed:                                       # the same face once more, turned over: needless, all these materials
+            seen, once, again = set(), [], []                # have two sides (and its normals would cancel those of the first)
+            for f in fs:
+                k = frozenset(f); (again if k in seen else once).append(f); seen.add(k)
+            if again:
+                if mat is None or not mat.use_backface_culling:
+                    fs = once
+                else:                                        # pictures with one side only: the back gets points of its own
+                    n = len(vs); vs = list(vs) * 2; fs = once + [tuple(n + i for i in f) for f in again]; uvs = uvs and list(uvs) * 2; normals = normals and list(normals) + [tuple(-c for c in q) for q in normals]
         b = len(self.v)
         self.v += vs
         for f in fs:
             self.f.append(tuple(b + i for i in f)); self.m.append(mat); self.s.append(smooth)
-            self.uv.append([uvs[i] for i in f] if uvs else None); self.n.append([normals[i] for i in f] if normals else None)
+            self.uv.append([uvs[i] for i in f] if uvs else 'turned' if self.turned else None); self.n.append([normals[i] for i in f] if normals else None)
+        if crease and fs:
+            g, at = [], {}
+            for k, f in enumerate(fs):                       # normal of every face times its area
+                n = [0.0] * 3
+                for i in range(1, len(f) - 1): n = [p + q for p, q in zip(n, cross(sub(vs[f[i]], vs[f[0]]), sub(vs[f[i + 1]], vs[f[0]])))]
+                g.append(n)
+                for i in f: at.setdefault(i, []).append(k)
+            u, c = [unit(n) for n in g], math.cos(crease); m = len(self.f) - len(fs)
+            for k, f in enumerate(fs):
+                self.s[m + k] = True; self.n[m + k] = [unit([sum(g[j][a] for j in at[i] if dot(u[j], u[k]) > c or j == k) for a in range(3)]) for i in f]
+
+    def skin(self, rings, mat, caps=True, crease=.6, closed=True):
+        """smooth skin through rings of the same number of points; the ends are closed (caps: True, 'first' or 'last')"""
+        k = len(rings[0]); vs = [tuple(p) for r in rings for p in r]; o = (len(rings) - 1) * k
+        fs = [(i * k + a, i * k + (a + 1) % k, (i + 1) * k + (a + 1) % k, (i + 1) * k + a) for i in range(len(rings) - 1) for a in range(k)]
+        if caps in (True, 'first'): fs.append(tuple(reversed(range(k))))
+        if caps in (True, 'last'): fs.append(tuple(range(o, o + k)))
+        self.add(vs, fs, mat, closed=closed, crease=crease)
+
+    def pad(self, x0, x1, y0, y1, z0, z1, r, mat, e=0.0, res=5, top=None):
+        """box with round corners (r) seen from above, its upper edge rounded by e; top: (dx, dy) how much smaller it is up there"""
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; a, b = (x1 - x0) / 2, (y1 - y0) / 2; dx, dy = top or (0, 0); e = e if self.lod == 0 else 0
+        L = [(z0, 0)] + ([(z1 - e, 0), (z1 - e * .3, e * .3), (z1, e)] if e else [(z1, 0)])
+        self.skin([rounded(a - dx * (z - z0) / (z1 - z0) - i, b - dy * (z - z0) / (z1 - z0) - i, r, z, (res, 2, 1)[self.lod], cx, cy) for z, i in L], mat, crease=.75)
+
+    def slab(self, poly, t0, t1, mat, r=.05, e=.03, plane='yz'):
+        """like prism, but a pressed sheet: corners rounded by r, the edges of both sides by e"""
+        t0, t1 = min(t0, t1), max(t0, t1); P = round_poly(poly, r, (4, 1, 0)[min(self.lod, 2)]); e = min(e, (t1 - t0) * .45) if self.lod == 0 else 0
+        at = {'xz': lambda a, b, t: (a, t, b), 'xy': lambda a, b, t: (a, b, t), 'yz': lambda a, b, t: (t, a, b)}[plane]
+        L = [(t0, e), (t0 + e * .3, e * .3), (t0 + e, 0), (t1 - e, 0), (t1 - e * .3, e * .3), (t1, e)] if e else [(t0, 0), (t1, 0)]
+        self.skin([[at(a, b, t) for a, b in (inset(P, i) if i else P)] for t, i in L], mat, crease=.75)
 
     def merge(self, other, t=(0, 0, 0), yaw=0.0, s=1.0):
         c, q = math.cos(yaw), math.sin(yaw)
@@ -56,6 +152,8 @@ class Mesh:
     def box(self, x0, x1, y0, y1, z0, z1, mat, c=0.0):
         """axis-aligned box, optionally with chamfered edges (c metres, only in the closest level)"""
         x0, x1 = min(x0, x1), max(x0, x1); y0, y1 = min(y0, y1), max(y0, y1); z0, z1 = min(z0, z1), max(z0, z1)
+        if min(x1 - x0, y1 - y0, z1 - z0) > .008:            # boxes that cross are never flush with each other: two faces in one plane flicker
+            self.nr += 1; q = self.nr % 9 * .0002; x0 -= q; x1 += q; y0 -= q; y1 += q; z0 -= q; z1 += q
         c = min(c, (x1 - x0) * .45, (y1 - y0) * .45, (z1 - z0) * .45) if self.lod == 0 else 0.0
         if c <= 0:
             vs = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
@@ -125,7 +223,10 @@ class Mesh:
     def tube(self, path, r, mat, res=8, closed=False):
         """round bar along any 3D path"""
         if self.lod:
-            res = max(3, res // 2)
+            res = max(3, min(res // 2, sides(r, OFF[self.lod])))
+            path = thinned(list(path), OFF[self.lod] * .6) if not closed else path[::2] if len(path) > 11 else path
+        elif res > 5:
+            res = max(res, min(sides(r, OFF[0]), 32)) if r > .03 else min(res, max(5, sides(r, .0006)))
         n = len(path); vs, up = [], None
         for i, p in enumerate(path):
             a = path[i - 1] if (i > 0 or closed) else p
@@ -142,21 +243,40 @@ class Mesh:
         for i in range(n if closed else n - 1):
             j = (i + 1) % n
             fs += [(i * res + a, i * res + (a + 1) % res, j * res + (a + 1) % res, j * res + a) for a in range(res)]
-        if not closed:
-            fs += [tuple(reversed(range(res))), tuple((n - 1) * res + a for a in range(res))]
-        self.add(vs, fs, mat, smooth=res > 4)
+        if not closed:                                       # ends with an edge: points of their own
+            k = len(vs); vs = vs + vs[:res] + vs[-res:]
+            fs += [tuple(reversed(range(k, k + res))), tuple(range(k + res, k + 2 * res))]
+        self.add(vs, fs, mat, smooth=self.lod > 0 or res > 4)
 
     def lathe(self, prof, x, y, mat, seg=12, z=0.0, axis='z', smooth=True):
         """turned solid: prof = [(radius, height)] from bottom to top"""
+        R = max(r for r, _ in prof); smooth = smooth or seg >= 12
         if self.lod:
-            seg = max(5, seg // 2)
-        vs, fs = [], []
+            seg = max(5 if self.lod == 1 else 4, min(seg, sides(R, OFF[self.lod])))
+            prof = thinned(list(prof), OFF[self.lod] * .6)
+        elif seg >= 8:
+            seg = max(seg, min(sides(R, OFF[0]), 40)) if R > .05 else min(seg, max(6, sides(R, .0004)))
         P = (lambda a, b, h: (x + a, y + b, z + h)) if axis == 'z' else (lambda a, b, h: (x + a, y + h, z + b))
-        for r, h in prof:
-            vs += [P(r * math.cos(k * math.tau / seg), r * math.sin(k * math.tau / seg), h) for k in range(seg)]
-        for i in range(len(prof) - 1):
-            fs += [(i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k) for k in range(seg)]
-        fs += [tuple(reversed(range(seg))), tuple((len(prof) - 1) * seg + k for k in range(seg))]
+        prof = [p for i, p in enumerate(prof) if i == 0 or math.dist(p, prof[i - 1]) > 1e-5]
+        runs, cur = [], [prof[0]]                            # the outline in smooth stretches: an edge gets two rows of points
+        for a, b, c in zip(prof, prof[1:], prof[2:]):
+            cur.append(b); t = math.atan2(b[1] - a[1], b[0] - a[0]) - math.atan2(c[1] - b[1], c[0] - b[0])
+            if abs(math.remainder(t, math.tau)) > .62:
+                runs.append(cur); cur = [b]
+        cur.append(prof[-1]); runs.append(cur); vs, fs = [], []
+        for run in runs:
+            o = len(vs)
+            for r, h in run:
+                vs += [P(r * math.cos(k * math.tau / seg), r * math.sin(k * math.tau / seg), h) for k in range(seg)]
+            for i in range(len(run) - 1):
+                a, b = o + i * seg, o + (i + 1) * seg
+                if run[i][0] < 1e-3: fs += [(a, b + (k + 1) % seg, b + k) for k in range(seg)]
+                elif run[i + 1][0] < 1e-3: fs += [(a + k, a + (k + 1) % seg, b) for k in range(seg)]
+                else: fs += [(a + k, a + (k + 1) % seg, b + (k + 1) % seg, b + k) for k in range(seg)]
+        for (r, h), turn in ((prof[0], True), (prof[-1], False)):
+            if r >= 1e-3:
+                o = len(vs); vs += [P(r * math.cos(k * math.tau / seg), r * math.sin(k * math.tau / seg), h) for k in range(seg)]
+                fs.append(tuple(range(o, o + seg))[::-1 if turn else 1])
         self.add(vs, fs, mat, smooth=smooth)
 
     def card(self, p0, p1, p2, p3, mat, uv=(0, 0, 1, 1), n=None):
@@ -184,6 +304,17 @@ class Mesh:
                      [tuple(p.vertices) for p in me.polygons if flat or p.normal.z > -.9], mat, closed=False)      # (the back lies on the board)
         bpy.data.objects.remove(ob); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me)
 
+    def without_hidden(self, name):
+        """leaves out the faces nobody can see (blender/seen.py); name: of the kit"""
+        import seen
+        if self.f:
+            ok = seen.keep(self.v, self.f, [not seen.clear(m) for m in self.m], name)
+            if not ok.all():
+                for k in 'f m uv s n'.split(): setattr(self, k, [q for q, o in zip(getattr(self, k), ok) if o])
+                used = sorted({i for f in self.f for i in f}); at = {i: j for j, i in enumerate(used)}
+                self.v = [self.v[i] for i in used]; self.f = [tuple(at[i] for i in f) for f in self.f]
+        return self
+
     # ------------------------------------------------------------ result
     def to_mesh(self, name, uv_scale):
         me = bpy.data.meshes.new(name)
@@ -201,7 +332,7 @@ class Mesh:
             me.polygons.foreach_set('use_smooth', self.s)
             uv = []
             for f, m, given in zip(self.f, self.m, self.uv):
-                if given:
+                if given and given != 'turned':
                     uv += given
                     continue
                 a, b, c = (self.v[i] for i in f[:3])
@@ -209,7 +340,7 @@ class Mesh:
                 t = cross((0, 0, 1), n)
                 t = unit(t) if dot(t, t) > .0025 else (1, 0, 0)
                 bt = cross(n, t); k = max(uv_scale.get(m.name, 1.0), .1)
-                uv += [(dot(self.v[i], t) / k, dot(self.v[i], bt) / k) for i in f]
+                q = [(dot(self.v[i], t) / k, dot(self.v[i], bt) / k) for i in f]; uv += [(b, a) for a, b in q] if given else q
             me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(uv, np.float32).ravel())
         me.update(calc_edges=True)
         if any(self.n):                                                 # leaves shaded as one soft volume; (0, 0, 0) = the normal of the face

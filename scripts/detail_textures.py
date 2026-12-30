@@ -95,12 +95,12 @@ def detail(kind, S=1024):
         c = v[..., None] * (1 - rust[..., None] * .75) + (rust * .75 * (.7 + .6 * pit))[..., None] * np.array([1.0, .50, .24], np.float32)
         return c, .5 + .30 * rust + .25 * (pit - .5), pit * 2.0 + rust * 1.0
     if kind == 'steel':                                                 # zinc spangle: flat grey crystals, streaks from the rain
-        rng = np.random.default_rng(s + 5); n = 420; p = rng.random((n, 2)) * S; t = rng.random(n).astype(np.float32)
+        rng = np.random.default_rng(s + 5); n = 2600; p = rng.random((n, 2)) * S; t = rng.random(n).astype(np.float32)
         from scipy.spatial import cKDTree
         y, x = np.mgrid[0:S, 0:S]; _, i = cKDTree(p, boxsize=S).query(np.stack([x.ravel(), y.ravel()], -1), workers=-1)
         cell = t[i].reshape(S, S); run = step(N(60, 2, 6), .55, .85)
-        v = .90 + .16 * (cell - .5) - .16 * run - .10 * dust
-        return v[..., None] * (1 - run[..., None] * .5 * (1 - warm)), .5 + .28 * (cell - .5) + .25 * run, N(220, 220, 7, 1) * .3
+        v = .90 + .07 * (cell - .5) - .12 * run - .10 * dust
+        return v[..., None] * (1 - run[..., None] * .5 * (1 - warm)), .5 + .10 * (cell - .5) + .20 * run, N(220, 220, 7, 1) * .2
     if kind == 'plastic':                                               # bleached by the sun, scuffed, fine grain
         scuff = lines(S, 90, s + 3, .15, .3, .02)
         v = .96 - .10 * dust - .10 * step(N(40, 3, 4), .6, .9) + .10 * scuff

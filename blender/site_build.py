@@ -94,12 +94,13 @@ def _decimated(src, name, ratio, coll):
     ob.name = name
     bpy.context.scene.collection.objects.link(ob)      # must be in the view layer to apply the modifier
     if ratio < 0.999:
+        w = ob.modifiers.new('weld', 'WELD'); w.merge_threshold = 1e-5      # the points along the seams of the picture are double: they would tear open
         d = ob.modifiers.new('dec', 'DECIMATE')
         d.ratio = ratio
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.select_all(action='DESELECT')
         ob.select_set(True)
-        bpy.ops.object.modifier_apply(modifier='dec')
+        bpy.ops.object.modifier_apply(modifier='weld'); bpy.ops.object.modifier_apply(modifier='dec')
     return ob
 
 
@@ -134,7 +135,7 @@ def build_props(coll):
 
 def build(scene, site, M, uv_tree, MATS, c_in, c_out, fp_ob, log=print, space=None, shape_of=None, closest=0):
     import props_kits, props_tree, lod, ground_wear
-    K = props_kits.build_all(M, uv_tree)
+    K = props_kits.build_all(M, c_in)
     models, manhole = build_props(c_in)
     tree = site_tree.build(M, uv_tree, MATS, present={k for k, v in site['areas'].items() if v['polys']}, angle=site.get('angle', 0.0), look=site.get('look'))
 

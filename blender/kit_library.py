@@ -44,7 +44,7 @@ def make(spec, M, lod, mid=False):
         return tree_kits.tree(M, lod, **kw)
     mk = meshkit.Mesh(lod, mid)
     KITS[name](mk, M, **kw)
-    return mk
+    return mk if name in ('person', 'sitter', 'car') else mk.without_hidden(name)
 
 
 def collection(cname, specs, M, lod, parent=None, mid=False):

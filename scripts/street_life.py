@@ -18,7 +18,7 @@ import clutter
 
 LIFE = ['squares', 'shop_fronts', 'big_terraces', 'overhead', 'wall_side', 'ground']
 RAD = {'car': 2.3, 'truck': 5.0, 'tree': .9, 'fountain_big': 3.4, 'sculpture': 2.8, 'bus_shelter': 2.0, 'food_truck': 2.6, 'pool': 4.5, 'container': 3.3}      # clearance around things that the layout placed
-CAR = {'hatch': (4.05, 1.76), 'sedan': (4.65, 1.82), 'suv': (4.50, 1.86), 'estate': (4.70, 1.82), 'van': (5.10, 1.94)}            # length, width (blender/vehicle_kits.py)
+CAR = {'hatch': (4.35, 1.80), 'sedan': (4.70, 1.88), 'suv': (4.76, 1.90), 'estate': (4.70, 1.87), 'van': (5.02, 2.08)}            # length, width of the largest of each kind (blender/vehicle_kits.py)
 
 
 class StreetLife:

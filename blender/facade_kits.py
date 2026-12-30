@@ -646,35 +646,51 @@ def blade_sign(mk, M, name='BAR', sign=0, st='box'):
 
 # ======================================================================== small stuff on walls
 def laundry(mk, M, w, seed=0):
-    """lines under a window with clothes pegged on them"""
+    """lines under a window with washing pegged on them: shirts, trousers, towels, sheets, socks"""
     if mk.lod == 2 and not mk.mid:
         return
-    rnd = random.Random(seed); a = w / 2
-    ys = (.18, .32, .46)
+    rnd = random.Random(seed); a = w / 2; near = mk.lod == 0; sag = lambda x: .02 - .03 * (1 - (x / a) ** 2)
     if not mk.mid:                                                      # (from far only the clothes)
-        for s in (-1, 1):
-            mk.tube([(s * a, 0, 0), (s * a, .48, .03)], .008, M['steel'], 5)
-        for y in ys:
-            mk.tube([(-a, y, .02), (0, y, -.01), (a, y, .02)], .003, M['letters'], 4)
-    for y in ys:
-        x = -a + .05
-        while x < a - .25:
-            l, h = rnd.uniform(.22, .5), rnd.uniform(.35, .75)
-            if x + l > a: break
-            if rnd.random() < .75:
-                m = M['cloth'][rnd.randrange(5)]; n = 6 if mk.lod == 0 else 1 if mk.mid else 2; ph = rnd.uniform(0, 6)
-                P = lambda u, v: (x + l * u * (1 - .06 * v), y + .035 * v * math.sin(u * 9 + ph), .0 - h * v)
-                shirt = rnd.random() < .4 and h < .6
-                k = 1 if mk.mid else 3
+        for s in (-1, 1): mk.tube([(s * a, 0, 0), (s * a, .48, .03)], .008, M['steel'], 5); mk.tube([(s * a, 0, -.16), (s * a, .30, .015)], .006, M['steel'], 4)
+        for y in (.18, .32, .46): mk.tube([(-a + w * i / 8, y, sag(-a + w * i / 8)) for i in range(9)], .0022, M['letters'], 3)
+    SHAPE = {  # outlines from the line down, half width at a height: (z, x) of size 1
+        'towel': (.36, .70, [(0, .5), (.33, .5), (.66, .49), (1, .49)]), 'sheet': (.80, .85, [(0, .5), (.33, .495), (.66, .49), (1, .485)]), 'shirt': (.52, .62, [(0, .5), (.12, .49), (.38, .47), (1, .5)]),
+        'trousers': (.36, .95, [(0, .5), (.25, .52), (.6, .47), (1, .42)])}
+    for y in (.18, .32, .46):
+        x = -a + .06
+        while x < a - .16:
+            kind = rnd.choice(['towel', 'shirt', 'shirt', 'trousers', 'sheet', 'socks']); m = M['cloth'][rnd.randrange(6)]; ph = rnd.uniform(0, 6)
+            if kind == 'socks':
+                if not mk.mid and near:
+                    for i in range(2):
+                        q = x + i * .11; mk.prism([(q, -.23), (q + .02, -.255), (q + .11, -.255), (q + .125, -.235), (q + .115, -.21), (q + .075, -.195), (q + .075, sag(q)), (q, sag(q))], y - .004, y + .004, m)
+                x += .27; continue
+            l, h, out = SHAPE[kind]; s = rnd.uniform(.85, 1.1); l, h = l * s, h * s
+            if x + l > a - .04:
+                if l > .5 or x + .3 > a - .04: x += .12; continue
+                x += .05; continue
+            n = 9 if near else 1 if mk.mid else 3; k = 5 if near else 1 if mk.mid else 2; cx = x + l / 2
+
+            def P(u, v):                                                # u across, v down
+                q = next((b[1] + (d[1] - b[1]) * (v - b[0]) / (d[0] - b[0]) for b, d in zip(out, out[1:]) if v <= d[0]), out[-1][1])
+                hang = .035 * math.cos((u - .5) * math.tau * 1.0) * (1 - v)      # pegged at two places, it sags between them
+                return (cx + l * 2 * q * (u - .5), y + (.012 + .030 * v) * math.sin(u * 11 + ph) + .012 * math.sin(v * 7 + ph), sag(cx) - .012 - max(0, .02 - hang) - h * v)
+
+            def cloth(P, n, k):
                 vs = [P(i / n, j / k) for j in range(k + 1) for i in range(n + 1)]
-                fs = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(k) for i in range(n)]
-                mk.add(vs, fs + [tuple(reversed(f)) for f in fs], m, smooth=True, closed=False)
-                if shirt and not mk.mid:
-                    for s in (0, 1):
-                        q = P(s, 0); e = (q[0] + (.13 if s else -.13), q[1], q[2] - .22)
-                        tri = [q, e, (e[0] - (.09 if s else -.09), e[1], e[2] - .06), P(s, .33)]
-                        mk.add(tri, [(0, 1, 2, 3), (3, 2, 1, 0)], m, closed=False)
-            x += l + rnd.uniform(.04, .16)
+                mk.add(vs, [(j * (n + 1) + i, (j + 1) * (n + 1) + i, (j + 1) * (n + 1) + i + 1, j * (n + 1) + i + 1) for j in range(k) for i in range(n)], m, smooth=True, closed=False)
+            if kind == 'trousers' and not mk.mid:                       # two legs below the crotch
+                cloth(lambda u, v: P(u, v * .28), n, 2 if near else 1)
+                for g in (0, 1): cloth(lambda u, v: P((u * .47 if g == 0 else .53 + u * .47), .28 + v * .72), max(2, n // 2), k)
+            else:
+                cloth(P, n, k)
+            if kind == 'shirt' and not mk.mid:                          # sleeves hang down beside it
+                for g in (-1, 1):
+                    q = P(.5 + g * .5, .02); e = P(.5 + g * .5, .30)
+                    cloth(lambda u, v: (q[0] + g * (.02 + .11 * u * (1 - .35 * v)) - g * .02 * (1 - u), q[1] + .012 * math.sin(u * 6 + v * 3 + ph), q[2] - .05 * u - (q[2] - e[2]) * (v * (1.05 + .25 * u)) + .0), 2, 3 if near else 1)
+            if near:
+                for u in (.12, .88): q = P(u, 0); mk.box(q[0] - .006, q[0] + .006, y - .010, y + .010, sag(cx) - .035, sag(cx) + .022, M['cloth'][(seed + int(u * 9)) % 6])
+            x += l + rnd.uniform(.05, .14)
 
 
 def box_flowers(mk, M, w, seed=0):
@@ -698,19 +714,17 @@ def wallpot(mk, M, seed=0):
 
 
 def dish(mk, M, seed=0):
-    if mk.lod == 2:
-        return
-    pts = [(.38 * k / 5, .09 * (k / 5) ** 2) for k in range(6)]
-    n = 18 if mk.lod == 0 else 8; t = .55
-    vs = []
-    for r, d in pts:
-        for i in range(n):
-            a = i * math.tau / n; x, z, y = r * math.cos(a), r * math.sin(a), d
-            vs.append((x, .34 + y * math.cos(t) - z * math.sin(t) * .5, .1 + z * math.cos(t) + y * math.sin(t)))
-    fs = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(5) for i in range(n)]
-    mk.add(vs, fs + [tuple(reversed(f)) for f in fs], M['ac'], smooth=True, closed=False)
-    mk.tube([(0, 0, -.1), (0, .28, -.1), (0, .33, .06)], .018, M['steel'], 6)
-    mk.tube([(0, .36, -.18), (0, .66, .12)], .008, M['steel'], 5); mk.box(-.03, .03, .63, .71, .09, .15, M['ac'])
+    """satellite dish on a wall bracket, looking up to the south"""
+    if mk.lod == 2: return
+    n, k = (28, 7) if mk.lod == 0 else (16, 3); t = .42; R = .40; c, s = math.cos(t), math.sin(t); O = (0, .30, .22); A = M['ac']
+
+    def at(x, z, d): return (O[0] + x, O[1] + d * c - z * s, O[2] + z * c + d * s)      # in the dish: across, up, towards the satellite
+    rings = [[at(R * j / k * math.cos(i * math.tau / n), R * j / k * 1.08 * math.sin(i * math.tau / n), .115 * (j / k) ** 2 + o) for i in range(n)] for o, js in ((0, range(1, k + 1)), (-.012, range(k, 0, -1))) for j in js]
+    mk.skin(rings, A, crease=1.0)
+    if mk.lod == 0: mk.tube([at((R + .004) * math.cos(i * math.tau / n), (R + .004) * 1.08 * math.sin(i * math.tau / n), .110) for i in range(n)], .006, A, 5, closed=True)
+    mk.tube([at(0, -.41, .10), at(0, -.40, .16), at(0, -.12, .47)], .009, M['steel'], 6); mk.tube([at(0, -.13, .44), at(0, -.065, .40)], .030, A, 10); mk.tube([at(0, -.065, .40), at(0, -.045, .388)], .024, M['plastic_dark'], 10)
+    mk.tube([at(0, 0, -.015), at(0, -.02, -.10), (0, .16, .02), (0, .16, -.16)], .020, M['steel'], 8); mk.tube([(0, .16, -.08), (0, 0, -.08)], .020, M['steel'], 8); mk.box(-.06, .06, 0, .012, -.18, .02, M['steel'], .003); mk.box(-.045, .045, .15, .22, .02, .13, M['steel'], .004)
+    if mk.lod == 0: mk.tube([at(0, -.13, .46), at(.0, -.42, .13), at(.01, -.38, .02), (.02, .20, -.14), (.03, .012, -.17), (.03, .002, -.19)], .0035, M['cable'], 4)
 
 
 def lantern(mk, M, st=0):
@@ -917,38 +931,47 @@ def model(mk, M, **k):
 
 # ======================================================================== roofs
 def solar(mk, M, n=3):
-    t = math.radians(30)
-    c, s = math.cos(t), math.sin(t)
+    """panels in aluminium frames on a rack"""
+    t = math.radians(30); c, s = math.cos(t), math.sin(t); F, S = M['alu_light'] if 'alu_light' in M else M['skin_metal'][1], M['steel']; at = lambda x, y, d: (x, y * c - d * s, .25 + y * s + d * c)
+
+    def bar(x0, x1, y0, y1, d0, d1, m): mk.add([at(x, y, d) for d in (d0, d1) for y in (y0, y1) for x in (x0, x1)], [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)], m)
     for i in range(n):
-        x0 = (i - n / 2) * 1.05
-        for a, b, y0, y1, d0, d1, m in ((x0, x0 + 1.02, 0, 1.7, 0, .035, M['steel']), (x0 + .025, x0 + .995, .025, 1.675, .036, .037, M['solar'])):
-            vs = [(x, y * c - d * s, .25 + y * s + d * c) for d in (d0, d1) for y in (y0, y1) for x in (a, b)]
-            mk.add(vs, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)], m)
-        if mk.lod == 0:
-            for j in range(1, 10):
-                y = 1.7 * j / 10
-                mk.tube([(x0 + .02, y * c - .04 * s, .25 + y * s + .04 * c), (x0 + 1.0, y * c - .04 * s, .25 + y * s + .04 * c)], .003, M['steel'], 3)
-        if mk.lod < 2:
-            for x in (x0 + .1, x0 + .92):
-                mk.tube([(x, .02, 0), (x, .02, .26)], .02, M['steel'], 4); mk.tube([(x, 1.44, 0), (x, 1.44, 1.05)], .02, M['steel'], 4)
+        x0 = (i - n / 2) * 1.05; x1 = x0 + 1.02
+        if mk.lod == 2: bar(x0, x1, 0, 1.7, 0, .035, M['solar']); continue
+        bar(x0 + .012, x1 - .012, .012, 1.688, .004, .030, M['solar'])
+        for a in ((x0, x1, 0, .014), (x0, x1, 1.686, 1.7), (x0, x0 + .014, .014, 1.686), (x1 - .014, x1, .014, 1.686)): bar(*a, 0, .035, F)
+        if mk.lod == 0:                                                 # cells: silver lines between them
+            for j in range(1, 10): bar(x0 + .016, x1 - .016, .014 + 1.672 * j / 10 - (.0035 if j != 5 else .008), .014 + 1.672 * j / 10 + (.0035 if j != 5 else .008), .0302, .0306, F)
+            for j in range(1, 6): bar(x0 + .014 + .992 * j / 6 - .003, x0 + .014 + .992 * j / 6 + .003, .016, 1.684, .0302, .0306, F)
+            for x in (x0 - .015, x1 - .0): [bar(x, x + .03, y - .02, y + .02, .034, .042, F) for y in (.38, 1.32)]
+    a, b = -n / 2 * 1.05 - .05, n / 2 * 1.05 + .02
+    if mk.lod < 2:
+        for y in (.38, 1.32): bar(a, b, y - .02, y + .02, -.042, 0, F)
+        for i in range(n + 1):
+            x = a + .15 + (b - a - .3) * i / n; p, q = at(x, .10, -.045), at(x, 1.58, -.045); mk.tube([p, q], .018, S, 6); mk.tube([(x, p[1], .03), p], .018, S, 6); mk.tube([(x, q[1], .03), q], .018, S, 6); mk.tube([(x, p[1], .03), (x, q[1], .03)], .018, S, 6)
+            if mk.lod == 0: mk.tube([(x, q[1], .10), at(x, .75, -.045)], .010, S, 5); [mk.box(x - .11, x + .11, y - .16, y + .16, 0, .055, M['concrete'], .008) for y in (p[1], q[1])]
 
 
 def pergola(mk, M, w=3.4, d=2.6, seed=0):
-    m = M['rafter']; h = 2.3
+    """timber frame with braces, cloth hung in waves between the beams, a table with two chairs"""
+    from world_kits import garden_chair
+    m = M['rafter']; h = 2.3; near = mk.lod == 0
     for sx in (-1, 1):
         for sy in (-1, 1):
-            mk.box(sx * w / 2 - .05, sx * w / 2 + .05, sy * d / 2 - .05, sy * d / 2 + .05, 0, h, m, .008)
+            x, y = sx * w / 2, sy * d / 2; mk.box(x - .055, x + .055, y - .055, y + .055, .03, h, m, .010)
+            if mk.lod < 2: mk.box(x - .075, x + .075, y - .075, y + .075, 0, .05, M['steel'], .006); mk.prism([(x - sx * .05, h - .42), (x - sx * .05, h - .34), (x - sx * .40, h), (x - sx * .48, h)], y - .025, y + .025, m)
+    mk.turned = True
     for sy in (-1, 1):
-        mk.box(-w / 2 - .25, w / 2 + .25, sy * d / 2 - .035, sy * d / 2 + .035, h, h + .14, m, .008)
-    n = 8 if mk.lod < 2 else 3
+        e = w / 2 + .28; mk.prism([(-e, h + .05), (-e + .10, h), (e - .10, h), (e, h + .05), (e, h + .15), (-e, h + .15)], sy * d / 2 - .035, sy * d / 2 + .035, m)
+    mk.turned = False; n = 8 if mk.lod < 2 else 3
     for i in range(n):
-        x = -w / 2 + w * i / (n - 1)
-        mk.box(x - .025, x + .025, -d / 2 - .25, d / 2 + .25, h + .14, h + .24, m)
-    if mk.lod < 2:                                                      # reed matting, table, stools
-        mk.box(-w / 2 - .05, w / 2 + .05, -d / 2, d / 2, h + .24, h + .255, M['sail'][seed % 3])
-        mk.lathe([(.22, 0), (.22, .03), (.03, .05), (.03, .70), (.42, .71), (.42, .74)], 0, 0, M['ac'], 16)
-        for a in (0.4, 2.4, 4.6):
-            mk.lathe([(.17, 0), (.14, .44), (.18, .45), (.18, .48)], .75 * math.cos(a), .75 * math.sin(a), M['frame'][1], 10)
+        x = -w / 2 + w * i / (n - 1); e = d / 2 + .28; mk.prism([(-e, h + .20), (-e + .10, h + .15), (e - .10, h + .15), (e, h + .20), (e, h + .26), (-e, h + .26)], x - .025, x + .025, m, 'yz')
+    k = (28, 14, 6)[mk.lod]                                             # the cloth lies on the rafters and hangs between them
+    vs = [(-w / 2 + w * i / k, y, h + .268 - .075 * abs(math.sin(math.pi * (n - 1) * i / k)) * (1 if near else .5)) for y in (-d / 2, d / 2) for i in range(k + 1)]
+    mk.add(vs, [(i, i + 1, k + 2 + i, k + 1 + i) for i in range(k)], M['sail'][seed % 3], closed=False, smooth=True)
+    if mk.lod < 2:
+        mk.lathe([(.21, 0), (.21, .015), (.05, .035), (.028, .06), (.028, .69), (.06, .70)], 0, 0, M['frame'][1], 14); mk.lathe([(.38, .70), (.40, .705), (.402, .72), (.395, .73)], 0, 0, m, 22)
+        for a in (.5, 3.4): t = type(mk)(mk.lod); garden_chair(t, M, M['frame'][1], M['cloth'][seed % 5], m); mk.merge(t, (.72 * math.cos(a), .72 * math.sin(a), 0), a - math.pi / 2)
 
 
 def clothesline(mk, M, w=3.2, seed=0):

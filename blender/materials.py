@@ -192,9 +192,9 @@ def decal(name, path, rough=0.9, tint=None):
 # fits wins. Glass, water, lamps and polished metal are not listed: they really are smooth.
 DETAIL = [('lacquer', 1.6, ('Car_',)), ('rubber', .8, ('Rubber',)), ('cloth', .8, ('Cloth_', 'Sail_', 'Trailer_', 'Wear_')), ('hair', 1.0, ('Hair_',)), ('road', 1.6, ('Road_Paint',)), ('clay', .7, ('Clay_Pot',)),
           ('steel', .9, ('Galvanised', 'Zinc_', 'Water_Tank', 'Mullion_Silver', 'Sign_Back')),
-          ('iron', .8, ('Iron_', 'Cast_Iron', 'Bronze', 'Fountain_Green', 'Metal_Trim', 'AC_Grille', 'Container_B', 'Machine_')),
+          ('iron', .8, ('Iron_', 'Cast_Iron', 'Bronze', 'Fountain_Green', 'Metal_Trim', 'AC_Grille', 'Machine_')),
           ('paint', .9, ('Shopfront_', 'Frame_White', 'Frame_Green', 'Frame_Blue', 'Door_', 'Trim_White')),
-          ('plastic', .9, ('Frame_', 'Mullion_', 'Alu_', 'Blind_', 'AC_', 'Igloo_', 'Lid_', 'Label_', 'Junction_', 'Bin_', 'Plastic_', 'Parking_', 'Sign_', 'Gas_Pipe')),
+          ('plastic', .9, ('Container_B', 'Frame_', 'Mullion_', 'Alu_', 'Blind_', 'AC_', 'Igloo_', 'Lid_', 'Label_', 'Junction_', 'Bin_', 'Plastic_', 'Parking_', 'Sign_', 'Gas_Pipe')),
           ('render', 1.6, ('Eave_Soffit', 'Bark_Birch', 'Render_Cardboard'))]
 LIT_SHARE = (.04, .14, .28, .46)              # see M['pane_lit']; how often each one is used: scripts/facade.py, LIT
 DETAIL_MEAN = .90                            # linear mean of every detail picture
@@ -257,7 +257,7 @@ def build():
         [pbr(f'Azulejo_{i}', f'azulejo_{i}', uv=0.56) for i in range(3)] + \
         [pbr('Limestone_Plinth', 'marble_01', uv=1.8), pbr('Granite_Polished', 'granite_tile_03', tint=(0.8, 0.8, 0.82), uv=1.8)]
     M['medianera'] = pbr('Medianera', 'grey_plaster_02', tint=(1.75, 1.62, 1.42), uv=4.5)
-    M['granite'] = M['dado'][0]
+    M['granite'] = pbr('Granite_Dressed', 'granite_tile_03', tint=(1.5, 1.6, 1.68), uv=2.6)      # steps, plinths, basins: sawn slabs
     M['stone'] = pbr('Stone_Trim', 'marble_01', tint=(0.98, 0.90, 0.76), uv=2.2)
     M['cornice'] = pbr('Cornice_White', 'beige_wall_001', tint=(1.1, 1.08, 1.02), uv=2.0)
     M['roof_tile'] = pbr('Roof_Tiles', 'clay_roof_tiles', uv=2.0)
@@ -414,6 +414,7 @@ def build():
     M['signs'] = cutout('Sign_Works', os.path.join(CLUTTER, 'signs.png'), rough=.4, double=False)
     M['signs_back'] = cutout('Sign_Works_Back', os.path.join(CLUTTER, 'signs.png'), rough=.5, double=False, tint=(.10, .10, .10))
     M['net'] = decal('Plastic_Net', os.path.join(CLUTTER, 'net.png'), rough=.8)
+    M['net'].use_backface_culling = False                                # one sheet seen from both sides
     M['bike'] = [flat(f'Car_Bike_{n}', c, .28, .2) for n, c in (('Mint', (.22, .50, .42)), ('Red', (.45, .03, .025)), ('Black', (.018, .018, .02)), ('Cream', (.70, .62, .44)), ('Blue', (.04, .14, .36)), ('Orange', (.70, .22, .02)))]
     M['cardboard'] = flat('Render_Cardboard', (.40, .265, .15), .85)
     M['tape'] = flat('Plastic_Tape', (.50, .36, .20), .3)

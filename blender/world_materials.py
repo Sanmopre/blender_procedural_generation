@@ -42,6 +42,10 @@ def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
     M['paint_car'] = [flat(f'Car_{n}', c, .16, m) for n, c, m in (('White', (.80, .80, .79), 0), ('Silver', (.52, .54, .56), .55), ('Black', (.012, .012, .015), .1), ('Red', (.42, .018, .015), .1), ('Blue', (.025, .09, .30), .2),
                       ('Grey', (.14, .15, .165), .45), ('Green', (.03, .12, .08), .2), ('Sand', (.48, .40, .28), .3), ('Orange', (.62, .19, .02), .1), ('Light_Blue', (.24, .42, .55), .2))]
     M['car_glass'] = flat('Car_Glass', (.018, .024, .028), .03, .5)
+    M['car_window'] = flat('Car_Window', (.030, .040, .042), .03, .0); M['car_window'].node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .5; M['car_window'].surface_render_method = 'BLENDED'
+    M['wheel_rim'] = flat('Steel_Rim', (.42, .43, .45), .32, .6)
+    M['lamp_amber'] = flat('Lamp_Amber', (.75, .24, .01), .15)
+    M['number_plate'] = picture('Sign_Number_Plate', os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'assets', 'vehicles', 'plates.png'), rough=.35)
     M['lamp_red'] = flat('Lamp_Red', (.45, .01, .01), .15)
     M['lamp_white'] = flat('Lamp_White', (.85, .87, .9), .08, .2)
     M['chrome'] = flat('Chrome', (.72, .73, .75), .12, 1.0)
@@ -70,7 +74,7 @@ def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
     M['hedge_core'] = flat('Hedge_Core', (.018, .040, .010), .9)
     M['trim_white'] = flat('Trim_White', (.82, .82, .79), .45)
     M['stem'] = flat('Stem_Green', (.10, .22, .05), .8)
-    M['straw'] = pbr('Straw', 'thatch_roof_angled', tint=(1.35, 1.15, .72), uv=1.6)
+    M['straw'] = pbr('Straw', 'thatch_roof_angled', tint=(1.9, 1.62, 1.05), uv=1.6)
     M['wool'] = flat('Wool', (.70, .66, .58), .95)
     M['hide'] = flat('Hide_Black', (.03, .028, .026), .8)
     # ---- ground (8 m composed textures, scripts/world_textures.py)

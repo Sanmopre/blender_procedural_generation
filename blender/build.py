@@ -414,7 +414,7 @@ for ob in objs:
 if data['crs'] != 'local':
     scene['catastro_center_utm'] = data['center_utm']
 scene['crs'] = data['crs']
-CREDIT = 'Textures and models: Poly Haven (polyhaven.com), CC0 1.0. Invented layout. See CREDITS.md' if data['crs'] == 'local' else ('Textures and models: Poly Haven (polyhaven.com), CC0 1.0. Buildings: Direccion General del Catastro. '
+CREDIT = 'Textures and models: Poly Haven (polyhaven.com), CC0 1.0. Vehicles: OpenX Assets (Dogan Ulus and others), 3dcity.live (Michael van Bonn), CC BY 4.0. Invented layout. See CREDITS.md' if data['crs'] == 'local' else ('Textures and models: Poly Haven (polyhaven.com), CC0 1.0. Vehicles: OpenX Assets (Dogan Ulus and others), 3dcity.live (Michael van Bonn), CC BY 4.0. Buildings: Direccion General del Catastro. '
           'Streets: (c) OpenStreetMap contributors, ODbL. Terrain: MDT05 (c) IGN/CNIG, CC BY 4.0. See CREDITS.md')
 scene['credits'] = CREDIT
 try:

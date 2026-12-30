@@ -4,7 +4,7 @@ import re
 RULES = [
     ('generic', ('poster', 'cardboard')),
     ('glass', ('window_interior', 'glass', 'shop_display', 'mirror', 'windscreen')),
-    ('light', ('bulb', 'pharmacy_cross', 'lamp_white', 'lamp_red', 'signal_')),
+    ('light', ('bulb', 'pharmacy_cross', 'lamp_white', 'lamp_red', 'lamp_amber', 'signal_')),
     ('steel', ('manhole', 'water_tank')),
     ('water', ('water', 'puddle')),
     ('solar_panel', ('solar',)),
@@ -38,13 +38,14 @@ RULES = [
 # These come before RULES (^: at the beginning of the name). What a surface is painted with decides how it shines in the infrared: painted iron emits like paint, bare
 # zinc reflects the cold sky. The glass of a lamp stays "light": Iris finds the lamps to switch on by it.
 FIRST = [
-    ('glass', ('^car_glass',)),
+    ('glass', ('^car_glass', '^car_window')),
     ('light', ('lamp_glass', 'lamp_01_glass', 'lamp_02_glass')),
     ('light', ('lamp_01_bulb', 'lamp_02_bulb')),
     ('skin', ('^skin_',)),
     ('clothing', ('^wear_', '^hair_')),
     ('plastic', ('signal_', 'pharmacy_cross')),
     ('metal_sheet', ('galvanised', 'sign_back')),
+    ('plastic', ('^container_body', '^container_base', '^container_opening')),
     ('painted_metal', ('^car_', '^iron_', 'cast_iron', 'metal_trim', 'metal_shutter', 'garage', '^sign_', 'street_lamp', 'junction_box', 'utility_box',
                        'parking_meter', 'machine', 'container_', 'cladding', 'frame_anthracite', 'frame_white', 'alu_', 'mullion_dark',
                        'mullion_white', 'mullion_bronze', 'aircon', '^ac_', 'gas_pipe', 'fountain_green')),

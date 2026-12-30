@@ -144,18 +144,32 @@ def terrace(mk, M, w=3.7, d=1.75, H=3.0, glass=1, acc=0, last=0):
 
 @kit
 def terrace_set(mk, M, c=0):
-    """two terrace chairs, a round table and a towel over the back"""
-    f = M['frame'][0]
-    mk.lathe([(.28, .68), (.28, .70)], 0, 0, f, 16, smooth=False); mk.tube([(0, 0, 0), (0, 0, .68)], .02, f, 6); mk.lathe([(.18, 0), (.17, .02)], 0, 0, f, 12)
-    for s in (-1, 1):
-        x = s * .62
-        mk.box(x - .22, x + .22, -.22, .22, .40, .44, M['cloth'][c] if s > 0 else f, .01); mk.box(x + s * .20, x + s * .24, -.22, .22, .44, .86, M['cloth'][c] if s > 0 else f, .01)
-        for a in (-.19, .19):
-            for b in (-.19, .19):
-                mk.box(x + a - .012, x + a + .012, b - .012, b + .012, 0, .40, f)
+    """a round metal table and two chairs, a cushion on one of them"""
+    f = M['frame'][0]; n = 20 if mk.lod == 0 else 10
+    if mk.lod == 2:
+        mk.lathe([(.29, .68), (.29, .71)], 0, 0, f, 8, smooth=False); mk.box(-.03, .03, -.03, .03, 0, .68, f)
+        for s in (-1, 1): mk.box(s * .42, s * .84, -.21, .21, .40, .45, f); mk.box(s * .80, s * .85, -.21, .21, .45, .84, f)
+        return
+    mk.lathe([(.28, .690), (.300, .692), (.304, .702), (.300, .712), (.28, .714)], 0, 0, f, n); mk.tube([(0, 0, .30), (0, 0, .69)], .018, f, 8)
+    for k in range(3): a = k * math.tau / 3 + .5; ca, sa = math.cos(a), math.sin(a); mk.tube([(.0, .0, .34), (.05 * ca, .05 * sa, .22), (.16 * ca, .16 * sa, .10), (.24 * ca, .24 * sa, .012)], .011, f, 6)
+    for s in (-1, 1): t = type(mk)(mk.lod); garden_chair(t, M, f, M['cloth'][c] if s > 0 else None); mk.merge(t, (s * .60, 0, 0), -s * math.pi / 2 + s * .12)
 
 
 # ======================================================================== office towers
+def garden_chair(mk, M, f, cushion=None, slats=None):
+    """folding chair of bent tube with slats, looking to -Y (towards its table)... its back at +Y"""
+    slats = slats or f; near = mk.lod == 0
+    for s in (-1, 1):
+        x = s * .20
+        mk.tube([(x, -.23, .012), (x, -.19, .10), (x, .03, .43), (x, .17, .62), (x, .215, .72), (x, .235, .86)], .0105, f, 7); mk.tube([(x * .92, .25, .012), (x * .92, .20, .10), (x * .92, -.10, .425), (x * .92, -.205, .432)], .0105, f, 7)
+    mk.tube([(-.20, .235, .86), (-.17, .24, .885), (.17, .24, .885), (.20, .235, .86)], .0105, f, 7); mk.tube([(-.20, -.21, .05), (.20, -.21, .05)], .008, f, 5); mk.tube([(-.185, .225, .05), (.185, .225, .05)], .008, f, 5)
+    n = 8 if near else 4; mk.turned = True
+    for i in range(n): y = -.205 + .40 * i / n; mk.box(-.215, .215, y, y + .40 / n - .010, .434, .446, slats, .003)
+    for i in range(3 if near else 2): z = (.60, .69, .78)[i] if near else (.62, .76)[i]; y = .165 + (z - .60) * .30; g = .070 if near else .11; mk.prism([(y - .006, z), (y + .006, z - .002), (y + .006 + g * .28, z + g), (y - .006 + g * .28, z + g)], -.205, .205, slats, 'yz')
+    mk.turned = False
+    if cushion: mk.pad(-.20, .20, -.20, .18, .446, .490, .05, cushion, .018)
+
+
 @kit
 def curtain(mk, M, h=3.8, st='glass', i=0, tint=0, top=0):
     """3 m module of a curtain wall: vision glass with the office behind it, spandrel, mullions"""
@@ -375,24 +389,22 @@ def door_hood(mk, M, w=1.6, tile=3):
 
 @kit
 def ivy(mk, M, w=1.7, h=3.4, seed=0, flower=0):
-    """climber on a wall: stems and leafy cards lying on the masonry"""
-    rnd = random.Random(seed + 91)
+    """climber on a wall: branching stems, and a thick coat of leaves that thins out towards its edge"""
+    from nature_kits import cell
+    rnd = random.Random(seed + 91); top = [rnd.uniform(.62, 1.0) for _ in range(9)]; near = mk.lod == 0
+    edge = lambda u: (lambda q: top[int(q)] * (1 - q % 1) + top[min(int(q) + 1, 8)] * (q % 1))((u + .5) * 7.99) * h
     if mk.lod < 2:
-        for i in range(4):
-            x = rnd.uniform(-.12, .12); P = [(x, .03, 0)]
-            for k in range(1, 7):
-                x += rnd.uniform(-.10, .10) + (i - 1.5) * w * .07; P.append((x, .03, h * .88 * k / 6))
-            mk.tube(P, .016 if i else .028, M['bark_world']['oak'], 5)
-    n = int((62 if mk.lod == 0 else 22 if mk.lod == 1 else 9) * w * h / 3)
-    top = [rnd.uniform(.55, 1.0) for _ in range(9)]
-    s0 = {0: .34, 1: .55, 2: .85}[mk.lod]
+        for i in range(6 if near else 3):
+            u = 0.0; g = (i + .5) / (6 if near else 3) - .5; P = [(rnd.uniform(-.08, .08), .025, 0)]
+            for k in range(1, 7): u = g * k / 6 + rnd.uniform(-.03, .03); P.append((max(-.47, min(.47, u)) * w, .025, edge(u) * .92 * k / 6))
+            mk.tube(P, .020 - .002 * i, M['bark_world']['oak'], 5)
+    n = int({0: 400, 1: 84, 2: 17}[mk.lod] * w * h / 3); s0 = {0: .21, 1: .42, 2: .90}[mk.lod]
     for i in range(n):
-        u = rnd.uniform(-.5, .5); t = top[int((u + .5) * 8)] * h; z = rnd.uniform(.12, 1) ** .8 * t
-        x = u * w * (.55 + .45 * z / h); y = rnd.uniform(.05, .17); s = s0 * rnd.uniform(.7, 1.2); a = rnd.uniform(-.8, .8); k = rnd.uniform(-.25, .25)
-        c, q = math.cos(a) * s / 2, math.sin(a) * s / 2; v = rnd.randrange(4); uv = ((v % 2) * .5, (v // 2) * .5, (v % 2) * .5 + .5, (v // 2) * .5 + .5)
-        f = flower and rnd.random() < .45
-        P = lambda p, r: (max(-w / 2, min(w / 2, x + p * c - r * q)), max(.03, y + k * s * r * .5 + p * .04), max(.02, z + p * q + r * c))
-        mk.card(P(1, -1), P(-1, -1), P(-1, 1), P(1, 1), M['geranium'] if f else M['leaf']['hedge'], uv)
+        u = rnd.uniform(-.5, .5); t = edge(u); z = .04 + (t - .06) * rnd.random() ** .85; x = u * w * (.62 + .38 * min(1, z / h * 1.6))
+        thin = min(1, (t - z) / .35 + .35); y = rnd.uniform(.035, .05 + .11 * thin); s = s0 * rnd.uniform(.75, 1.25) * (.7 + .3 * thin); a = rnd.uniform(-1.6, 1.6); k = rnd.uniform(-.5, .5); c, q = math.cos(a) * s / 2, math.sin(a) * s / 2
+        P = lambda p, r: (max(-w / 2, min(w / 2, x + p * c - r * q)), max(.012, y + k * s * r * .5 + p * .2 * s), max(.01, z + p * q + r * c)); f = flower and rnd.random() < .30
+        m = lambda p, r: (lambda v: tuple(o / math.sqrt(sum(e * e for e in v)) for o in v))((p * .45 + rnd.uniform(-.25, .25), 1.0, .35 + r * .35))
+        mk.card(P(1, -1), P(-1, -1), P(-1, 1), P(1, 1), M['geranium'] if f else M['leaf']['hedge'], cell(rnd), n=[m(1, -1), m(-1, -1), m(-1, 1), m(1, 1)])
 
 
 @kit
@@ -485,7 +497,7 @@ def stained(mk, M, w=1.2, h=4.4, z=2.6, rec=.35, i=0):
 @kit
 def church_door(mk, M, w=1.7, h=3.0):
     y = -.5; o = outline(w, h, 0, 'round', seg=14 if mk.lod == 0 else 8)
-    mk.prism(o, y, y + .06, M['fence_wood'][2]); mk.box(-w / 2 - .1, w / 2 + .1, -.5, .35, -.5, .02, M['granite'], .015)
+    mk.turned = True; mk.prism(o, y, y + .06, M['fence_wood'][2]); mk.turned = False; mk.box(-w / 2 - .1, w / 2 + .1, -.5, .35, -.5, .02, M['granite'], .015)
     if mk.lod < 2:
         for s in (-1, 1):
             for z in (.45, 1.25, 2.0):

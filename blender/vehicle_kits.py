@@ -1,7 +1,10 @@
 """Cars, trucks, boats and yard machines. Origin on the ground (boats: waterline), length along Y, front towards +Y."""
 import math
+from pathlib import Path
+import numpy as np
 
 KITS = {}
+DIR = Path(__file__).resolve().parent.parent / 'assets' / 'vehicles'
 
 
 def kit(f):
@@ -29,160 +32,162 @@ def loft(mk, secs, mat, smooth=True, caps=True):
             b, d = [vs[f[j]][i] - c[i] for i in range(3)], [vs[f[j + 1]][i] - c[i] for i in range(3)]
             vol += a[0] * (b[1] * d[2] - b[2] * d[1]) + a[1] * (b[2] * d[0] - b[0] * d[2]) + a[2] * (b[0] * d[1] - b[1] * d[0])
     for m, fs in by.values():
-        mk.add(vs, [tuple(reversed(f)) for f in fs] if vol < 0 else fs, m, smooth=smooth, closed=False)
+        mk.add(vs, [tuple(reversed(f)) for f in fs] if vol < 0 else fs, m, closed=False, crease=.7 if smooth else 0)
+
+
+def curve(pts):
+    """smooth, without overshoot (monotone cubic)"""
+    n = len(pts); X, Y = [p[0] for p in pts], [p[1] for p in pts]; d = [(Y[i + 1] - Y[i]) / (X[i + 1] - X[i]) for i in range(n - 1)]
+    m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in range(1, n - 1)] + [d[-1]]
+
+    def f(x):
+        x = min(max(x, X[0]), X[-1]); i = min(max(sum(q <= x for q in X) - 1, 0), n - 2); h = X[i + 1] - X[i]; t = (x - X[i]) / h
+        return Y[i] * (1 + 2 * t) * (1 - t) ** 2 + h * m[i] * t * (1 - t) ** 2 + Y[i + 1] * t * t * (3 - 2 * t) + h * m[i + 1] * t * t * (t - 1)
+    return f
 
 
 def wheel(mk, M, x, y, r=.33, w=.22, s=1):
-    """s: side the rim looks at"""
-    sg = 22 if mk.lod == 0 else 12
+    """wheel of a machine: tyre, steel disc with its bolts. s: side the rim looks at"""
+    sg = (30, 14, 8)[min(mk.lod, 2)]
     ring = lambda q, o: [(x + s * o, y + q * math.cos(k * math.tau / sg), r + q * math.sin(k * math.tau / sg)) for k in range(sg)]
-    loft(mk, [ring(r * .93, -w / 2), ring(r, -w * .3), ring(r, w * .3), ring(r * .93, w / 2), ring(r * .70, w / 2 + .004)], M['rubber'], caps=False)
-    d = ring(r * .72, w / 2 - .055); mk.add(d, [tuple(range(sg)), tuple(reversed(range(sg)))], M['plastic_dark'], closed=False)
-    loft(mk, [ring(r * .70, w / 2 - .02), ring(r * .66, w / 2 - .03), ring(r * .62, w / 2 - .05)], M['steel'], caps=False)
-    if mk.lod < 2:
-        for k in range(5):
-            a = k * math.tau / 5; c, q = math.cos(a), math.sin(a); t = .045
-            P = [(y + c * .05 - q * t, r + q * .05 + c * t), (y + c * r * .64 - q * t * .7, r + q * r * .64 + c * t * .7), (y + c * r * .64 + q * t * .7, r + q * r * .64 - c * t * .7), (y + c * .05 + q * t, r + q * .05 - c * t)]
-            mk.prism(P, x + s * (w / 2 - .035), x + s * (w / 2 - .005), M['chrome'], 'yz')
+    if mk.lod >= 2: loft(mk, [ring(r, -w / 2), ring(r, w / 2)], M['rubber']); d = ring(r * .62, w / 2 + .004); mk.add(d, [tuple(range(sg))], M['steel'], closed=False); return
+    loft(mk, [ring(r * .70, -w / 2 + .01), ring(r * .90, -w / 2), ring(r * .975, -w * .42), ring(r, -w * .28), ring(r, w * .28), ring(r * .975, w * .42), ring(r * .90, w / 2), ring(r * .72, w / 2 - .004), ring(r * .69, w / 2 - .02)], M['rubber'], caps=False)
+    loft(mk, [ring(r * .70, w / 2 - .012), ring(r * .665, w / 2 - .014), ring(r * .64, w / 2 - .045), ring(r * .56, w / 2 - .075), ring(r * .40, w / 2 - .05), ring(r * .27, w / 2 - .045), ring(r * .25, w / 2 - .02), ring(r * .12, w / 2 - .008), ring(.002, w / 2 - .008)] if mk.lod == 0 else [ring(r * .70, w / 2 - .012), ring(r * .60, w / 2 - .06), ring(.002, w / 2 - .02)], M['steel'], caps=False)
+    if mk.lod == 0:
+        if r > .22:
+            for k in range(28):                                          # tread: blocks on both shoulders
+                a = k * math.tau / 28; c, q = math.cos(a), math.sin(a); t = .30 * math.pi * r / 28
+                for o in (-1, 1): X = sorted((x + o * w * .10, x + o * w * .40)); mk.add([(u, y + c * h - q * t * g, r + q * h + c * t * g) for u in X for h, g in ((r * .985, -1), (r * .985, 1), (r + .008, .8), (r + .008, -.8))], [(3, 2, 6, 7), (0, 3, 7, 4), (1, 5, 6, 2), (0, 1, 2, 3), (4, 7, 6, 5)], M['rubber'], closed=False)
+        for k in range(8 if r > .3 else 5):
+            a = k * math.tau / (8 if r > .3 else 5); mk.lathe([(.011 + r * .01, 0), (.011 + r * .01, .02), (.003, .022)] if s > 0 else [(.003, -.022), (.011 + r * .01, -.02), (.011 + r * .01, 0)], 0, 0, M['steel'], 6) if 0 else None
+            c, q = math.cos(a) * r * .335, math.sin(a) * r * .335; e = .010 + r * .012; mk.add([(x + s * o, y + c + e * math.cos(b), r + q + e * math.sin(b)) for o in (w / 2 - .055, w / 2 - .028) for b in (i * math.tau / 6 for i in range(6))], [tuple(range(6, 12))] + [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)], M['plastic_dark'], closed=False)
+        for k in range(8 if r > .3 else 0):                              # holes in the disc
+            a = (k + .5) * math.tau / 8; c, q = math.cos(a) * r * .485, math.sin(a) * r * .485; e = r * .055; mk.add([(x + s * (w / 2 - .055), y + c + e * math.cos(b), r + q + e * math.sin(b)) for b in (i * math.tau / 8 for i in range(8))], [tuple(range(8))], M['plastic_dark'], closed=False)
 
 
-CAR = {  # length, width, height, y of: windscreen foot, roof front, roof back, back window foot; bonnet and boot heights
-    'hatch': (4.05, 1.76, 1.47, 1.02, .22, -1.30, -1.86, .93, 1.00), 'sedan': (4.65, 1.82, 1.44, 1.08, .22, -.92, -1.72, .90, 1.02), 'suv': (4.50, 1.86, 1.68, 1.16, .44, -1.55, -2.06, 1.08, 1.14),
-    'estate': (4.70, 1.82, 1.48, 1.08, .24, -1.72, -2.18, .90, 1.02), 'van': (5.10, 1.94, 2.08, 1.82, 1.14, -2.36, -2.50, 1.10, 1.16)}
+# the cars that a kind of car stands for, and the ones that are never painted in one of the brighter colours
+CAR = {'hatch': ['golf', 'countryman', 'hatch', 'compact'], 'sedan': ['corolla', 'sedan99', 'model3', 'sedan94'], 'suv': ['duster', 'tucson', 'x4'], 'estate': ['v60'], 'van': ['ducato', 'titan']}
+PARTS = ['paint', 'glass', 'dark', 'chrome', 'steel', 'rubber', 'white', 'red', 'amber', 'inside', 'light', 'seat']      # scripts/make_vehicles.py
+_file = {}
 
 
-class Shell:
-    """outer skin of a car: a side view (bonnet, roof, belt line), a top view and a cross-section that leans in above the belt"""
-    def __init__(self, st):
-        L, W, H, ya, yb, yc, yd, zb, zt = CAR[st]; self.k = CAR[st]; a, w = L / 2, W / 2; self.a, self.w, self.H = a, w, H
-        self.lean = .74 if st != 'van' else .88; self.clear = .17 if st not in ('suv', 'van') else .23; tail = min(yd, -a + .10)
-        self.top = self.curve([(-a, zt - .30), (-a + .03, zt - .10), (tail + .02, zt - .01), (yd + .06, zt + .02), (yc, H - .075), (yc + .30, H - .022), ((yb + yc) / 2 + .1, H), (yb + .02, H - .045), (ya, zb + .055), (ya + .25, zb + .02), (a - .32, zb - .075), (a - .10, zb - .15), (a, zb - .27)])
-        self.belt = self.curve([(-a, zt - .34), (-a + .04, zt - .14), (-a + .22, zt - .05), (yd + .3, zt - .035), (ya - .1, zb + .0), (ya + .3, zb - .035), (a - .32, zb - .13), (a - .10, zb - .21), (a, zb - .32)])
-        self.plan = self.curve([(-a, .84), (-a + .06, .92), (-a + .35, .985), (-a + .7, 1), (a - .8, 1), (a - .45, .975), (a - .16, .90), (a - .05, .82), (a, .74)])
-        self.foot = self.curve([(-a, .40), (-a + .12, self.clear + .06), (-a + .4, self.clear), (a - .5, self.clear), (a - .12, self.clear + .02), (a, .28)])
-
-    @staticmethod
-    def curve(pts):
-        """smooth, without overshoot (monotone cubic)"""
-        n = len(pts); X, Y = [p[0] for p in pts], [p[1] for p in pts]; d = [(Y[i + 1] - Y[i]) / (X[i + 1] - X[i]) for i in range(n - 1)]
-        m = [d[0]] + [0 if d[i - 1] * d[i] <= 0 else 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]) for i in range(1, n - 1)] + [d[-1]]
-
-        def f(x):
-            x = min(max(x, X[0]), X[-1]); i = min(max(sum(q <= x for q in X) - 1, 0), n - 2); h = X[i + 1] - X[i]; t = (x - X[i]) / h
-            return Y[i] * (1 + 2 * t) * (1 - t) ** 2 + h * m[i] * t * (1 - t) ** 2 + Y[i + 1] * t * t * (3 - 2 * t) + h * m[i + 1] * t * t * (t - 1)
-        return f
-
-    def half(self, y, o=0.0):
-        """right half of the section, from the sill to the middle of the roof; o: pushed out"""
-        w, T, B, z0 = self.w * self.plan(y), self.top(y), self.belt(y), self.foot(y); hc = max(T - B, .01); up = min(1.0, hc / (self.H - B)); h = B - z0
-        xr = w * .95 + (self.w * self.lean - w * .95) * up; edge = min(.10, hc * .45)
-        return [(w * .88 + o, z0 - o), (w * .965 + o, z0 + .05), (w * .99 + o, z0 + h * .30), (w * 1.0 + o, z0 + h * .58), (w * .992 + o, z0 + h * .80), (w * .972 + o, B - .035), (w * .95 + o, B + o),
-                (xr + o, B + hc - edge + o * .3), (xr - .05 + o * .5, B + hc - edge * .32 + o), (xr * .55, T - .006 + o), (0, T + o)]
-
-    def ring(self, y): h = self.half(y); return [(x, y, z) for x, z in h] + [(-x, y, z) for x, z in h[-2::-1]]
+def vehicle(mk, M, name, paint, plate=0, at=(0, 0, 0), swap=None, scale=(1, 1, 1)):
+    """one of the models of assets/vehicles. plate: which number plate; swap: other materials for some of its parts"""
+    if name not in _file:
+        with np.load(DIR / f'{name}.npz') as z: _file[name] = {k: z[k] for k in z.files}
+    Z = _file[name]; l = min(mk.lod, 2); P = Z[f'p_{l}'] / 32767.0 * Z[f'b_{l}'] * scale + at; N = Z[f'n_{l}'] / 127.0; F = Z[f'f_{l}'].astype(int); C = Z[f'c_{l}']
+    mats = {'paint': paint, 'glass': M['car_window'] if l == 0 else M['car_glass'], 'dark': M['plastic_dark'], 'chrome': M['chrome'], 'steel': M['wheel_rim'], 'rubber': M['rubber'], 'white': M['lamp_white'], 'red': M['lamp_red'],
+            'amber': M['lamp_amber'], 'inside': M['plastic_dark'], 'light': M['wear']['grey'], 'seat': M['wear']['anthracite'], **(swap or {})}
+    b = len(mk.v); mk.v += [tuple(p) for p in P.tolist()]; n = [tuple(q) for q in N.tolist()]
+    for k, p in enumerate(PARTS):
+        for f in F[C[k]:C[k + 1]].tolist():
+            mk.f.append(tuple(b + i for i in f)); mk.m.append(mats[p]); mk.s.append(True); mk.uv.append(None); mk.n.append([n[i] for i in f])
+    for m, s, u in Z['plates'].astype(float) if l < 2 else ():
+        m, s, u = m * scale + at, s * scale, u * scale; t = np.cross(s, u); m = m + t / np.linalg.norm(t) * .003; v = 1 - plate % 8 / 8
+        mk.card(*(tuple(m + s * i + u * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))), M['number_plate'], uv=(0, v - .125, 1, v))
 
 
 @kit
 def car(mk, M, st='hatch', c=0):
-    S = Shell(st); L, W, H, ya, yb, yc, yd, zb, zt = S.k; a, w = S.a, S.w; P, G, D = M['paint_car'][c], M['car_glass'], M['plastic_dark']
-    r = .32 if st not in ('suv', 'van') else .36; ax0, ax1 = a - .82, -a + .80; van = st == 'van'
-    doors = {'hatch': (-.26,), 'sedan': (-.10,), 'van': (.55,)}.get(st, (-.02,)); last = {'hatch': yc + .22, 'sedan': yc + .10, 'suv': yc + .55, 'estate': yc + .62}.get(st, 0)
-    marks = [-a, -a + .03, -a + .10, -a + .24, yd, yc, yb, ya, a - .24, a - .10, a - .03, a] + [q + e for q in doors for e in (-.05, .05)] + ([last - .05, last + .05] if last else [])
-    n = (46, 18, 9)[mk.lod]; ys = sorted(set(round(q, 3) for q in (marks if mk.lod < 2 else [-a, -a + .10, yd, yc, yb, ya, a - .10, a]) + [-a + L * i / n for i in range(n + 1)])); ys = [q for i, q in enumerate(ys) if i == 0 or q - ys[i - 1] > .012]
-    k = 11
-
-    def skin(i, j):
-        j = min(j, 2 * k - 2 - 1 - j) if j < 2 * k - 2 else -1; y = (ys[i] + ys[i + 1]) / 2
-        if j <= 0: return D
-        if j == 6:                                                      # side windows, with pillars
-            if S.top(y) - S.belt(y) < .16 or y > ya - .16 or y < yc - .28 or (van and y < doors[0]) or any(abs(y - q) < .05 for q in doors) or (last and abs(y - last) < .05): return P if not any(abs(y - q) < .05 for q in doors) else D
-            return G
-        if j in (8, 9): return G if yb + .02 < y < ya - .02 or (yd + .06 < y < yc - .02 and not van) else P
-        if j in (3, 4) and y > a - (.24 if j == 3 else .30): return M['lamp_white']
-        if j in (3, 4, 5) and y < -a + (.10 if j < 5 else .05): return M['lamp_red']
-        return P
-    loft(mk, [S.ring(y) for y in ys], skin, caps=False)
-    for y, sg in ((ys[0], -1), (ys[-1], 1)):                            # nose and tail
-        R = S.ring(y); mk.add(R, [tuple(range(len(R)))[::-sg]], P, closed=False)
-
-    def line(pts, t=.005):                                              # a joint in the bodywork: a narrow dark strip lying on the skin
-        for (y0, z0, x0), (y1, z1, x1) in zip(pts, pts[1:]):
-            dy, dz = y1 - y0, z1 - z0; l = math.hypot(dy, dz) or 1; u, v = -dz / l * t, dy / l * t
-            for s in (-1, 1): q = [(s * x0, y0 - u, z0 - v), (s * x1, y1 - u, z1 - v), (s * x1, y1 + u, z1 + v), (s * x0, y0 + u, z0 + v)]; mk.add(q, [(0, 1, 2, 3), (3, 2, 1, 0)], D, closed=False)
-    at = lambda y, j: (y, S.half(y, .003)[j][1], S.half(y, .003)[j][0])
-    if mk.lod == 0:
-        front, back = ya - .22, {'hatch': last, 'sedan': yc - .15, 'van': doors[0] - .02}.get(st, last)
-        for y in (front, doors[0], back): line([at(y, j) for j in range(1, 7)])
-        line([at(front + (back - front) * t / 8, 1) for t in range(9)])
-        line([at(ya + .12 + (a - .34 - ya - .12) * t / 6, 5) for t in range(7)])                                   # bonnet
-        for y in (front - .72, back + .16) if not van else (doors[0] + .14,):                               # handles
-            q = S.half(y)[4]; [mk.box(s * (q[0] - .005), s * (q[0] + .022), y, y + .17, q[1] - .012, q[1] + .014, P, .008) for s in (-1, 1)]
-        for x in (-.10, .42): mk.tube([(x, ya + .02, S.top(ya) + .012), (x - .44, ya - .20, S.top(ya - .20) + .018)], .007, D, 4)      # wipers
-        mk.tube([(0, yc + .16, H - .03), (0, yc + .02, H + .13)], .006, D, 4)
-        if st in ('estate', 'suv'):
-            for s in (-1, 1): mk.tube([(s * w * S.lean * .93, yb - .10, H - .045), (s * w * S.lean * .93, yb - .22, H + .025), (s * w * S.lean * .93, yc + .22, H + .02), (s * w * S.lean * .93, yc + .10, H - .05)], .014, M['steel'], 6)
-        mk.tube([(-w * .55, -a + .1, .24), (-w * .55, -a - .015, .24)], .028, M['steel'], 8)
-    for s in (-1, 1):
-        if mk.lod < 2:                                                  # mirrors
-            q = S.half(ya - .30)[6]; y = ya - .30; X = lambda u: s * (q[0] + u)
-            loft(mk, [[(X(u), y + dy * e, q[1] + .10 + dz * e) for dy, dz in ((-.05, -.055), (.03, -.065), (.075, -.02), (.06, .045), (-.02, .065), (-.05, .055))] for u, e in ((.03, .55), (.06, .95), (.15, 1.0), (.205, .72))], P)
-            mk.box(X(-.02), X(.06), y - .02, y + .03, q[1] + .02, q[1] + .07, D); mk.box(X(.065), X(.185), y - .054, y - .046, q[1] + .055, q[1] + .148, M['chrome'])
-        for y in (ax0, ax1):
-            sg = (18, 10, 6)[mk.lod]; q = r + .055; x = w * S.plan(y) + .004      # dark wheel arch with its lip, wheel
-            arc = [(s * x, y + q * math.cos(t * math.pi / sg), r + q * math.sin(t * math.pi / sg)) for t in range(sg + 1)]
-            mk.add(arc + [(s * x, y - q, S.clear - .01), (s * x, y + q, S.clear - .01)], [tuple(range(sg + 3)), tuple(reversed(range(sg + 3)))], D, closed=False)
-            if mk.lod == 0: mk.tube(arc, .016, D if st in ('suv', 'van') else P, 6)
-            wheel(mk, M, s * (w - .085), y, r, .21, s)
-    f = lambda z: a + .006                                              # face: grille, intake, badge, plates
-    mk.box(-w * .40, w * .40, a - .05, f(0), zb - .40, zb - .335, D, .008); mk.box(-w * .62, w * .62, a - .08, f(0), .30, .42, D, .015)
-    if mk.lod == 0:
-        for z in (zb - .385, zb - .367, zb - .350): mk.box(-w * .38, w * .38, a, a + .010, z - .003, z + .003, M['chrome'])
-        mk.lathe([(.001, 0), (.045, .0), (.045, .008), (.001, .010)], 0, a + .006, M['chrome'], 14, z=zb - .367, axis='y'); mk.lathe([(.001, -.010), (.042, -.008), (.042, 0), (.001, 0)], 0, -a, M['chrome'], 14, z=zt - .36, axis='y')
-        for s in (-1, 1): mk.box(s * w * .50, s * w * .62, a - .02, a + .008, .33, .39, M['lamp_white'], .004)
-    if mk.lod < 2:
-        mk.box(-w * .70, w * .70, -a - .012, -a + .05, .28, .40, D, .01)
-        mk.box(-.26, .26, a + .008, a + .018, .44, .55, M['letters'], .003); mk.box(-.26, .26, -a - .018, -a - .004, .55, .66, M['letters'], .003)
-        if not van: mk.box(-w * .50, w * .50, yc - .02, yc + .10, H - .062, H - .040, D if st == 'sedan' else P, .008)
+    """a parked car, c: 0-9 its colour (and which one of its kind)"""
+    kinds = CAR[st]; vehicle(mk, M, kinds[c % len(kinds)], M['paint_car'][c], plate=c * 3 + len(st))
 
 
 @kit
 def truck(mk, M, c=0, L=13.0):
     """tractor and box trailer, front towards +Y"""
-    P, D, G = M['paint_car'][[0, 4, 3, 6, 5][c]], M['plastic_dark'], M['car_glass']; w = 1.24; f = L / 2
-    mk.box(-w, w, -f, f - 3.0, 1.15, 3.95, M['tarp'][c], .02); mk.box(-w + .1, w - .1, -f + .1, f - 3.1, .95, 1.15, D)
-    mk.box(-w - .01, w + .01, -f - .02, -f + .03, 1.1, 4.0, M['steel']); [mk.box(x - .02, x + .02, -f - .05, -f - .02, 1.2, 3.9, M['steel']) for x in (-.6, -.05, .05, .6)]
-    s = [(-w, f - 2.3, .55), (-w, f - .25, .55), (-w, f, .75), (-w, f, 1.75), (-w, f - .28, 2.9), (-w, f - .55, 3.12), (-w, f - 2.3, 3.45)]
-    vs = s + [(-x, y, z) for x, y, z in s]; n = len(s)
-    mk.add(vs, [tuple(range(n)), tuple(reversed(range(n, 2 * n)))] + [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)], P)
-    mk.card((w * .92, f + .012, 1.78), (-w * .92, f + .012, 1.78), (-w * .92, f - .262, 2.85), (w * .92, f - .262, 2.85), G)
-    for q in (-1, 1):
-        x = q * (w + .008); P4 = [(x, f - .28, 1.78), (x, f - 1.25, 1.78), (x, f - 1.25, 2.72), (x, f - .45, 2.72)]; mk.card(*(P4 if q < 0 else P4[::-1]), G)
-        mk.box(q * (w + .02), q * (w + .25), f - .15, f - .02, 1.75, 2.55, D, .03); mk.box(q * .75, q * 1.12, f - .02, f + .03, .85, 1.08, M['lamp_white'], .02)
-        for y in (f - .85, f - 3.3, -f + 1.3, -f + 2.5, -f + 3.7): wheel(mk, M, q * (w - .16), y, .50, .34, q)
-        mk.box(q * (w - .03), q * w, -f + 4.6, f - 4.2, .5, .95, D)
-        mk.box(q * .8, q * 1.1, -f - .03, -f + .02, .85, 1.0, M['lamp_red'])
-    mk.box(-w + .05, w - .05, f - .02, f + .02, 1.18, 1.6, D, .01); mk.box(-w, w, f - 2.4, f - .1, .50, .75, D); mk.box(-.5, .5, -f + .5, f - 2.4, .7, .95, D)
+    P, D, S = M['paint_car'][[0, 4, 3, 6, 5][c]], M['plastic_dark'], M['steel']; w = 1.25; f = L / 2; T = M['tarp'][c]
+    vehicle(mk, M, 'shacman', P, c, at=(0, f - 2.88, 0)); y1 = f - 2.75; y0 = -f + .06; z0, z1 = 1.22, 3.92           # (the back of the cab is 2.4 m behind its front)
+    mk.box(-w, w, y0, y1, z0, z1, T, .03); mk.box(-.52, -.40, y0 + .2, y1 - .3, .98, z0, D); mk.box(.40, .52, y0 + .2, y1 - .3, .98, z0, D)
+    for z in (z0 - .04, z1 - .06):                                       # frame of the box, top and bottom
+        for s in (-1, 1): mk.box(s * (w - .02), s * (w + .012), y0, y1, z, z + .10, S)
+    n = 9 if mk.lod == 0 else 0
+    for i in range(n + 1 if n else 0):                                   # posts under the cover
+        y = y0 + (y1 - y0) * i / n
+        for s in (-1, 1): mk.box(s * w, s * (w + .010), max(y - .03, y0), min(y + .03, y1), z0 + .06, z1 - .06, T, .004)
+    mk.box(-w, w, y0 - .05, y0, z0 - .04, z1 + .02, S, .01)
+    if mk.lod < 2:
+        for s in (-1, 1):
+            mk.box(s * .02, s * (w - .06), y0 - .07, y0 - .05, z0 + .04, z1 - .06, T, .008)                       # doors with their locking bars
+            for x in (.32, .82):
+                mk.tube([(s * x, y0 - .095, z0 - .02), (s * x, y0 - .095, z1 - .02)], .017, S, 6)
+                if mk.lod == 0: [mk.box(s * x - .035, s * x + .035, y0 - .12, y0 - .07, z, z + .05, S, .006) for z in (z0 + .12, z0 + 1.0, z1 - .3)]; mk.tube([(s * x, y0 - .115, z0 + .75), (s * (x + .28), y0 - .115, z0 + .72)], .012, S, 5)
+            mk.tube([(s * .95, y1 - 2.1, .98), (s * .95, y1 - 2.1, .22)], .055, S, 8); mk.box(s * .95 - .12, s * .95 + .12, y1 - 2.24, y1 - 1.96, .16, .22, S)      # legs
+            for z in (.55, .85): mk.box(s * (w - .06), s * (w - .02), y0 + 4.5, y1 - 2.7, z, z + .12, M['alu_light'] if 'alu_light' in M else S, .01)              # guard along the side
+            for y in (y0 + 4.6, y1 - 2.8): mk.box(s * (w - .10), s * (w - .06), y - .03, y + .03, .5, z0, D)
+            mk.box(s * .74, s * 1.16, y0 - .10, y0 - .03, .78, .92, M['lamp_red'], .01); mk.box(s * .62, s * .73, y0 - .10, y0 - .03, .78, .92, M['lamp_amber'], .01)
+        mk.box(-1.2, 1.2, y0 - .06, y0 + .02, .50, .62, D, .01); mk.card((.26, y0 - .101, .79), (-.26, y0 - .101, .79), (-.26, y0 - .101, .90), (.26, y0 - .101, .90), M['number_plate'], uv=(0, .5, 1, .625))
+        mk.box(-1.18, 1.18, y0 - .02, y0 + .06, .76, .94, D)
+    for y in (y0 + 1.3, y0 + 2.55, y0 + 3.8):
+        if mk.lod < 2: mk.tube([(-.9, y, .50), (.9, y, .50)], .07, D, 6)
+        for q in (-1, 1): wheel(mk, M, q * (w - .19), y, .50, .36, q)
+        if mk.lod == 0:
+            for q in (-1, 1): mk.tube([(q * (w - .19), y + .58 * math.cos(a), .50 + .58 * math.sin(a)) for a in (.35, .8, 1.3, 1.85, 2.35, 2.8)], .012, D, 4)
 
 
 @kit
 def forklift(mk, M):
-    Y, D = M['machine_yellow'], M['plastic_dark']
-    mk.box(-.52, .52, -1.05, .55, .28, .95, Y, .06); mk.box(-.50, .50, -1.15, -.75, .30, 1.10, Y, .08); mk.box(-.26, .26, -.55, -.05, .95, 1.1, D, .03); mk.box(-.26, .26, -.62, -.50, 1.05, 1.55, D, .03)
-    for x in (-.46, .46): mk.tube([(x, -.85, 1.0), (x, -.65, 2.12), (x, .30, 2.12), (x, .50, .95)], .028, D, 6)
-    for i in range(5): mk.box(-.46, .46, -.6 + i * .2, -.55 + i * .2, 2.10, 2.14, D)
-    for x in (-.32, .32): mk.box(x - .05, x + .05, .62, .74, .08, 2.25, D); mk.box(x - .06, x + .06, .78, 1.85, .10, .15, M['steel']); mk.box(x - .06, x + .06, .74, .80, .10, .75, M['steel'])
-    mk.box(-.45, .45, .72, .76, .35, .43, D); mk.box(-.45, .45, .72, .76, .68, .76, D); mk.tube([(0, .25, .95), (0, .12, 1.3)], .02, D, 5)
+    """counterbalance truck: rounded counterweight, seat, roof guard, mast with chains, fork"""
+    Y, D, S = M['machine_yellow'], M['plastic_dark'], M['steel']; near = mk.lod == 0
+    mk.slab([(-1.02, .30), (.52, .30), (.55, .42), (.55, .86), (.46, .98), (.30, 1.00), (.26, .62), (-.08, .58), (-.12, .98), (-1.02, 1.02)], -.50, .50, Y, .06, .035)
+    mk.slab([(-1.16, .34), (-.74, .30), (-.74, 1.06), (-1.00, 1.08), (-1.13, .98), (-1.18, .70)], -.53, .53, D, .10, .07)                                             # counterweight
+    mk.slab([(-.62, .98), (-.14, .98), (-.12, 1.06), (-.16, 1.12), (-.62, 1.10)], -.25, .25, D, .03, .03); mk.slab([(-.72, 1.10), (-.60, 1.08), (-.62, 1.50), (-.68, 1.58), (-.76, 1.55)], -.24, .24, D, .03, .03)
+    for x in (-.46, .46): mk.tube([(x, -.98, 1.04), (x, -.86, 1.98), (x, -.76, 2.10), (x, .14, 2.12), (x, .26, 2.06), (x, .48, .96)], .026, D, 8)
+    for i in range(7 if mk.lod < 2 else 0): mk.box(-.46, .46, -.66 + i * .13, -.635 + i * .13, 2.095, 2.135, D)
+    if mk.lod == 2: mk.box(-.46, .46, -.76, .14, 2.10, 2.13, D)
+    for x in (-.30, .30):
+        mk.box(x - .055, x + .055, .62, .74, .08, 2.22, D, .006); mk.box(x - .035 * (1 if x > 0 else -1) - .02, x - .035 * (1 if x > 0 else -1) + .02, .64, .765, .12, 2.18, S, .004)
+        mk.prism([(.78, .08), (1.84, .09), (1.84, .105), (.83, .135), (.83, .78), (.78, .78)], x - .055, x + .055, S, 'yz')
+        if mk.lod < 2: mk.tube([(x * .55, .68, .12), (x * .55, .68, 1.45)], .032, D, 10); mk.tube([(x * .55, .68, 1.45), (x * .55, .68, 2.12)], .02, S, 8)
+        if near: mk.tube([(x * .22, .735, .4), (x * .22, .735, 2.12)], .010, D, 4)
+    for z in (.32, .70): mk.box(-.46, .46, .735, .78, z, z + .09, D, .006)
+    mk.box(-.36, .36, .63, .73, 2.14, 2.20, D, .006); mk.box(-.36, .36, .63, .73, 1.10, 1.16, D, .006)
+    if mk.lod < 2:                                                      # load guard, wheel, levers, lamps, light on the roof
+        for x in (-.44, -.22, 0, .22, .44): mk.box(x - .012, x + .012, .745, .770, .78, 1.22, D)
+        mk.box(-.452, .452, .745, .770, 1.20, 1.235, D); mk.tube([(0, .34, .98), (0, .20, 1.22)], .022, D, 8)
+        c, q = math.cos(.9), math.sin(.9); mk.tube([(.15 * math.cos(a), .19 + .15 * math.sin(a) * c, 1.24 + .15 * math.sin(a) * q) for a in (i * math.tau / 18 for i in range(18))], .012, D, 6, closed=True)
+        for x in (-.40, .40): mk.lathe([(.05, 0), (.055, .05), (.045, .055)], x, .46, M['lamp_white'], 12, z=1.86, axis='y'); mk.box(x - .05, x + .05, -1.02, -.98, 1.10, 1.17, M['lamp_red'], .006)
+        mk.lathe([(.05, 0), (.05, .02), (.042, .025), (.045, .09), (.03, .11)], .30, -.62, M['lamp_amber'], 12, z=2.13)
+    if near:
+        for i in range(3): mk.tube([(.22 + i * .05, .36, .98), (.23 + i * .05, .30, 1.14)], .007, D, 5); mk.lathe([(.004, -.02), (.016, 0), (.004, .02)], .23 + i * .05, .30, D, 8, z=1.15)
+        mk.box(-.502, .502, -.60, -.10, .66, .74, D, .002); mk.box(-.36, -.16, -.10, .24, .580, .592, D)
     for q in (-1, 1): wheel(mk, M, q * .45, .32, .30, .2, q); wheel(mk, M, q * .43, -.80, .24, .18, q)
 
 
 @kit
 def boat(mk, M, c=0, sand=0, z=0):
-    """wooden fishing boat, 4.6 m; sand: drawn up on the beach"""
-    col = [M['cloth'][1], M['door_col'][5], M['cloth'][3], M['door_col'][0]][c % 4]; W = M['frame'][0]; up = z + (.02 if sand else -.22)
-    S = []
-    for y, b, k, h in ((-2.2, .62, .02, .72), (-1.4, .84, 0, .68), (0, .92, 0, .66), (1.2, .74, .02, .74), (1.95, .38, .10, .90), (2.35, .03, .30, 1.05)):
-        S.append((y, b, k, h))
-    out = [[(-b, y, up + h), (-b * .94, y, up + h * .5), (-b * .55, y, up + k + .06), (0, y, up + k), (b * .55, y, up + k + .06), (b * .94, y, up + h * .5), (b, y, up + h), (b * .90, y, up + h), (b * .5, y, up + k + .16), (-b * .5, y, up + k + .16), (-b * .90, y, up + h)] for y, b, k, h in S]
-    loft(mk, out, lambda i, a: col if a in (0, 5) else W if a in (1, 2, 3, 4) else M['deck'])
-    for y, b, h in ((-1.3, .76, .5), (.1, .84, .48), (1.2, .64, .56)): mk.box(-b, b, y - .13, y + .13, up + h - .04, up + h, M['deck'], .01)
-    for s in (-1, 1): mk.tube([(s * b, y, up + h + .01) for y, b, k, h in S], .035, M['deck'], 5); mk.tube([(s * .35, -1.6, up + .56), (s * .45, 1.5, up + .66)], .022, M['deck'], 5)
+    """wooden fishing boat, 4.6 m, clinker built; sand: drawn up on the beach"""
+    col = [M['cloth'][1], M['door_col'][5], M['cloth'][3], M['door_col'][0]][c % 4]; W, D = M['frame'][0], M['deck']; up = z + (.02 if sand else -.22); near = mk.lod == 0
+    B, K, H = (curve(p) for p in ([(-2.2, .60), (-1.5, .82), (-.2, .93), (1.0, .80), (1.75, .47), (2.15, .20), (2.36, .02)], [(-2.2, .06), (-1.4, .01), (0, 0), (1.2, .02), (1.8, .10), (2.2, .30), (2.36, .62)], [(-2.2, .74), (-1.0, .665), (.2, .68), (1.4, .79), (2.36, 1.05)]))
+    n = (18, 9, 5)[mk.lod]; Y = [-2.2 + 4.56 * (1 - (1 - i / n) ** 1.25) for i in range(n + 1)]; ns = (6, 3, 2)[mk.lod]
+    F = lambda t: math.sin(math.pi / 2 * min(1, t * 1.02)) ** .62 if t < 1 else 1.0                       # half width over the height
+    T = [0] + ([v for i in range(1, ns) for v in (i / ns - .001, i / ns)] if near else [i / ns for i in range(1, ns)]) + [1]
+
+    def ring(y, inner):
+        b, k, h = B(y), K(y), H(y); w = .032 if inner else 0; R = []
+        for i, t in enumerate(T):
+            q = F(t); lip = (.013 if near and i % 2 == 0 and 0 < i < len(T) - 1 else 0) if not inner else 0      # every plank stands on the one below
+            R.append((max(.004, b * q - w * (1 if t else 0) + lip - .012 * near), k + (h - k) * t ** 1.35 + (w if inner and t < 1 else 0)))
+        return [(-x, y, up + zz) for x, zz in reversed(R)] + [(x, y, up + zz) for x, zz in R[1:] if True]
+    m = 2 * len(T) - 1; O = [ring(y, False) for y in Y]; I = [ring(min(y, 2.30), True) for y in Y]; I[0] = [(x, -2.165, q) for x, _, q in I[0]]
+    white = lambda a: 1.0 if near else 1.0
+    for part, mat in ((lambda t: t < .58, W), (lambda t: t >= .58, col)):
+        fs = [(i * m + a, i * m + a + 1, (i + 1) * m + a + 1, (i + 1) * m + a) for i in range(n) for a in range(m - 1) if part(abs(a + .5 - (m - 1) / 2) / ((m - 1) / 2))]
+        mk.add([p for r in O for p in r], fs, mat, closed=False, crease=.5)
+    mk.add([p for r in I for p in r], [(i * m + a, i * m + a + 1, (i + 1) * m + a + 1, (i + 1) * m + a) for i in range(n) for a in range(m - 1)], D, closed=False, crease=.8)
+    mk.add(O[0], [tuple(range(m))], col, closed=False); mk.add(I[0], [tuple(range(m))], D, closed=False)
+    prof = [(-.022, -.03), (.022, -.03), (.022, .012), (-.022, .012)]                                      # gunwale, stem and keel
+    for s in (-1, 1): mk.sweep([(s * (B(y) - .014), y, up + H(y)) for y in Y], [(a, b) for a, b in prof], D, normal=(0, 0, 1), caps=True)
+    mk.sweep([(0, y, up + K(y) - .01) for y in Y] + [(0, 2.37, up + 1.09)], [(-.035, -.022), (.03, -.022), (.03, .022), (-.035, .022)], D, normal=(1, 0, 0)); mk.box(-B(-2.2), B(-2.2), -2.225, -2.165, up + H(-2.2) - .04, up + H(-2.2) + .014, D, .006)
+    seat = up + .47
+    for y, w in ((-1.55, .30), (-.15, .24), (1.15, .24)):
+        h = .47; t = max(.05, min(1, (h - K(y)) / (H(y) - K(y)))) ** (1 / 1.35); b = B(y) * F(t) - .045; mk.turned = True; mk.box(-b, b, y - w / 2, y + w / 2, seat - .03, seat, D, .006); mk.turned = False
+    y = .1; t = (.17 / H(y)) ** (1 / 1.35); mk.box(-B(y) * F(t) * .72, B(y) * F(t) * .72, -1.85, 1.35, up + .15, up + .17, D)                  # boards on the bottom
+    if mk.lod < 2:
+        for s in (-1, 1):                                               # oars laid on the thwarts, blades forward
+            mk.tube([(s * .34, -1.75, seat + .03), (s * .28, 1.05, seat + .03)], .020, D, 8); mk.slab([(s * .28 - .02, 1.0), (s * .28 + .02, 1.0), (s * .28 + .06, 1.3), (s * .28 + .055, 1.62), (s * .28 - .055, 1.62), (s * .28 - .06, 1.3)], seat + .02, seat + .038, D, .02, .004, 'xy')
+            for y in (-.75, .45): mk.lathe([(.012, 0), (.012, .05), (.022, .055), (.022, .075), (.012, .08)], s * (B(y) - .012), y, M['steel'], 8, z=up + H(y))
+    if near:
+        for y in [-1.8 + i * .38 for i in range(10)]:                    # ribs
+            P = [(x * .985, y, q + .008) for x, _, q in ring(y, True)]; mk.sweep(P, [(-.012, -.016), (.012, -.016), (.012, .016), (-.012, .016)], D, normal=(0, 1, 0), caps=False)
+        mk.lathe([(.05, 0), (.12, .01), (.13, .03), (.09, .05), (.10, .07), (.03, .075)], .02, 1.62, M['rope'] if 'rope' in M else M['straw'], 14, z=up + .36); mk.tube([(0, 2.30, up + .82), (0, 2.42, up + .80), (0, 2.47, up + .70), (0, 2.42, up + .62), (0, 2.34, up + .64)], .010, M['steel'], 6)
