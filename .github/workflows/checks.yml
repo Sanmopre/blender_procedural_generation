@@ -2,7 +2,7 @@
 #   plans: a minute, no Blender. The style and the types of the code (tests/check.py). Every style from its layout to the planned pieces, and what is written down in two places.
 #   looks: builds the test scenes with Blender, checks them and compares their photos with those of main. The report is an
 #          artifact of the run. After a merge the photos of main go to the branch "looks", so the next change compares with
-#          them: nothing to update by hand. About half an hour, and this repository is private: its minutes count. So it
+#          them: nothing to update by hand. About half an hour, so it
 #          runs only for pull requests that are ready for review and touch what it builds; "python tests/looks.py" is the same.
 name: checks
 

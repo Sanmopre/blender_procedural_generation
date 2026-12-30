@@ -3,7 +3,7 @@
 Styles that were not generated on this computer keep the numbers and photos of the last time.
 """
 
-import json, math, os, shutil, sys
+import json, math, os, re, shutil, sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -93,6 +93,20 @@ def page(e):
     )
 
 
+def credits_page() -> None:
+    """CREDITS.md as a page of the site: what is not in docs/ is linked on GitHub"""
+    os.makedirs(os.path.join(DOCS, 'assets/fonts'), exist_ok=True)
+    shutil.copy(os.path.join(ROOT, 'assets/fonts/LICENSES.txt'), os.path.join(DOCS, 'assets/fonts/LICENSES.txt'))
+    with open(os.path.join(ROOT, 'CREDITS.md'), encoding='utf-8') as f:
+        text = re.sub(
+            r'\]\((LICENSES?\b|NOTICE\b|assets/vehicles\b)',
+            r'](https://github.com/Sanmopre/blender_procedural_generation/blob/main/\1',
+            f.read(),
+        )
+    with open(os.path.join(DOCS, 'credits.md'), 'w', encoding='utf-8') as g:
+        g.write(text)
+
+
 def main():
     names = sorted(
         (f[:-5] for f in os.listdir(os.path.join(ROOT, 'styles')) if f.endswith('.json')),
@@ -133,17 +147,7 @@ def main():
                 f.write(page(e))
     with open(os.path.join(DOCS, 'assets', 'styles.json'), 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
-    os.makedirs(os.path.join(DOCS, 'assets/fonts'), exist_ok=True)  # (the credits link to it)
-    shutil.copy(os.path.join(ROOT, 'assets/fonts/LICENSES.txt'), os.path.join(DOCS, 'assets/fonts/LICENSES.txt'))
-    with (
-        open(os.path.join(ROOT, 'CREDITS.md'), encoding='utf-8') as f,
-        open(os.path.join(DOCS, 'credits.md'), 'w', encoding='utf-8') as g,
-    ):
-        g.write(
-            f.read().replace(
-                '](LICENSES/', '](https://github.com/Sanmopre/blender_procedural_generation/blob/main/LICENSES/'
-            )
-        )
+    credits_page()
     print('documentation pages:', ', '.join(todo))
 
 

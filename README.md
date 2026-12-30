@@ -28,3 +28,13 @@ version of it once a day. What only this site has, such as the 3D viewer, is in 
 - Checks, and pictures before and after a change: `python -m pytest tests`, `python tests/looks.py`, explained in `docs/how-it-works.md`
 - How it works: `docs/how-it-works.md`; design notes of every revision: `generation.md`
 - Credits: `CREDITS.md`
+
+## Licence and credit
+
+By [Sanmopre](https://github.com/Sanmopre). You may use, change and share it, also in products you sell, if you give credit:
+
+- **The code**: [Apache License 2.0](LICENSE). Keep the file [NOTICE](NOTICE) with every copy and changed version.
+- **The models it makes, and its pictures**: [CC BY 4.0](LICENSES/CC-BY-4.0.txt), also the models you make with it. Where you share
+  them, or a game, video or tileset made with them, write:
+  *Buildings and streets made with "Procedural towns" by Sanmopre, CC BY 4.0, https://github.com/Sanmopre/blender_procedural_generation*
+- **Textures, scans, vehicles, people, typefaces and map data of others** keep their own licences: `CREDITS.md`. Some ask for a credit too.

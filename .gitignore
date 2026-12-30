@@ -17,3 +17,4 @@ data/gen/
 assets/people/some.npz
 # runs of tests/looks.py
 out/*/
+righttyper.log
