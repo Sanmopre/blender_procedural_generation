@@ -287,7 +287,7 @@ def pit_edge(mk, M, L=2.4, w=.8, seed=0):
     for y in (-b - .10, b + .10): mk.box(-a - .12, a + .12, y - .10, y + .10, 0, .032, M['rafter'], .004)
     for x in (-a - .09, a + .09): mk.box(x - .09, x + .09, -b + .002, b - .002, 0, .03, M['rafter'], .004)
     if mk.lod == 0:
-        for _ in range(40): x, y, s = rnd.uniform(-a - .3, a + .3), rnd.choice((-1, 1)) * (b + rnd.uniform(.22, .36)), rnd.uniform(.008, .028); mk.box(x - s, x + s, y - s, y + s, 0, s * 1.2, M['concrete'], s * .3)
+        for _ in range(22): x, y, s = rnd.uniform(-a - .3, a + .3), rnd.choice((-1, 1)) * (b + rnd.uniform(.22, .36)), rnd.uniform(.008, .028); mk.box(x - s, x + s, y - s, y + s, 0, s * 1.2, M['concrete'])
 
 
 @kit

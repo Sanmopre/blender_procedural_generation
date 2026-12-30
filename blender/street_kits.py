@@ -21,36 +21,42 @@ def _cloth(mk, grid, mat, smooth=True):
 
 @kit
 def parasol(mk, M, r=1.5, c=0, h=2.45):
-    """square cafe parasol with a valance and a granite foot"""
-    m = (M['sail'] + [M['cloth'][i] for i in (0, 2, 5, 1)] + [M['sail'][0]])[c]
-    mk.tube([(0, 0, 0), (0, 0, h + .42)], .024, M['frame'][1], 8)
-    mk.box(-.27, .27, -.27, .27, 0, .09, M['granite'], .015)
-    n = 6 if mk.lod == 0 else 2
+    """square cafe parasol: cloth drawn tight over eight ribs, a flap on top, a valance, struts and a crank"""
+    m = (M['sail'] + [M['cloth'][i] for i in (0, 2, 5, 1)] + [M['sail'][0]])[c]; f = M['frame'][1]; near = mk.lod == 0
+    mk.lathe([(.024, .05), (.024, h + .42), (.032, h + .43), (.030, h + .47), (.014, h + .50), (.003, h + .505)], 0, 0, f, 10)
+    mk.pad(-.27, .27, -.27, .27, 0, .07, .03, M['granite'], .012); mk.lathe([(.075, .07), (.070, .085), (.036, .095), (.034, .30)], 0, 0, f, 12)
+    n = 8 if near else 2 if mk.lod else 2; V = (.02, .30, .55, .80, 1.0) if near else (.02, 1.0) if mk.lod == 2 else (.02, .5, 1.0)
+
+    def top(u, v, o=0.0):                                               # u -1 to 1 along the side, v from the middle to the edge
+        return (r * v * u, r * v, h + .40 * (1 - v) ** 1.10 - .045 * v * (1 - abs(u) if abs(u) > .5 else abs(u)) * 2 * (1 if near else .5) + o)
     for s in range(4):
-        a = s * math.pi / 2; ca, sa = math.cos(a), math.sin(a)
-        rot = lambda x, y, z: (x * ca - y * sa, x * sa + y * ca, z)
-        g = [[rot(r * v * (2 * i / n - 1), r * v, h + .40 * (1 - v) ** 1.15 - .05 * v * (1 - (2 * i / n - 1) ** 2)) for i in range(n + 1)] for v in (.02, .35, .7, 1.0)]
-        _cloth(mk, g, m, False)
-        e = [p for p in g[-1]]
-        _cloth(mk, [e, [(p[0], p[1], p[2] - .17 - .02 * (i % 2)) for i, p in enumerate(e)]], m, False)
-        if mk.lod == 0:
-            mk.tube([rot(0, 0, h + .36), rot(r * .98, r * .98, h - .02)], .010, M['frame'][1], 4)
-            mk.tube([rot(0, 0, h - .25), rot(r * .5, r * .5, h + .15)], .008, M['frame'][1], 4)
+        a = s * math.pi / 2; ca, sa = math.cos(a), math.sin(a); rot = lambda p: (p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca, p[2]); U = [2 * i / n - 1 for i in range(n + 1)]
+        _cloth(mk, [[rot(top(u, v)) for u in U] for v in V], m, True)
+        e = [top(u, 1.0) for u in U]; _cloth(mk, [[rot(p) for p in e], [rot((p[0] * 1.004, p[1] + .012, p[2] - .16)) for p in e]], m, True)
+        if near:
+            _cloth(mk, [[rot(top(u, v * .30, .045 - .10 * v * v)) for u in (-1, -.5, 0, .5, 1)] for v in (.05, .55, 1.0)], m, True)          # vent flap
+            for u in (-1, 0): mk.tube([rot(p) for p in (top(u, .03, -.018), top(u, .5, -.014), top(u, .99, -.012))], .009, f, 5); q = top(u, .52, -.02); mk.tube([(0, 0, h - .22), rot(q)], .007, f, 5)
+    if mk.lod < 2: mk.lathe([(.030, h - .27), (.040, h - .25), (.040, h - .19), (.030, h - .17)], 0, 0, f, 10); mk.lathe([(.026, h + .33), (.045, h + .35), (.045, h + .39), (.026, h + .41)], 0, 0, f, 10)
+    if near: mk.box(-.03, .03, .02, .075, 1.12, 1.22, f, .008); mk.tube([(0, .07, 1.17), (0, .10, 1.17), (.0, .10, 1.09), (0, .14, 1.09)], .006, f, 5)
 
 
 @kit
 def sail(mk, M, L=8.0, w=3.2, c=0, seed=0):
-    """shade sail (vela) across the street, along X, z 0 = fixing height; hangs in the middle"""
-    rnd = random.Random(seed); n, k = (14, 6) if mk.lod == 0 else (6, 3)
-    sag = L * .055; ph = rnd.uniform(0, 6)
-    g = [[(-L / 2 + .5 + (L - 1) * i / n, (w / 2) * (2 * j / k - 1) * (1 - .22 * math.sin(math.pi * i / n)),
-           -sag * math.sin(math.pi * i / n) + .05 * math.sin(3 * math.pi * i / n + ph) + .22 * (2 * j / k - 1) * math.cos(math.pi * i / n) * (1 if seed % 2 else -1))
-          for i in range(n + 1)] for j in range(k + 1)]
-    _cloth(mk, g, M['sail'][c])
+    """shade sail (vela) across the street, along X, z 0 = fixing height; hangs in the middle, hollow edges with a hem, ropes at the corners"""
+    rnd = random.Random(seed); n, k = ((26, 10), (12, 4), (6, 2))[mk.lod]; near = mk.lod == 0
+    sag = L * .055; ph = rnd.uniform(0, 6); tw = .22 * (1 if seed % 2 else -1)
+
+    def at(u, v):                                                        # u along 0..1, v across -1..1
+        e = math.sin(math.pi * u); f = 1 - .22 * e; end = .16 * (1 - v * v)          # the ends are hollow as well
+        fold = .018 * math.sin(v * 9 + ph) * (abs(2 * u - 1) ** 3)                   # folds run from the corners
+        return (-L / 2 + .5 + (L - 1) * u + end * (1 - 2 * u) * (abs(2 * u - 1) ** 4) , (w / 2) * v * f, -sag * e + .05 * math.sin(3 * math.pi * u + ph) + tw * v * math.cos(math.pi * u) - .06 * (1 - v * v) * e + fold)
+    g = [[at(i / n, 2 * j / k - 1) for i in range(n + 1)] for j in range(k + 1)]; _cloth(mk, g, M['sail'][c])
+    if near:
+        for run in (g[0], g[-1], [r[0] for r in g], [r[-1] for r in g]): mk.tube(run, .012, M['sail'][c], 6)          # hem with a rope in it
     for s, i in ((-1, 0), (1, n)):
         for j in (0, k):
-            p = g[j][i]
-            mk.tube([(s * L / 2, p[1] * 1.12, p[2] + .06), p], .006, M['steel'], 4)
+            p = g[j][i]; q = (s * L / 2, p[1] * 1.12, p[2] + .06); mk.tube([q, p], .006, M['steel'], 4)
+            if near: d = [b - a for a, b in zip(p, q)]; mk.tube([tuple(a + t * b for a, b in zip(p, d)) for t in (.35, .65)], .014, M['steel'], 6); mk.box(q[0] - .01 if s > 0 else q[0] - .002, q[0] + .002 if s > 0 else q[0] + .01, q[1] - .04, q[1] + .04, q[2] - .06, q[2] + .06, M['steel'], .002)
 
 
 @kit

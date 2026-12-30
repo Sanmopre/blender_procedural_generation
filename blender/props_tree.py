@@ -9,15 +9,8 @@ import props_kits as PK
 from gn import Tree
 
 
-def smooth(t, geo, angle=0.62):
-    """smooth shading with sharp edges above `angle` (rad) - auto-smooth equivalent"""
-    g = t.n('GeometryNodeSetShadeSmooth', {'Geometry': geo, 'Shade Smooth': True}, domain='FACE')[0]
-    ea = t.n('GeometryNodeInputMeshEdgeAngle')['Unsigned Angle']
-    return t.n('GeometryNodeSetShadeSmooth', {'Geometry': g, 'Shade Smooth': ea.lt(angle)}, domain='EDGE')[0]
-
-
 def build(K, models, cat, lod):
-    """models: {kind: [object per lod]} for the imported kinds (5 lamp post, 6 wall lantern)"""
+    """K: {(kind, variant, lod): object}; models: {kind: [object per lod]} for the imported kinds (5 lamp post, 6 wall lantern)"""
     t = Tree(f'SB_Props_{cat}_L{lod}', ins=[('Geometry', 'GEO'), ('Points', 'OBJ')], outs=[('Geometry', 'GEO')])
     A = t.attr
     pts = t.n('GeometryNodeObjectInfo', {'Object': t.inp('Points')}, transform_space='ORIGINAL')['Geometry']
@@ -28,20 +21,12 @@ def build(K, models, cat, lod):
         if c != cat or lod >= nl:
             continue
         for v in range(nv):
-            if kind in models:
-                ob = models[kind][lod]
-                if ob is None:
-                    continue
-                oi = t.n('GeometryNodeObjectInfo', None, transform_space='ORIGINAL')
-                oi.node.inputs['Object'].default_value = ob
-                geo = oi['Geometry']
-            else:
-                key = (kind, v, lod)
-                if key not in K:
-                    continue
-                geo = t.group(K[key])[0]
-                if kind != 10:                       # the planter carries custom foliage normals
-                    geo = smooth(t, geo)
+            ob = models[kind][lod] if kind in models else K.get((kind, v, lod))
+            if ob is None:
+                continue
+            oi = t.n('GeometryNodeObjectInfo', None, transform_space='ORIGINAL')
+            oi.node.inputs['Object'].default_value = ob
+            geo = oi['Geometry']
             sel = A('k').eq(float(kind)) & A('v').eq(float(v))
             outs.append(t.instance(pts, geo, sel=sel, rot=rot, scale=scl))
     if not outs:

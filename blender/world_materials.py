@@ -74,7 +74,7 @@ def extend(M, pbr, flat, picture, cutout, decal, GEN, UV_SCALE):
     M['hedge_core'] = flat('Hedge_Core', (.018, .040, .010), .9)
     M['trim_white'] = flat('Trim_White', (.82, .82, .79), .45)
     M['stem'] = flat('Stem_Green', (.10, .22, .05), .8)
-    M['straw'] = pbr('Straw', 'thatch_roof_angled', tint=(1.35, 1.15, .72), uv=1.6)
+    M['straw'] = pbr('Straw', 'thatch_roof_angled', tint=(1.9, 1.62, 1.05), uv=1.6)
     M['wool'] = flat('Wool', (.70, .66, .58), .95)
     M['hide'] = flat('Hide_Black', (.03, .028, .026), .8)
     # ---- ground (8 m composed textures, scripts/world_textures.py)

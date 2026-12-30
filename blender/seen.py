@@ -8,7 +8,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'textures', 'generated', 'seen')
-VERSION = b'2'
+VERSION = b'3'
 # pieces with a wall behind them (y < 0): seen from in front of it only
 WALL = {'pane', 'frame', 'sill', 'surround', 'curtain', 'blind', 'shutters', 'reja', 'balcony', 'mirador', 'door', 'garage', 'aircon', 'awning', 'plate', 'lintel', 'lantern', 'shop_front', 'shop_room',
         'shop_sign', 'shop_blade', 'shop_awning', 'blade_sign', 'wall_lamp', 'wall_sign', 'wall_fan', 'louvre', 'light_band', 'steel_door', 'dock', 'canopy', 'house_door', 'plank_door', 'church_door',
@@ -48,6 +48,13 @@ def keep(vs, fs, solid, name):
         dirs = dirs[::2]
     low = [d for d in dirs if d.z > -.12] if not wall and not hang else dirs
     V = [Vector(v) for v in vs]; ok = np.ones(len(fs), bool)
+    fs = list(fs); real = len(fs); own = list(range(real))               # faces of four points that are not flat: as two triangles, else they hide themselves
+    for k in range(real):
+        if len(fs[k]) == 4 and solid[k]:
+            a, b, c, d = (V[i] for i in fs[k]); n = (b - a).cross(c - a)
+            if n.length > 1e-10 and abs((d - a).dot(n.normalized())) > .0003:
+                i = fs[k]; fs[k] = (i[0], i[1], i[2]); fs.append((i[0], i[2], i[3])); own.append(k)
+    solid = list(solid) + [True] * (len(fs) - real); ok = np.ones(len(fs), bool)
     walls = [f for f, s in zip(fs, solid) if s]
     if walls:
         cast = BVHTree.FromPolygons(V, walls).ray_cast; last = None
@@ -74,6 +81,8 @@ def keep(vs, fs, solid, name):
                 if see:
                     break
             ok[k] = see
+    for k in range(real, len(fs)): ok[own[k]] |= ok[k]
+    ok = ok[:real]
     os.makedirs(DIR, exist_ok=True); tmp = f'{path}.{os.getpid()}.npy'
     np.save(tmp, np.packbits(ok)); os.replace(tmp, path)
     return ok

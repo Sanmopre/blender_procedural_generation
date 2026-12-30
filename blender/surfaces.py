@@ -45,6 +45,7 @@ FIRST = [
     ('clothing', ('^wear_', '^hair_')),
     ('plastic', ('signal_', 'pharmacy_cross')),
     ('metal_sheet', ('galvanised', 'sign_back')),
+    ('plastic', ('^container_body', '^container_base', '^container_opening')),
     ('painted_metal', ('^car_', '^iron_', 'cast_iron', 'metal_trim', 'metal_shutter', 'garage', '^sign_', 'street_lamp', 'junction_box', 'utility_box',
                        'parking_meter', 'machine', 'container_', 'cladding', 'frame_anthracite', 'frame_white', 'alu_', 'mullion_dark',
                        'mullion_white', 'mullion_bronze', 'aircon', '^ac_', 'gas_pipe', 'fountain_green')),

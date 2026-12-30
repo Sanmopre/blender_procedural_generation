@@ -192,9 +192,9 @@ def decal(name, path, rough=0.9, tint=None):
 # fits wins. Glass, water, lamps and polished metal are not listed: they really are smooth.
 DETAIL = [('lacquer', 1.6, ('Car_',)), ('rubber', .8, ('Rubber',)), ('cloth', .8, ('Cloth_', 'Sail_', 'Trailer_', 'Wear_')), ('hair', 1.0, ('Hair_',)), ('road', 1.6, ('Road_Paint',)), ('clay', .7, ('Clay_Pot',)),
           ('steel', .9, ('Galvanised', 'Zinc_', 'Water_Tank', 'Mullion_Silver', 'Sign_Back')),
-          ('iron', .8, ('Iron_', 'Cast_Iron', 'Bronze', 'Fountain_Green', 'Metal_Trim', 'AC_Grille', 'Container_B', 'Machine_')),
+          ('iron', .8, ('Iron_', 'Cast_Iron', 'Bronze', 'Fountain_Green', 'Metal_Trim', 'AC_Grille', 'Machine_')),
           ('paint', .9, ('Shopfront_', 'Frame_White', 'Frame_Green', 'Frame_Blue', 'Door_', 'Trim_White')),
-          ('plastic', .9, ('Frame_', 'Mullion_', 'Alu_', 'Blind_', 'AC_', 'Igloo_', 'Lid_', 'Label_', 'Junction_', 'Bin_', 'Plastic_', 'Parking_', 'Sign_', 'Gas_Pipe')),
+          ('plastic', .9, ('Container_B', 'Frame_', 'Mullion_', 'Alu_', 'Blind_', 'AC_', 'Igloo_', 'Lid_', 'Label_', 'Junction_', 'Bin_', 'Plastic_', 'Parking_', 'Sign_', 'Gas_Pipe')),
           ('render', 1.6, ('Eave_Soffit', 'Bark_Birch', 'Render_Cardboard'))]
 LIT_SHARE = (.04, .14, .28, .46)              # see M['pane_lit']; how often each one is used: scripts/facade.py, LIT
 DETAIL_MEAN = .90                            # linear mean of every detail picture

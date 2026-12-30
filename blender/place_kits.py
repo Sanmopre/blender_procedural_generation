@@ -54,22 +54,36 @@ def street_light(mk, M, h=9, arm=1.5, c=0):
 
 @kit
 def bus_shelter(mk, M, k=0):
-    f = M['metal_trim']; w = 1.9
-    for x in (-w, w): mk.box(x - .04, x + .04, -.65, -.57, 0, 2.45, f); mk.box(x - .04, x + .04, .57, .65, 0, 2.45, f) if x > 0 else None
-    mk.box(-w - .15, w + .15, -.75, .85, 2.45, 2.58, f, .02); mk.box(-w + .1, w - .1, -.62, -.60, .25, 2.3, M['rail_glass']); mk.box(w - .01, w + .01, -.5, .5, .25, 2.3, M['rail_glass'])
-    mk.box(-w + .3, .8, -.45, -.10, .42, .47, M['deck'], .01); [mk.box(x - .03, x + .03, -.40, -.15, 0, .42, f) for x in (-w + .5, .6)]
-    mk.box(-w - .10, -w + .10, -.55, .55, .25, 2.25, f, .02)
+    """steel frame with a thin round-edged roof, glass at the back and one end, a lit poster at the other, a slatted bench"""
+    f, G, S = M['metal_trim'], M['rail_glass'], M['steel']; w = 1.9; near = mk.lod == 0
+    for x, y in ((-w, -.61), (w, -.61), (0, -.61), (w, .61)): mk.pad(x - .035, x + .035, y - .035, y + .035, 0, 2.45, .012, f, res=2); mk.box(x - .08, x + .08, y - .08, y + .08, 0, .012, S) if near else None
+    mk.pad(-w - .17, w + .17, -.80, .90, 2.45, 2.56, .16, f, .03, 6); mk.pad(-w - .10, w + .10, -.73, .83, 2.425, 2.452, .10, M['ac'], res=5)
+    if near: [mk.pad(x - .55, x + .55, -.02, .10, 2.412, 2.427, .02, M['lamp_white'], res=2) for x in (-.9, .9)]
+    mk.box(-w + .05, w - .05, -.80, -.72, 2.20, 2.43, M['sign'][2]) if 0 else None
+    for a, b in ((-w + .05, -.05), (.05, w - .05)):                      # panes, held by clamps; dots so that nobody walks into them
+        mk.box(a, b, -.616, -.604, .22, 2.32, G)
+        if near:
+            for x in (a - .01, b + .01):
+                for z in (.45, 1.25, 2.1): mk.box(x - .035, x + .035, -.628, -.592, z - .03, z + .03, S, .005)
+            mk.box(a + .04, b - .04, -.603, -.602, 1.28, 1.31, M['ac'])
+    mk.box(w - .006, w + .006, -.56, .56, .22, 2.32, G)
+    mk.turned = True
+    for i in range(4): y = -.47 + i * .098; mk.box(-w + .35, .85, y, y + .085, .43, .458, M['bench_wood'], .006)
+    mk.turned = False
+    for x in (-w + .55, .65):
+        mk.sweep([(x, -.60, .30), (x, -.45, .37), (x, -.10, .41)], [(-.012, -.025), (.012, -.025), (.012, .025), (-.012, .025)], f, normal=(1, 0, 0)); mk.box(x - .02, x + .02, -.46, -.10, .41, .43, f)
+    mk.pad(-w - .12, -w + .12, -.60, .62, .22, 2.30, .05, f, .02, 3); mk.pad(-w - .06, -w + .06, -.40, .42, 0, .24, .02, f, res=2)
     for s in (-1, 1):
-        x = -w + s * .104; P = [(x, s * .48, .4), (x, -s * .48, .4), (x, -s * .48, 2.1), (x, s * .48, 2.1)]; mk.card(*P, M['display'][(k + (s > 0)) % 6])
+        x = -w + s * .123; P = [(x, s * .50 + .01, .34), (x, -s * .50 + .01, .34), (x, -s * .50 + .01, 2.18), (x, s * .50 + .01, 2.18)]; mk.card(*P, M['display'][(k + (s > 0)) % 6])
+    if mk.lod < 2: mk.box(.95, 1.45, -.60, -.585, 1.0, 1.75, M['frame'][0], .004); mk.box(.99, 1.41, -.585, -.583, 1.60, 1.71, M['sign'][2])        # the timetable
+    if near: [mk.box(1.0 + .21 * (i % 2), 1.18 + .21 * (i % 2), -.585, -.5835, 1.50 - .06 * (i // 2), 1.525 - .06 * (i // 2), M['metal_trim']) for i in range(14)]
 
 
 @kit
 def park_bench(mk, M):
-    w = M['bench_wood']; f = M['iron']
-    for i in range(4): mk.box(-.85, .85, -.20 + i * .115, -.105 + i * .115, .43, .465, w, .006)
-    for i in range(3): y = -.25 - i * .03; mk.box(-.85, .85, y - .03, y, .55 + i * .13, .65 + i * .13, w, .006)
-    for x in (-.65, .65):
-        mk.tube([(x, .22, 0), (x, .20, .43), (x, -.20, .43), (x, -.27, .55), (x, -.35, .95)], .022, f, 6); mk.tube([(x, -.20, .43), (x, -.28, 0)], .022, f, 6); mk.tube([(x, .20, .43), (x, .22, .66), (x, -.28, .68)], .018, f, 6)
+    """the bench of the streets, turned to look towards +Y"""
+    from props_kits import bench
+    t = type(mk)(mk.lod); bench(t, M); mk.merge(t, (0, 0, 0), math.pi)
 
 
 @kit
@@ -110,22 +124,34 @@ def food_truck(mk, M, name='TACOS'):
 # ======================================================================== gardens
 @kit
 def garden_table(mk, M, c=0):
-    """table for four under a parasol"""
-    w = M['deck']; mk.box(-.75, .75, -.42, .42, .70, .74, w, .01); legs(mk, .66, .34, .70, .03, w)
-    for x in (-.4, .4):
-        for s in (-1, 1):
-            y = s * .72; mk.box(x - .22, x + .22, y - .20, y + .20, .42, .46, w, .008); mk.box(x - .22, x + .22, y + s * .18, y + s * .22, .46, .92, w, .008)
-            for a in (-.19, .19):
-                for b in (-.17, .17): mk.box(x + a - .018, x + a + .018, y + b - .018, y + b + .018, 0, .42, w)
+    """table for four with folding chairs under a parasol"""
+    from world_kits import garden_chair
     from street_kits import parasol
+    w = M['deck']; near = mk.lod == 0; mk.turned = True; n = 7 if near else 1
+    for i in range(n): y = -.42 + .84 * i / n; mk.box(-.78, .78, y + (.004 if near else 0), y + .84 / n - (.004 if near else 0), .715, .74, w, .004)
+    for s in (-1, 1): mk.box(-.62, .62, s * .33 - .012, s * .33 + .012, .64, .715, w); mk.turned = False; mk.box(s * .62 - .012, s * .62 + .012, -.33, .33, .64, .715, w); [mk.box(s * .64 - .032, s * .64 + .032, y - .032, y + .032, 0, .715, w, .006) for y in (-.35, .35)]; mk.turned = True
+    mk.turned = False
+    for i, (x, s) in enumerate(((-.38, -1), (.40, -1), (-.42, 1), (.36, 1))):
+        if mk.lod == 2: mk.box(x - .2, x + .2, s * .52, s * .92, .40, .45, w); mk.box(x - .2, x + .2, s * .90, s * .94, .45, .88, w); continue
+        t = type(mk)(mk.lod); garden_chair(t, M, M['frame'][3], M['cloth'][c % 5] if i % 2 else None, w); mk.merge(t, (x, s * .74, 0), (0 if s > 0 else math.pi) + (.12, -.1, .06, -.15)[i])
     t = type(mk)(mk.lod); parasol(t, M, r=1.35, c=c % 5, h=2.25); mk.merge(t)
 
 
 @kit
 def bbq(mk, M):
-    D = M['plastic_dark']; mk.lathe([(.08, .55), (.27, .68), (.30, .82), (.27, .98), (.10, 1.10), (.03, 1.12)], 0, 0, D, 18); mk.box(-.31, .31, -.008, .008, .815, .83, M['chrome'])
-    for a in (.5, 2.6, 4.7): mk.tube([(.15 * math.cos(a), .15 * math.sin(a), .62), (.34 * math.cos(a), .34 * math.sin(a), 0)], .015, M['steel'], 5)
-    mk.box(.30, .72, -.18, .18, .78, .81, M['deck'])
+    """kettle barbecue on three legs with an ash pan, wheels and a side board"""
+    D = M['plastic_dark']; S = M['chrome']; near = mk.lod == 0; arc = lambda a, b, n, z, k: [(.285 * math.cos(a + (b - a) * i / n), z + k * .285 * math.sin(a + (b - a) * i / n)) for i in range(n + 1)]
+    mk.lathe([(.06, .565)] + arc(-1.36, 0, 7, .83, .93), 0, 0, D, 28); mk.lathe([(.292, .828), (.295, .838), (.292, .846)], 0, 0, S, 28); mk.lathe(arc(0, 1.5, 7, .846, .84) + [(.003, 1.086)], 0, 0, D, 28)
+    mk.lathe([(.002, 1.115), (.014, 1.12), (.014, 1.084)][::-1], 0, 0, S, 8)
+    for q in ([(-.055, 0, 1.075), (-.05, 0, 1.13), (.05, 0, 1.13), (.055, 0, 1.075)], [(.0, .28, .80), (0, .345, .795), (.0, .345, .775)]): mk.tube(q, .010, D, 6)
+    for i, a in enumerate((.5, 2.6, 4.7)):
+        c, s = math.cos(a), math.sin(a); mk.tube([(.17 * c, .17 * s, .62), (.33 * c, .33 * s, .035 if i else .012)], .012, S, 7)
+        if i:
+            t = type(mk)(mk.lod); t.tube([(-.016, 0, .075), (.016, 0, .075)], .075, M['rubber'], 16); t.tube([(-.018, 0, .075), (.018, 0, .075)], .035, M['steel'], 8); mk.merge(t, (.355 * c, .355 * s, 0), a)
+    mk.lathe([(.13, .50), (.15, .515), (.152, .53), (.02, .505)], 0, 0, S, 18)
+    if mk.lod < 2: mk.tube([(.33 * math.cos(2.6), .33 * math.sin(2.6), .075), (.33 * math.cos(4.7), .33 * math.sin(4.7), .075)], .007, S, 5)
+    mk.turned = True; [mk.box(.30, .70, -.18 + i * .09, -.10 + i * .09, .80, .818, M['deck'], .004) for i in range(4 if near else 1)] if mk.lod == 0 else mk.box(.30, .70, -.18, .17, .80, .818, M['deck']); mk.turned = False
+    for y in (-.13, .12): mk.tube([(.24, y, .74), (.32, y, .79), (.68, y, .79)], .008, S, 5)
 
 
 @kit
@@ -139,12 +165,38 @@ def pool(mk, M, w=6.4, d=3.3):
     lounger(mk, M, -a + .6, b + 1.0 + .35, 1, math.pi, .05); mk.tube([(.6 + .32 * math.cos(k * math.tau / 14), .3 + .32 * math.sin(k * math.tau / 14), .20) for k in range(14)], .09, M['petal'][1], 7, closed=True)
 
 
+def cushion(mk, path, w, t, mat, seams=()):
+    """soft pad, w wide and t thick, along a path [(y, z)] of its underside; seams: where along it (0..1) it is stitched down"""
+    from meshkit import rounded
+    near = mk.lod == 0; L = [0.0]
+    for a, b in zip(path, path[1:]): L.append(L[-1] + math.dist(a, b))
+    U = sorted({u / L[-1] for u in L} | ({0.02, .98} | {q + d for q in seams for d in (-.03, 0, .03)} if near else set())); R = []
+    for u in U:
+        d = u * L[-1]; i = min(max(sum(q <= d for q in L) - 1, 0), len(path) - 2); f = (d - L[i]) / (L[i + 1] - L[i]); a, b = path[i], path[i + 1]
+        v = [0.0, 0.0]                                                   # at a bend: the mean of both directions
+        for j in ({i - 1, i} if f < 1e-6 and i else {i, i + 1} if f > 1 - 1e-6 and i + 2 < len(path) else {i}): l = math.dist(path[j], path[j + 1]); v[0] += (path[j + 1][0] - path[j][0]) / l; v[1] += (path[j + 1][1] - path[j][1]) / l
+        l = math.hypot(*v); c, s = v[0] / l, v[1] / l; h = t * (.62 if near and (u in (0, 1) or min((abs(u - q) for q in seams), default=1) < 1e-6) else 1); e = .012 if near and u in (0, 1) else 0
+        y, z = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+        R.append([(x, y - s * (q + h / 2), z + c * (q + h / 2)) for x, q, _ in rounded(w / 2 - e, h / 2, h * .45, 0, 3 if near else 1)])
+    mk.skin(R, mat, crease=1.1)
+
+
 def lounger(mk, M, x, y, seed=0, yaw=0.0, z=0.0):
-    t = type(mk)(mk.lod); f = M['frame'][0] if seed % 2 else M['deck']; c = M['cloth'][[1, 4, 3, 0, 2][seed % 5]]
-    for a in (-.30, .27): t.box(a, a + .03, -.95, .95, .26, .31, f)
-    for b in (-.8, .6):
-        for a in (-.29, .28): t.box(a - .015, a + .015, b - .02, b + .02, 0, .26, f)
-    t.box(-.27, .27, -.95, .35, .31, .37, c, .015); t.prism([(.35, .31), (.95, .70), (.92, .75), (.33, .37)], -.27, .27, c, 'yz'); t.tube([(-.26, .9, .66), (-.26, .62, .28)], .012, f, 4); t.tube([(.26, .9, .66), (.26, .62, .28)], .012, f, 4)
+    """sun lounger with a raised back and a stitched pad"""
+    t = type(mk)(mk.lod); f = M['frame'][0] if seed % 2 else M['deck']; c = M['cloth'][[1, 4, 3, 0, 2][seed % 5]]; near = mk.lod == 0
+    if seed % 2:                                                         # white tube
+        for a in (-.29, .29): t.tube([(a, -.96, .24), (a, -.90, .285), (a, .94, .285)], .018, f, 8)
+        t.tube([(-.29, -.96, .24), (.29, -.96, .24)], .018, f, 8)
+        for b in (-.72, .62): t.tube([(-.29, b, .285), (-.30, b, .03), (-.27, b, .012), (.27, b, .012), (.30, b, .03), (.29, b, .285)], .016, f, 8)
+    else:                                                                # wood, wheels at the head
+        for a in (-.305, .275): t.box(a, a + .03, -.96, .95, .235, .305, f, .005)
+        for b in (-.82, .60): [t.box(a - .018, a + .018, b - .03, b + .03, 0, .24, f, .004) for a in (-.27, .27)]
+        for i in range(12 if near else 0): t.box(-.275, .275, -.93 + i * .11, -.93 + i * .11 + .075, .285, .303, f, .003)
+    e = [(.36, .325), (.93, .70)]
+    for a in (-.24, .24): t.tube([(a, *e[0]), (a, *e[1])], .013, f, 6); t.tube([(a, .80, .60), (a, .68, .30)], .010, f, 5)
+    t.tube([(-.24, *e[1]), (.24, *e[1])], .013, f, 6)
+    cushion(t, [(-.95, .31), (.30, .31), (.38, .345), (.93, .72)], .54, .062, c, (.16, .32, .48, .80))
+    if near: cushion(t, [(.735, .655), (.905, .772)], .40, .06, M['cloth'][0] if c is not M['cloth'][0] else M['cloth'][1])       # head rest
     mk.merge(t, (x, y, z), yaw)
 
 
@@ -202,16 +254,32 @@ def picket(mk, M, L=2.0):
 
 @kit
 def mailbox(mk, M, num=1):
-    m = M['door_col'][num % 6]; mk.box(-.04, .04, -.04, .04, -.2, 1.05, M['frame'][0]); n = 8 if mk.lod == 0 else 4
-    mk.prism([(-.10, 1.05), (.10, 1.05)] + [(.10 * math.cos(k * math.pi / n), 1.20 + .10 * math.sin(k * math.pi / n)) for k in range(n + 1)], -.22, .24, m); mk.box(.10, .115, .0, .16, 1.14, 1.17, M['sign'][0]); mk.box(.10, .115, .0, .03, 1.14, 1.36, M['sign'][0])
+    """rural mailbox with a round top, its door and its flag, on a braced post"""
+    m = M['door_col'][num % 6]; W = M['frame'][0]; n = (10, 5, 3)[mk.lod]; near = mk.lod == 0
+    mk.box(-.045, .045, -.045, .045, -.2, 1.02, W, .008); mk.box(-.035, .035, -.24, .24, .985, 1.03, W, .006); mk.prism([(.045, .70), (.045, .77), (.19, .985), (.25, .985)], -.02, .02, W, 'yz')
+    O = lambda k, y: [(a * k, y, 1.03 + .09 + (b - .09) * k) for a, b in [(-.095, 0), (.095, 0)] + [(.095 * math.cos(i * math.pi / n), .125 + .095 * math.sin(i * math.pi / n)) for i in range(n + 1)]]
+    mk.skin([O(1, -.25), O(1, .24)], m, crease=.6); mk.skin([O(1.03, .235), O(1.04, .24), O(1.04, .252), O(.99, .26)], m, crease=.6)
+    mk.box(.095, .108, .04, .056, 1.14, 1.33, M['sign'][0], .002); mk.box(.095, .108, .056, .13, 1.27, 1.33, M['sign'][0], .002); mk.tube([(.09, .048, 1.15), (.115, .048, 1.15)], .012, M['steel'], 8)
+    if near:
+        mk.tube([(-.018, .258, 1.19), (-.018, .282, 1.20), (.018, .282, 1.20), (.018, .258, 1.19)], .005, M['steel'], 5)
+        for s in (-1, 1): t = type(mk)(0); t.text(str(num * 7 + 2), .085, M['letters'], 0, 0, 0, .002); mk.merge(t, (s * .0955, -.12, 1.13), -s * math.pi / 2)
 
 
 @kit
 def wheelie(mk, M, c=0):
-    m = [M['cont_body'], M['igloo'][1], M['cont_lid'][1]][c]
-    loft(mk, [[(-.22 * k, -.26 * k, z), (.22 * k, -.26 * k, z), (.22 * k, .26 * k, z), (-.22 * k, .26 * k, z)] for k, z in ((.86, .06), (1.05, .95))], m, smooth=False)
-    mk.prism([(-.32, .95), (.31, .95), (.29, 1.0), (-.30, 1.07)], -.26, .26, M['cont_lid'][[2, 0, 1][c]], 'yz'); mk.tube([(-.2, -.34, 1.0), (.2, -.34, 1.0)], .018, M['plastic_dark'], 5)
-    for x in (-.21, .21): mk.tube([(x - .02, -.24, .10), (x + .02, -.24, .10)], .10, M['rubber'], 12)
+    """240 l bin on two wheels, its handle at the back (-Y)"""
+    from meshkit import rounded
+    m = [M['cont_body'], M['igloo'][1], M['cont_lid'][1]][c]; l = M['cont_lid'][[2, 0, 1][c]]; n = (4, 2, 1)[mk.lod]; near = mk.lod == 0
+    R = lambda a, b, z, y=0.0, r=.05: rounded(a, b, r, z, n, 0, y)
+    mk.skin([R(.205, .215, .03, .03), R(.215, .23, .06, .025), R(.255, .30, .93, 0), R(.258, .303, .94, 0), R(.285, .33, .945, 0), R(.285, .33, .975, 0)], m, crease=.7)
+    mk.skin([R(.292, .335, .972, .005), R(.292, .335, .992, .005), R(.270, .31, 1.03, 0), R(.21, .24, 1.052, -.01), R(.10, .12, 1.060, -.02)] if near else [R(.29, .335, .972, .005), R(.29, .335, .992, .005), R(.21, .24, 1.052, -.01)], l, crease=1.0)
+    if mk.lod == 2: return
+    mk.tube([(-.23, -.30, .955), (-.23, -.385, .985), (.23, -.385, .985), (.23, -.30, .955)], .017, m, 8); [mk.box(x - .035, x + .035, -.37, -.30, .965, 1.02, l, .008) for x in (-.13, .13)]; mk.box(-.12, .12, .325, .36, .985, 1.005, l, .006)
+    mk.tube([(-.26, -.235, .10), (.26, -.235, .10)], .012, M['steel'], 6)
+    for x in (-.245, .245): mk.tube([(x - .024, -.235, .10), (x + .024, -.235, .10)], .10, M['rubber'], 18); mk.tube([(x - .027, -.235, .10), (x + .027, -.235, .10)], .055, M['plastic_dark'], 10)
+    if near:
+        for s in (-1, 1): mk.prism([(s * .222 + s * .0, .10), (s * .247, .72), (s * .262, .72), (s * .240, .10)], -.10, -.06, m); mk.prism([(s * .222, .10), (s * .247, .72), (s * .262, .72), (s * .240, .10)], .10, .14, m)
+        mk.card((.10, .288, .76), (-.10, .288, .76), (-.10, .296, .86), (.10, .296, .86), M['frame'][0])
 
 
 # ======================================================================== village
@@ -287,16 +355,64 @@ def wood_pile(mk, M):
 
 @kit
 def hay_bale(mk, M, st=0):
-    if st: mk.box(-.65, .65, -.35, .35, 0, .6, M['straw'], .06); [mk.box(x - .01, x + .01, -.355, .355, -.0, .606, M['clay']) for x in (-.25, .25)]; return
-    mk.tube([(-.6, 0, .72), (.6, 0, .72)], .72, M['straw'], 26)
+    """st 0: round bale on its side, 1: small square one with its strings"""
+    rnd = random.Random(st + 3); S = M['straw']; near = mk.lod == 0
+    def wisps(n, on):
+        for _ in range(n if near else 0):
+            p, d = on(); a = [rnd.uniform(-1, 1) for _ in range(3)]; l = rnd.uniform(.05, .13); e = tuple(p[i] + d[i] * l * .45 + a[i] * l * .7 for i in range(3)); w = .004
+            if e[2] > .005: mk.add([(p[0] - w, p[1], p[2]), (p[0] + w, p[1] + w, p[2]), e], [(0, 1, 2)], S, closed=False, normals=[d] * 3, smooth=True)
+    if st:
+        n = (5, 2, 1)[mk.lod]
+        from meshkit import rounded
+        J = [-.65, -.60, -.42, -.27, -.25, -.23, -.08, .08, .23, .25, .27, .42, .60, .65]; J = J if near else [-.65, -.6, .6, .65]
+        def ring(x):
+            g = .045 if abs(x) > .64 else .012 if abs(x) in (.25,) else 0.0; q = .012 * math.sin(x * 9)
+            return [(x, y + rnd.uniform(-.006, .006) * near, .30 + z + rnd.uniform(-.006, .006) * near) for y, z, _ in rounded(.345 - g + q, .30 - g, .07, 0, n)]
+        mk.skin([ring(x) for x in J], S, crease=1.1)
+        for x in (-.25, .25) if mk.lod < 2 else (): mk.tube([(x, y, .30 + z) for y, z, _ in rounded(.338, .293, .06, 0, 3)], .004, M['clay'], 4, closed=True)
+        def on():
+            x = rnd.uniform(-.62, .62); k = rnd.randrange(3); return ((x, rnd.uniform(-.33, .33), .60), (0, 0, 1)) if k == 0 else ((x, (k * 2 - 3) * .345, rnd.uniform(.05, .55)), (0, k * 2 - 3, 0))
+        wisps(170, on); return
+    r = .72; n = (32, 14, 8)[mk.lod]; wob = [1 + rnd.uniform(-.012, .012) * near for _ in range(n)]
+    O = lambda x, q: [(x, q * wob[i] * math.cos(i * math.tau / n), r * .985 + q * wob[i] * math.sin(i * math.tau / n)) for i in range(n)]
+    mk.skin([O(-.58, .10), O(-.60, .40), O(-.61, .62), O(-.58, .70), O(-.52, r), O(0, r * 1.004), O(.52, r), O(.58, .70), O(.61, .62), O(.60, .40), O(.58, .10)] if mk.lod < 2 else [O(-.6, r), O(.6, r)], S, crease=1.0)
+    if near:                                                            # rolled up: a spiral on both ends, net around it
+        for s in (-1, 1): mk.tube([(s * (.604 + .010 * (q < .6)), q * math.cos(a), r * .985 + q * math.sin(a)) for a, q in ((i * .42, .06 + .60 * i / 75) for i in range(76))], .010, S, 4)
+    def on():
+        a = rnd.uniform(0, math.tau)
+        if rnd.random() < .5: return (rnd.uniform(-.5, .5), r * math.cos(a), r * .985 + r * math.sin(a)), (0, math.cos(a), math.sin(a))
+        q = rnd.uniform(.05, .66); s = rnd.choice([-1, 1]); return (s * .605, q * math.cos(a), r * .985 + q * math.sin(a)), (s, 0, 0)
+    wisps(260, on)
 
 
 @kit
 def sheep(mk, M, seed=0):
-    rnd = random.Random(seed); g = seed % 2; f = M['hide']
-    mk.tube([(0, -.42, .62), (0, -.28, .66), (0, .28, .66), (0, .40, .64)], .27, M['wool'], 12); mk.lathe([(.12, -.30), (.27, -.14), (.31, .1), (.24, .34), (.1, .42)], 0, 0, M['wool'], 12, z=.64, axis='y')
-    q = (.26, .20) if g else (.82, .88); mk.tube([(0, .36, .72), (0, .52, q[1] + .0), (0, .72, q[0])], .085, f, 8)
-    for s in (-1, 1): mk.box(s * .06, s * .18, .50, .55, q[1] + .03, q[1] + .08, f, .01); [mk.tube([(s * .13, y, .5), (s * .13, y, 0)], .032, f, 5) for y in (-.25, .27)]
+    """a sheep that grazes or looks up"""
+    rnd = random.Random(seed); g = seed % 2; f, W = M['hide'], M['wool']; near = mk.lod == 0; n = (22, 10, 6)[mk.lod]
+    B = [(-.52, .60, .05, .06), (-.49, .61, .13, .15), (-.42, .62, .19, .22), (-.28, .625, .235, .255), (-.08, .61, .25, .27), (.12, .60, .245, .265), (.28, .62, .215, .24), (.38, .66, .165, .20), (.46, .72, .12, .145), (.50, .75, .07, .08)]      # y, z, half width, half height
+    B = B if near else B[::3] + B[-1:] if mk.lod == 1 else [B[0], B[3], B[6], B[9]]; k = .055 if near else 0
+
+    def ring(j, y, z, a, b):
+        return [((a + k * bump(j, i) * min(1, a * 6)) * math.cos(t) * (1 + .06 * math.cos(2 * t)), y + k * .4 * bump(j + 9, i), z + (b + k * bump(j, i) * min(1, a * 6)) * math.sin(t)) for i in range(n) for t in [i * math.tau / n]]
+    H = {}
+    def bump(j, i): return H.setdefault((j, i % n), rnd.uniform(-.55, .55))
+    if near: B = [tuple(p + (q - p) * t for p, q in zip(a, b)) for a, b in zip(B, B[1:]) for t in (0, .5)] + [B[-1]]
+    mk.skin([ring(j, *b) for j, b in enumerate(B)], W, crease=2.0)
+    A = (0, .44, .74); E = (0, .66, .25) if g else (0, .70, .93); d = [e - a for a, e in zip(A, E)]; m = (12, 8, 5)[mk.lod]      # neck and head
+    mk.tube([A, tuple(a + .55 * q for a, q in zip(A, d))], .105 if near else .10, W, 12)
+    pitch = -1.05 if g else -.42; c, s = math.cos(pitch), math.sin(pitch); hd = lambda u, v, x: (x, E[1] + u * c - v * s, E[2] + u * s + v * c)      # along the nose, up, across
+    HEAD = [(-.13, .0, .055, .060), (-.09, .005, .073, .082), (-.02, .0, .074, .085), (.05, -.012, .058, .066), (.12, -.022, .043, .050), (.165, -.026, .038, .040), (.180, -.028, .020, .022)]
+    HEAD = HEAD if near else HEAD[::2]; mk.skin([[hd(u, v + b * math.sin(i * math.tau / m), a * math.cos(i * math.tau / m)) for i in range(m)] for u, v, a, b in HEAD], f, crease=1.6)
+    if mk.lod < 2:
+        for q in (-1, 1): mk.skin([[hd(-.075 + e * w, .045 + o * .35 - o * o * .9, q * (.06 + o)) for e, w in ((-1, .016), (0, .026), (1, .016), (0, -.010))] for o in (0, .05, .10)] + [[hd(-.075, .045, q * .185)] * 4], f, crease=1.2)          # ears
+        if near:
+            mk.lathe([(.002, -.02), (.055, -.005), (.045, .03), (.002, .05)], hd(-.09, .09, 0)[0], hd(-.09, .09, 0)[1], W, 10, z=hd(-.09, .09, 0)[2])
+            for q in (-1, 1): e = hd(-.005, .028, q * .069); mk.lathe([(.002, -.009), (.010, 0), (.002, .009)], *e[:2], M['petal'][3], 6, z=e[2])
+    for i, (x, y) in enumerate(((-.115, -.30), (.115, -.27), (-.11, .25), (.11, .29))):
+        b = -.03 if y < 0 else .0; P = [(x, y, .47), (x, y + b, .27), (x, y + b * .4, .07), (x, y + .01, .035)]; r = (.052, .027, .022, .030)
+        if mk.lod == 2: mk.box(x - .025, x + .025, y - .025, y + .025, 0, .45, f); continue
+        q = 8 if near else 5; mk.skin([[(p[0] + e * math.cos(t), p[1] + e * math.sin(t), p[2]) for t in (o * math.tau / q for o in range(q))] for p, e in zip(P + [(x, y + .015, 0)], r + (.034,))], f, crease=1.0)
+        if near: mk.lathe([(.05, .34), (.085, .40), (.095, .50), (.07, .58)], x * .95, y, W, 10)
 
 
 # ======================================================================== industry
@@ -361,16 +477,29 @@ def pallets(mk, M, seed=0):
 
 @kit
 def drums(mk, M, seed=0):
-    m = [M['cloth'][1], M['cloth'][2], M['container'][3], M['frame'][3]]
-    for i, (x, y) in enumerate(((-.32, -.3), (.32, -.28), (-.3, .32), (.33, .34))): mk.lathe([(.28, 0), (.29, .02), (.28, .04), (.28, .29), (.295, .31), (.28, .33), (.28, .57), (.295, .59), (.28, .61), (.28, .86), (.29, .88), (.25, .87)], x, y, m[(seed + i) % 4], 18)
+    """200 l steel drums"""
+    m = [M['door_col'][1], M['door_col'][0], M['container_steel'] if 'container_steel' in M else M['machine_yellow'], M['frame'][3]]
+    for i, (x, y) in enumerate(((-.32, -.3), (.32, -.28), (-.3, .32), (.33, .34))):
+        c = m[(seed + i) % 4]; mk.lathe([(.278, 0), (.292, .004), (.292, .016), (.283, .026), (.283, .28), (.294, .295), (.294, .305), (.283, .32), (.283, .56), (.294, .575), (.294, .585), (.283, .60), (.283, .852), (.292, .862), (.292, .874), (.280, .876), (.274, .862), (.004, .860)], x, y, c, 28)
+        if mk.lod == 0:
+            a = seed + i * 1.7
+            for q, r in ((a, .030), (a + math.pi, .018)): mk.lathe([(r * 1.3, .861), (r * 1.3, .866), (r, .868), (r, .878), (r * .3, .879)], x + .20 * math.cos(q), y + .20 * math.sin(q), M['steel'], 10)
 
 
 @kit
 def ibc(mk, M, seed=0):
-    f = M['steel']; mk.box(-.58, .58, -.48, .48, .16, 1.12, M['frame'][0], .06); mk.box(-.6, .6, -.5, .5, 0, .14, M['plastic_dark'])
-    for z in (.16, .4, .65, .9, 1.14): mk.tube([(-.6, -.5, z), (.6, -.5, z), (.6, .5, z), (-.6, .5, z)], .012, f, 4, closed=True)
-    for i in range(6): x = -.6 + i * .24; [mk.tube([(x, s * .5, .14), (x, s * .5, 1.14)], .012, f, 4) for s in (-1, 1)]
-    mk.lathe([(.12, 1.12), (.12, 1.17)], 0, 0, M['plastic_dark'], 12)
+    """1000 l tank in its cage on a pallet"""
+    f = M['steel']; w = M['frame'][0]; near = mk.lod == 0; D = M['plastic_dark']; mk.pad(-.575, .575, -.475, .475, .17, 1.10, .10, w, .05)
+    for x0, x1 in ((-.60, -.45), (-.075, .075), (.45, .60)): mk.box(x0, x1, -.5, .5, 0, .11, D)
+    mk.box(-.6, .6, -.5, .5, .11, .15, D, .01); r = .010
+    if mk.lod == 2: return
+    from meshkit import rounded
+    for z in (.19, .42, .65, .88, 1.13): mk.tube(rounded(.597, .497, .06, z, 3 if near else 1), r if z != 1.13 else .014, f, 6, closed=True)
+    for i in range(8 if near else 4): x = -.50 + i * (1.0 / 7 if near else 1.0 / 3); [mk.tube([(x, s * .497, .15), (x, s * .497, 1.13)], r, f, 6) for s in (-1, 1)]
+    for i in range(6 if near else 3): y = -.38 + i * (.76 / 5 if near else .38); [mk.tube([(s * .597, y, .15), (s * .597, y, 1.13)], r, f, 6) for s in (-1, 1)]
+    for y in (-.2, .2): mk.tube([(-.59, y, 1.135), (.59, y, 1.135)], .010, f, 6)
+    mk.lathe([(.115, 1.09), (.115, 1.12), (.105, 1.145), (.02, 1.15)], 0, 0, D, 18); mk.tube([(0, .46, .235), (0, .56, .235)], .040, D, 12); mk.tube([(0, .56, .235), (0, .60, .235)], .052, M['sign'][0] if 'sign' in M else D, 12)
+    if near: mk.box(-.26, .26, .494, .506, .56, .86, M['frame'][0], .003); mk.box(.0, .012, .515, .55, .25, .33, M['door_col'][0], .002)
 
 
 @kit
@@ -449,24 +578,48 @@ def promenade_lamp(mk, M):
 @kit
 def beach_set(mk, M, c=0):
     """thatched or cloth parasol with two sun loungers"""
+    near = mk.lod == 0
     if c % 3 == 0:
-        mk.tube([(0, 0, -.3), (0, 0, 2.5)], .045, M['fence_wood'][0], 8); n = 18 if mk.lod == 0 else 9
-        mk.lathe([(1.45, 1.92), (1.42, 2.02), (.8, 2.42), (.12, 2.78), (.05, 2.9), (.05, 2.7), (.7, 2.3)], 0, 0, M['straw'], n)
-        if mk.lod == 0:
-            rnd = random.Random(c)
-            for k in range(60): a = k * math.tau / 60; r = 1.44; mk.box(r * math.cos(a) - .02, r * math.cos(a) + .02, r * math.sin(a) - .02, r * math.sin(a) + .02, 1.76 + rnd.uniform(-.05, .05), 2.0, M['straw'])
+        rnd = random.Random(c); n = (28, 14, 8)[mk.lod]; S = M['straw']; mk.tube([(0, 0, -.3), (0, 0, 2.6)], .045, M['fence_wood'][0], 10)
+        ring = lambda r, z, w=0.0: [(r * (1 + w * rnd.uniform(-.5, .5)) * math.cos(i * math.tau / n), r * (1 + w * rnd.uniform(-.5, .5)) * math.sin(i * math.tau / n), z + w * rnd.uniform(-.4, .4)) for i in range(n)]
+        w = .06 if near else 0                                           # three coats of thatch, each hangs over the one below
+        coats = ((1.46, 1.86, .84, 2.36), (.98, 2.16, .44, 2.66), (.56, 2.48, .06, 2.92)) if mk.lod < 2 else ((1.46, 1.86, .06, 2.92),)
+        for r0, z0, r1, z1 in coats: mk.skin([ring(r0 - .10, z0 + .02), ring(r0, z0, w), ring(r0 + .01, z0 + .08, w * .5), ring((r0 + r1) / 2, (z0 + z1) / 2 + .07, w * .3), ring(r1, z1)], S, caps='last', crease=1.2, closed=False)
+        if near:
+            for k in range(8): a = k * math.tau / 8; mk.tube([(.05 * math.cos(a), .05 * math.sin(a), 2.62), (1.36 * math.cos(a), 1.36 * math.sin(a), 1.90)], .014, M['fence_wood'][0], 5)
+            for k in range(150):                                         # loose ends along the rim
+                a = k * math.tau / 150 + rnd.uniform(-.02, .02); q, l = 1.45 + rnd.uniform(-.03, .02), rnd.uniform(.06, .20); C, D = math.cos(a), math.sin(a); e = .016
+                mk.add([(q * C - e * D, q * D + e * C, 1.90), (q * C + e * D, q * D - e * C, 1.90), ((q + .02) * C, (q + .02) * D, 1.90 - l)], [(0, 1, 2)], S, closed=False)
     else:
-        mk.tube([(0, 0, -.3), (0, 0, 2.35)], .022, M['frame'][0], 6); n = 16
-        for k in range(n): a, b = k * math.tau / n, (k + 1) * math.tau / n; m = M['cloth'][[0, 2, 1][c % 3] if (k // 2) % 2 else 0]; t = [(0, 0, 2.4), (.7 * math.cos(a), .7 * math.sin(a), 2.28), (.7 * math.cos(b), .7 * math.sin(b), 2.28), (1.25 * math.cos(a), 1.25 * math.sin(a), 1.98), (1.25 * math.cos(b), 1.25 * math.sin(b), 1.98)]; mk.add(t, [(0, 1, 2), (1, 3, 4, 2), (2, 1, 0), (2, 4, 3, 1)], m, closed=False)
+        mk.tube([(0, 0, -.3), (0, 0, 2.42)], .020, M['frame'][0], 8); mk.lathe([(.03, 2.40), (.022, 2.44), (.002, 2.48)], 0, 0, M['frame'][0], 8); n = 8; q = 3 if near else 1
+        V = (0, .25, .5, .75, 1) if near else (0, .5, 1); P = lambda u, a, d: (1.25 * u * math.cos(a) * d, 1.25 * u * math.sin(a) * d, 2.42 - .46 * u ** 1.6 - (1 - d) * .55 * u)
+        for k in range(n):                                               # one gore after the other, drawn in between the ribs
+            m = M['cloth'][[0, 2, 1][c % 3] if k % 2 else 0]; A = [(k + j / q) * math.tau / n for j in range(q + 1)]; d = [1 - .055 * math.sin(math.pi * j / q) for j in range(q + 1)]
+            row = [P(u, a, e) for u in V for a, e in zip(A, d)]; g = q + 1; fs = [(j * g + i, j * g + i + 1, (j + 1) * g + i + 1, (j + 1) * g + i)[::-1] for j in range(len(V) - 1) for i in range(q)]
+            mk.add(row, fs, m, closed=False, crease=.9)
+            if mk.lod < 2: rim = row[-g:]; mk.add(rim + [(x, y, z - .11) for x, y, z in rim], [(i, i + 1, g + i + 1, g + i)[::-1] for i in range(q)], m, closed=False)      # valance
+            if near: a = k * math.tau / n; mk.tube([P(u, a, 1)[:2] + (P(u, a, 1)[2] - .008,) for u in V], .006, M['frame'][0], 4); mk.tube([(0, 0, 1.98), P(.55, a, 1)], .005, M['frame'][0], 4)
     for s in (-1, 1): lounger(mk, M, s * .75, .2, 1 + 2 * c)
 
 
 @kit
 def towel_spot(mk, M, c=0, seed=0):
-    m = M['cloth'][c % 6]; mk.box(-.45, .45, -.9, .9, 0, .022, m)
-    for y in (-.55, 0, .55): mk.box(-.45, .45, y - .07, y + .07, .022, .026, M['cloth'][0] if c % 6 else M['cloth'][1])
-    if seed % 2: mk.box(.65, 1.05, .3, .6, 0, .32, M['cloth'][(c + 2) % 6], .04); mk.tube([(.7, .45, .3), (.72, .45, .55), (.98, .45, .55), (1.0, .45, .3)], .014, M['rafter'], 4)
-    else: mk.lathe([(.02, .0), (.14, .06), (.19, .17), (.16, .28), (.02, .36)], .75, -.4, M['cloth'][2], 14)
+    """a towel on the sand with a cool box or a ball"""
+    from street_kits import _cloth
+    near = mk.lod == 0; nx = (10, 2, 1)[mk.lod]; rnd = random.Random(seed + c * 7); ph = [rnd.uniform(0, 6.28) for _ in range(4)]
+    h = lambda x, y: .016 + .010 * math.sin(3.1 * x + 2.2 * y + ph[0]) + .008 * math.sin(7 * y - 2 * x + ph[1]) + (.012 * math.sin(11 * x + ph[2]) if near else 0) * abs(y)
+    V = [j / 20 for j in range(21)] if near else [0, .05, .1, .15, .2, .45, .55, .8, .85, .9, .95, 1] if mk.lod == 1 else [0, .5, 1]; ny = len(V) - 1; Y = [-.9 + 1.8 * v for v in V]; g = [[(-.45 + .9 * i / nx + .012 * math.sin(4 * y + ph[3]), y, max(.006, h(-.45 + .9 * i / nx, y))) for i in range(nx + 1)] for y in Y]
+    a, b = M['cloth'][c % 6], M['cloth'][0] if c % 6 else M['cloth'][1]
+    for j in range(ny): t = (V[j] + V[j + 1]) / 2; _cloth(mk, g[j:j + 2], b if mk.lod < 2 and int(t * 20) in (1, 3, 9, 10, 16, 18) else a)
+    if seed % 2:
+        m = M['cloth'][(c + 2) % 6]; mk.pad(.65, 1.05, .30, .60, 0, .27, .05, m, .0, 4, top=(-.015, -.015)); mk.pad(.625, 1.075, .275, .625, .272, .33, .06, M['frame'][0], .02, 4)
+        mk.tube([(.655, .45, .24), (.625, .45, .36), (.66, .45, .42), (1.04, .45, .42), (1.075, .45, .36), (1.045, .45, .24)], .012, M['frame'][0], 6)
+    else:                                                                # beach ball of six gores
+        r, n, k = .17, (18, 12, 6)[mk.lod], (10, 6, 4)[mk.lod]
+        for q in range(6):
+            A = [(q + i / (n // 6)) * math.tau / 6 for i in range(n // 6 + 1)]; w = len(A)
+            vs = [(.75 + r * math.sin(t) * math.cos(a), -.4 + r * math.sin(t) * math.sin(a), r - r * math.cos(t)) for t in (math.pi * j / k for j in range(k + 1)) for a in A]; N = [((x - .75) / r, (y + .4) / r, (z - r) / r) for x, y, z in vs]
+            mk.add(vs, [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(k) for i in range(w - 1)], [M['cloth'][2], M['frame'][0], M['cloth'][1], M['frame'][0], M['cloth'][5], M['frame'][0]][q], closed=False, normals=N, smooth=True)
 
 
 @kit
@@ -499,11 +652,24 @@ def beach_bar(mk, M, name='LA OLA'):
 
 @kit
 def barrel(mk, M):
-    w = M['fence_wood'][0]; mk.lathe([(.24, 0), (.31, .25), (.33, .45), (.31, .65), (.24, .90), (.22, .90), (.22, .86)], 0, 0, w, 18)
-    for z, r in ((.08, .272), (.27, .322), (.63, .322), (.82, .272)): mk.lathe([(r, z - .02), (r + .004, z + .02)], 0, 0, M['iron'], 18)
+    """oak barrel with bowed staves, hoops and a bung"""
+    w = M['fence_wood'][0]; n = (24, 12, 8)[mk.lod]; R = lambda z: .245 + .080 * (1 - ((z - .45) / .45) ** 2); near = mk.lod == 0
+    Z = (0, .06, .16, .30, .45, .60, .74, .84, .90) if near else (0, .2, .45, .7, .90)
+    ring = lambda q, z: [(q * math.cos(i * math.tau / n), q * math.sin(i * math.tau / n), z) for i in range(n)]
+    mk.skin([ring(R(z), z) for z in Z] + [ring(.225, .90), ring(.222, .865)], w, crease=.5)
+    for z in (.045, .16, .29, .61, .74, .855):
+        h = .020 if abs(z - .45) < .3 else .024; mk.skin([ring(R(z - h) - .004, z - h), ring(R(z - h) + .005, z - h), ring(R(z + h) + .005, z + h), ring(R(z + h) - .004, z + h)], M['iron'], caps=False, closed=False)
+    if near: mk.tube([(0, .315, .45), (0, .337, .45)], .025, M['bark_world']['oak'], 10)
 
 
 @kit
 def road_barrier(mk, M):
-    """concrete barrier, 2 m"""
-    mk.prism([(-.30, 0), (.30, 0), (.30, .08), (.13, .33), (.09, .82), (-.09, .82), (-.13, .33), (-.30, .08)], -1.0, 1.0, M['wall'][29], 'yz')
+    """concrete barrier, 2 m, with its joints, lifting slots and a reflector"""
+    c = M['wall'][29]; near = mk.lod == 0; e = .025 if near else 0
+    P = lambda i: [(-.30 + i, .0), (.30 - i, 0), (.30 - i, .075), (.285 - i, .09), (.145 - i, .31), (.13 - i, .35), (.095 - i, .80 - i), (.08 - i, .82 - i), (-.08 + i, .82 - i), (-.095 + i, .80 - i), (-.13 + i, .35), (-.145 + i, .31), (-.285 + i, .09), (-.30 + i, .075)]
+    X = [(-1.0, e), (-1.0 + e, 0), (1.0 - e, 0), (1.0, e)] if near else [(-1.0, 0), (1.0, 0)]
+    mk.skin([[(x, y, z) for y, z in P(i)] for x, i in X], c, crease=.3)
+    if mk.lod < 2:
+        for x in (-.55, .55): mk.box(x - .13, x + .13, -.302, .302, .0, .055, M['cont_hole'])
+        for s in (-1, 1): mk.box(-.04, .04, s * .10, s * .125, .66, .72, M['lamp_amber'], .006)
+        for x in (-1.0, 1.0): mk.box(x - .004, x + .004, -.02, .02, .12, .70, M['steel'])

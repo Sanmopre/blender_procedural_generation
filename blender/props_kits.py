@@ -1,271 +1,196 @@
-"""Street props as Geometry Nodes groups, each in up to 3 levels of detail (LOD0 close, LOD1 mid, LOD2 far).
+"""The street furniture that scripts/furniture.py plans: benches, bins, bollards, fountains, waste containers, bicycle racks, traffic
+signs, parking meters, planters. Each in up to 3 levels of detail (LOD0 close, LOD1 mid, LOD2 far), instanced by blender/props_tree.py.
 
-Origin at ground level, +Z up, +X along the curb (direction of the curb line), +Y towards the road.
-
-Trees are meshes that scripts/make_trees.py has grown: blender/tree_kits.py.
+Origin at ground level, +Z up, +X along the curb (direction of the curb line), +Y towards the road. They must stay inside
+collisions.PROP_BOX.
 """
 import math
-from gn import Tree
-
-UV = None      # SB_PlanarUV node group (set by build_all): box-projected UVs for textured kit parts
-LODS = 3
-
-
-def _cyl(t, r, z0, z1, mat, res=12, x=0.0, y=0.0):
-    c = t.n('GeometryNodeMeshCylinder', {'Vertices': res, 'Radius': r, 'Depth': z1 - z0})['Mesh']
-    return t.setmat(t.xform(c, t=(x, y, (z0 + z1) / 2)), mat)
+import bpy
+import materials
+from meshkit import Mesh, rounded
 
 
-def _cone(t, r0, r1, z0, z1, mat, res=12, x=0.0, y=0.0):
-    # NB: the GN Cone primitive has its base at z=0 (not centred like the cylinder)
-    c = t.n('GeometryNodeMeshCone', {'Vertices': res, 'Radius Bottom': r0, 'Radius Top': r1, 'Depth': z1 - z0})['Mesh']
-    return t.setmat(t.xform(c, t=(x, y, z0)), mat)
+def arc(cx, cy, r, a0, a1, n):
+    return [(cx + r * math.cos(a0 + (a1 - a0) * i / n), cy + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
 
 
-def _sphere(t, r, z, mat, sx=1.0, sy=1.0, sz=1.0, x=0.0, y=0.0, seg=12, rings=8):
-    s = t.n('GeometryNodeMeshUVSphere', {'Segments': seg, 'Radius': r, 'Rings': rings})['Mesh']
-    return t.setmat(t.xform(s, t=(x, y, z), s=(sx, sy, sz)), mat)
+def bollard(mk, M, v=0):
+    """cast-iron Madrid bollard: foot, tapered shaft with rings, domed head"""
+    mk.lathe([(.088, -.05), (.088, .035), (.080, .055), (.078, .10), (.070, .12), (.060, .60), (.059, .625), (.070, .635), (.072, .650), (.070, .665), (.060, .675), (.058, .72), (.071, .735), (.074, .75), (.071, .765), (.066, .775),
+              (.063, .795), (.052, .818), (.032, .834), (.004, .840)], 0, 0, M['bollard'], 20)
 
 
-def _uv(t, geo):
-    return t.group(UV, {'Geometry': geo})[0] if UV is not None else geo
+def bench(mk, M, v=0):
+    """wooden slats on two cast-iron frames that curl up at the arms; the sitter faces -Y (away from the road)"""
+    w, ir = M['bench_wood'], M['bollard']; near = mk.lod == 0
+    seat = [(-.225, .425), (-.13, .440), (-.035, .437), (.06, .430), (.155, .427)]; back = [(.225, .505), (.258, .615), (.288, .725), (.315, .835)]      # middle of every slat (y, z)
+    slats = [(y, z, a) for (y, z), a in zip(seat, (.28, .06, -.05, -.04, .03))] + [(y, z, 1.31) for y, z in back]
+    def board(y, z, a, b, t=.032):
+        c, s = math.cos(a), math.sin(a); e = .007 if near else 0; P = [(u, q) for u, q in ((-b + e, -t / 2), (b - e, -t / 2), (b, -t / 2 + e), (b, t / 2 - e), (b - e, t / 2), (-b + e, t / 2), (-b, t / 2 - e), (-b, -t / 2 + e))] if near else [(-b, -t / 2), (b, -t / 2), (b, t / 2), (-b, t / 2)]
+        mk.prism([(y + u * c - q * s, z + u * s + q * c) for u, q in P], -.90, .90, w, 'yz')
+    mk.turned = True; [board(y, z, a, .042) for y, z, a in slats]; mk.turned = False
+    bar = [(-.007, -.020), (.007, -.020), (.007, .020), (-.007, .020)]
+    if mk.lod == 0: bar = [(-.006, -.022), (.006, -.022), (.010, -.014), (.010, .014), (.006, .022), (-.006, .022), (-.010, .014), (-.010, -.014)]
+    k = 10 if near else 4
+    legs = [[(-.27, .0), (-.255, .06), (-.215, .20), (-.225, .33), (-.25, .405), (-.13, .418), (.06, .408), (.17, .405), (.215, .46), (.245, .56), (.30, .74), (.335, .875)],      # front foot, under the seat, up the back
+            [(.32, 0), (.30, .07), (.235, .22), (.19, .33), (.17, .405)],
+            [(-.225, .33)] + [(-.245, .45), (-.262, .55), (-.25, .625), (-.20, .655), (-.08, .655), (.06, .645), (.18, .640), (.268, .640)]]
+    for x in (-.70, 0, .70) if near else (-.70, .70):
+        for i, p in enumerate(legs if x else legs[:2]): mk.sweep([(x, y, z) for y, z in (p if near else p[::2] + [p[-1]] if len(p) % 2 == 0 else p[::2])], bar, ir, normal=(1, 0, 0))
+        if near:
+            mk.tube([(x, -.09 + .055 * math.cos(q), .335 + .055 * math.sin(q)) for q in (j * math.tau / 14 for j in range(14))], .010, ir, 6, closed=True); mk.box(x - .02, x + .02, -.31, -.23, 0, .018, ir, .005); mk.box(x - .02, x + .02, .28, .36, 0, .018, ir, .005)
+            mk.sweep([(x, -.215, .20), (x, -.05, .27), (x, .10, .275), (x, .235, .22)], bar, ir, normal=(1, 0, 0))
+            for y, z, a in slats: s, c = math.sin(a), math.cos(a); mk.tube([(x, y - s * .0155, z + c * .0155), (x, y - s * .0195, z + c * .0195)], .008, M['steel'], 6)
 
 
-def _res(lod, r0, r1, r2):
-    return (r0, r1, r2)[min(lod, 2)]
+def bin_(mk, M, v=0):
+    """papelera: a round bin with vertical ribs, a hood and an ash tray, hanging from a post"""
+    m, d = M['bin'], M['bollard']; y = .15
+    mk.lathe([(.055, -.02), (.055, .012), (.030, .025), (.028, 1.09), (.020, 1.11), (.003, 1.115)], 0, -.055, d, 14)
+    mk.lathe([(.120, .375), (.150, .385), (.160, .40), (.172, .80), (.180, .806), (.180, .826), (.172, .832), (.160, .832), (.158, .66), (.004, .655)], 0, y, m, 28)
+    if mk.lod == 0:
+        for i in range(20):
+            a = i * math.tau / 20; c, s = math.cos(a), math.sin(a)
+            mk.tube([(.163 * c, y + .163 * s, .43), (.1725 * c, y + .1725 * s, .775)], .0055, m, 5)
+        for z in (.50, .74): mk.box(-.035, .035, -.052, y - .15, z, z + .03, d, .004)
+    for x in (-.155, .155): mk.box(x - .008, x + .008, y - .035, y + .035, .80, .955, m, .003)
+    n = (24, 10, 6)[mk.lod]                                              # the hood
+    ring = lambda q, z: [(q * math.cos(i * math.tau / n), y + q * math.sin(i * math.tau / n), z) for i in range(n)]
+    mk.skin([ring(.182, .945), ring(.184, .960), ring(.165, .992), ring(.115, 1.018), ring(.055, 1.028)], m)
+    if mk.lod == 0: mk.lathe([(.05, 0), (.052, .018), (.044, .018), (.042, .006), (.002, .005)], 0, y, M['steel'], 16, z=1.026); mk.pad(-.055, .055, y + .168, y + .1765, .55, .66, .012, M['frame'][0])
 
 
-# ======================================================================== leaves
-def _align_z(t, vec, roll=None):
-    r = t.euler(0, 0, roll) if roll is not None else t.euler(0, 0, 0)
-    return t.n('FunctionNodeAlignRotationToVector', {'Rotation': r, 'Vector': vec}, axis='Z')['Rotation']
+def fountain(mk, M, v=0):
+    """fuente de agua: fluted cast-iron column with a grated basin and a brass push tap towards the road"""
+    m = M['fountain']; n = 16
+    mk.lathe([(.21, -.05), (.21, .03), (.195, .05), (.17, .06), (.165, .11), (.145, .13)], 0, 0, m, 28)
+    if mk.lod == 0:                                                      # the shaft with its flutes
+        ring = lambda q, z: [((q - (.010 if k % 2 else 0)) * math.cos(k * math.pi / n), (q - (.010 if k % 2 else 0)) * math.sin(k * math.pi / n), z) for k in range(2 * n)]
+        mk.skin([ring(.128, .12), ring(.122, .16), ring(.105, .80), ring(.108, .82)], m, crease=.5)
+    else: mk.lathe([(.128, .12), (.105, .82)], 0, 0, m, 14)
+    mk.lathe([(.108, .81), (.135, .825), (.142, .845), (.135, .865), (.118, .875), (.118, .95), (.140, .965), (.145, .98), (.125, 1.0), (.105, 1.03), (.060, 1.075), (.030, 1.09), (.036, 1.11), (.030, 1.135), (.006, 1.145)], 0, 0, m, 28)
+    mk.lathe([(.05, .36), (.10, .42), (.165, .475), (.172, .50), (.165, .51), (.150, .505), (.145, .485), (.02, .47)], 0, .20, m, 24)       # basin
+    if mk.lod == 0:
+        for i in range(7): x = -.12 + i * .04; q = math.sqrt(.147 ** 2 - x * x); mk.box(x - .006, x + .006, .20 - q, .20 + q, .488, .498, M['bollard'])
+    if mk.lod < 2: mk.tube([(0, .09, .905), (0, .165, .905), (0, .19, .893), (0, .198, .865)], .013, M['brass'], 8); mk.lathe([(.024, .112), (.024, .122), (.012, .126), (.012, .15), (.016, .152), (.014, .158)], 0, 0, M['brass'], 12, z=.935, axis='y')
 
 
-def _card(t, k, mat):
-    """foliage card, 1 x 1, pivot at the bottom centre, in the XZ plane (up = +Z), atlas cell k of 2x2"""
-    g = t.n('GeometryNodeMeshGrid', {'Size X': 1.0, 'Size Y': 1.0, 'Vertices X': 2, 'Vertices Y': 2})
-    u0, v0 = (k % 2) * 0.5, 0.5 - (k // 2) * 0.5
-    uv = g['UV Map']
-    m = t.store(g['Mesh'], 'UVMap', t.vec(t.sep(uv)[0] * 0.5 + u0, t.sep(uv)[1] * 0.5 + v0, 0), 'FLOAT2', 'CORNER')
-    m = t.xform(m, t=(0, 0.5, 0))
-    m = t.xform(m, r=t.euler(math.pi / 2, 0, 0))
-    return t.setmat(m, mat)
+def container(mk, M, v=0):
+    """v: 0 glass igloo (green), 1 paper igloo (blue), 2 packaging (yellow lid), 3 organic (brown lid), 4 rest (grey-green lid). Long side along X"""
+    near = mk.lod == 0
+    if v <= 1:                                                           # a bell with round corners, in two halves bolted together
+        m = M['igloo'][v]; n = (7, 3, 2)[mk.lod]
+        R = lambda q, z, r=.30: rounded(.75 * q, .68 * q, r * q, z, n)
+        mk.skin([R(.93, .0), R(.93, .10)], M['cont_base'])
+        prof = [(1.0, .10), (1.0, .16), (.985, .60), (.965, 1.02), (.94, 1.12), (.88, 1.24), (.76, 1.36), (.58, 1.45), (.36, 1.505), (.20, 1.52)]
+        mk.skin([R(q, z, .30 + .3 * max(0, z - 1.0)) for q, z in (prof if mk.lod < 2 else prof[::3])], m, crease=1.2)
+        if mk.lod == 2: return
+        s = lambda z: next(a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) for a, b in zip(prof, prof[1:]) if a[1] <= z <= b[1])
+        for sx in (-1, 1):                                               # openings under a small roof, on both sides
+            x = sx * .75 * s(1.02); r = .105 if v == 0 else .0
+            if v == 0:
+                mk.tube([(x + sx * .012, r * math.cos(a), 1.06 + r * math.sin(a)) for a in (k * math.tau / 16 for k in range(16))], .020, M['rubber'], 6, closed=True)
+                mk.prism([(r * math.cos(k * math.tau / 16), 1.06 + r * math.sin(k * math.tau / 16)) for k in range(16)], x - sx * .02, x + sx * .008, M['cont_hole'], 'yz')
+            else: mk.box(x - sx * .02, x + sx * .008, -.24, .24, 1.00, 1.09, M['cont_hole']); mk.prism([(x - sx * .06, 1.10), (x + sx * .075, 1.085), (x + sx * .075, 1.10), (x - sx * .06, 1.15)], -.29, .29, m, 'xz')
+        if near:
+            for y in (-1, 1):
+                for x in (-.36, .36):                                    # ribs that keep the walls straight
+                    mk.prism([(y * .68 * s(z) * .995, z) for z in (.18, .6, .98)] + [(y * (.68 * s(z) + .014), z) for z in (.96, .6, .20)], x - .022, x + .022, m, 'yz')
+                mk.card(*[(a * -y, y * (.68 * s(z) + .003), z) for a, z in ((-.24, .42), (.24, .42), (.24, .80), (-.24, .80))], M['frame'][0])
+                t = Mesh(0); t.text('VIDRIO' if v == 0 else 'PAPEL', .125, m, 0, 0, 0, .004, .42); mk.merge(t, (0, y * (.68 * s(.61) + .005), .61), 0 if y > 0 else math.pi)
+            mk.tube([(.755 * s(z), 0, z) for z in (.12, .5, .80)], .010, m, 5); mk.tube([(-.755 * s(z), 0, z) for z in (.12, .5, .80)], .010, m, 5)
+        mk.lathe([(.085, 1.50), (.085, 1.535), (.030, 1.55), (.022, 1.60)], 0, 0, M['steel'], 12)
+        mk.tube([(.055 * math.cos(a), 0, 1.645 + .050 * math.sin(a)) for a in (k * math.tau / 12 for k in range(12))], .012, M['steel'], 6, closed=True)
+        return
+    lid, body = M['cont_lid'][v - 2], M['cont_body']; n = (4, 2, 1)[mk.lod]; q = lambda z: (.585 + .075 * (z - .20) / .92, .43 + .085 * (z - .20) / .92)
+    R = lambda z, o=0.0, r=.07: rounded(q(z)[0] + o, q(z)[1] + o, r, z, n)
+    mk.skin([R(.16, -.05), R(.20), R(1.06), R(1.07, .035), R(1.12, .035)], body, caps='first' if mk.lod < 2 else True)
+    L = [(1.115, .045, 0), (1.135, .050, 0), (1.17, .045, 0), (1.215, -.02, 0), (1.255, -.14, 0), (1.275, -.28, 0)]                          # domed lid
+    mk.skin([rounded(q(1.1)[0] + o, q(1.1)[1] + o, .08, z, n) for z, o, _ in (L if near else L[::2] + L[-1:])], lid, crease=1.0)
+    if mk.lod == 2: return
+    for s in (-1, 1):
+        mk.tube([(s * q(.98)[0], 0, .98), (s * (q(.98)[0] + .075), 0, .98)], .025, M['steel'], 10)                                            # pins for the lorry
+        mk.box(s * .30 - .10, s * .30 + .10, .57, .60, 1.13, 1.155, lid, .006); mk.tube([(s * .30 - .10, .60, 1.142), (s * .30 + .10, .60, 1.142)], .010, lid, 6)          # grips of the lid
+    mk.tube([(-.60, -.575, 1.12), (.60, -.575, 1.12)], .018, body, 8); [mk.box(x - .03, x + .03, -.60, -.53, 1.07, 1.145, body, .006) for x in (-.55, -.18, .18, .55)]          # hinge
+    for x in (-.47, .47):
+        for y in (-.33, .33):                                            # castors
+            mk.tube([(x - .022, y + .03, .085), (x + .022, y + .03, .085)], .085, M['rubber'], 14); mk.tube([(x - .026, y + .03, .085), (x + .026, y + .03, .085)], .045, M['steel'], 8)
+            if near:
+                for u in (-.032, .032): mk.prism([(y + .02, .07), (y + .05, .07), (y + .045, .17), (y - .045, .17)], x + u - .004, x + u + .004, M['steel'], 'yz')
+                mk.box(x - .055, x + .055, y - .055, y + .055, .162, .176, M['steel'])
+    if near:
+        for x in (-.38, -.13, .13, .38):                                 # ribs pressed into the walls
+            for s in (-1, 1): mk.prism([(s * (q(z)[1] - .004), z) for z in (.24, .72)] + [(s * (q(z)[1] + .014), z) for z in (.70, .26)], x - .028, x + .028, body, 'yz')
+        for s in (-1, 1): mk.prism([(s * (q(z)[0] - .004), z) for z in (.24, .80)] + [(s * (q(z)[0] + .014), z) for z in (.78, .26)], -.03, .03, body, 'xz')
+        o = .003; mk.card(*[(a, q(z)[1] + o, z) for a, z in ((.22, .80), (-.22, .80), (-.22, 1.0), (.22, 1.0))], M['cont_label'][v - 2])
+        for s in (-1, 1): mk.card(*[(s * .52 + a, q(z)[1] + o, z) for a, z in ((.045, .80), (-.045, .80), (-.045, 1.0), (.045, 1.0))], M['frame'][0])
+        mk.tube([(-.24, .44, .20), (-.24, .56, .13), (.24, .56, .13), (.24, .44, .20)], .011, M['steel'], 6)                                   # pedal
 
 
-def set_normals(t, mesh, vec):
-    """custom normals (Blender 4.5+ 'Set Mesh Normal', free mode); no-op if unavailable"""
-    try:
-        nd = t.n('GeometryNodeSetMeshNormal', None)
-        for mode in ('FREE', 'CUSTOM'):
-            try:
-                nd.node.mode = mode
-                break
-            except Exception:
-                pass
-        try:
-            nd.node.domain = 'POINT'
-        except Exception:
-            pass
-        t.set(nd.i('Mesh'), mesh)
-        sock = [s for s in nd.node.inputs if s.type == 'VECTOR' and s.enabled]
-        if not sock:
-            return mesh
-        t.set(sock[0], vec)
-        return nd[0]
-    except Exception:
-        return mesh
+def bike_rack(mk, M, v=0):
+    """aparcabicis: four galvanised hoops in a row along X, across the curb"""
+    n = (9, 5, 3)[mk.lod]
+    for x in (-1.35, -.45, .45, 1.35):
+        P = [(x, -.36, -.03)] + [(x, a, b) for a, b in arc(-.20, .62, .16, math.pi, math.pi / 2, n)] + [(x, a, b) for a, b in arc(.20, .62, .16, math.pi / 2, 0, n)] + [(x, .36, -.03)]
+        mk.tube(P, .024, M['steel'], 12)
+        if mk.lod < 2: mk.tube([(x, -.36, .40), (x, .36, .40)], .012, M['steel'], 6)
+        if mk.lod == 0:
+            for y in (-.36, .36):
+                mk.lathe([(.062, 0), (.062, .008), (.030, .010), (.028, .022)], x, y, M['steel'], 14)
 
 
-
-# ======================================================================== furniture
-def kit_bollard(name, M, lod):
-    """cast-iron Madrid bollard: tapered shaft, collar ring, domed head"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    m = M['bollard']
-    r = _res(lod, 14, 8, 6)
-    parts = [_cone(t, 0.075, 0.062, -0.05, 0.72, m, r), _sphere(t, 0.066, 0.78, m, sz=0.75, seg=r, rings=max(4, r // 2))]
-    if lod == 0:
-        parts += [_cyl(t, 0.085, 0.0, 0.05, m, r), _cyl(t, 0.074, 0.62, 0.66, m, r), _cyl(t, 0.07, 0.72, 0.76, m, r),
-                  _sphere(t, 0.022, 0.84, m, seg=8, rings=5)]
-    t.out(Geometry=t.join(*parts))
-    return t.tree
-
-
-def kit_bench(name, M, lod):
-    """wooden-slat bench on two cast-iron frames; the sitter faces -Y (away from the road)"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    w, ir = M['bench_wood'], M['bollard']
-    parts = []
-    for x in (-0.75, 0.75):
-        parts += [t.box(x - 0.03, x + 0.03, -0.22, -0.16, 0.0, 0.44, ir),
-                  t.box(x - 0.03, x + 0.03, 0.18, 0.24, 0.0, 0.44, ir),
-                  t.box(x - 0.03, x + 0.03, -0.24, 0.26, 0.40, 0.45, ir)]
-        back = t.n('GeometryNodeMeshCube', {'Size': (0.05, 0.05, 0.5)})[0]
-        parts.append(t.setmat(t.xform(back, t=(x, 0.27, 0.66), r=t.euler(-0.22, 0, 0)), ir))
-    if lod == 0:
-        for i in range(4):
-            y = -0.2 + i * 0.12
-            parts.append(t.box(-0.95, 0.95, y, y + 0.09, 0.45, 0.49, w))
-        for i in range(3):
-            z = 0.56 + i * 0.13
-            slat = t.n('GeometryNodeMeshCube', {'Size': (1.9, 0.035, 0.09)})[0]
-            parts.append(t.setmat(t.xform(slat, t=(0, 0.25 + (z - 0.56) * 0.22, z), r=t.euler(-0.22, 0, 0)), w))
-    else:
-        parts.append(t.box(-0.95, 0.95, -0.2, 0.25, 0.45, 0.49, w))
-        slab = t.n('GeometryNodeMeshCube', {'Size': (1.9, 0.035, 0.36)})[0]
-        parts.append(t.setmat(t.xform(slab, t=(0, 0.28, 0.7), r=t.euler(-0.22, 0, 0)), w))
-    t.out(Geometry=_uv(t, t.join(*parts)))
-    return t.tree
-
-
-def kit_bin(name, M, lod):
-    """papelera: slotted cylindrical bin hanging from a short post"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    m, d = M['bin'], M['bollard']
-    r = _res(lod, 18, 10, 6)
-    parts = [_cyl(t, 0.025, -0.05, 1.05, d, 8 if lod == 0 else 5, y=-0.04), _cyl(t, 0.17, 0.42, 0.95, m, r, y=0.16)]
-    if lod == 0:
-        parts += [_cyl(t, 0.18, 0.93, 0.97, d, r, y=0.16), _cyl(t, 0.18, 0.42, 0.45, d, r, y=0.16)]
-        for i in range(10):
-            a = i / 10 * 2 * math.pi
-            x, y = math.cos(a) * 0.172, 0.16 + math.sin(a) * 0.172
-            parts.append(t.box(x - 0.012, x + 0.012, y - 0.012, y + 0.012, 0.47, 0.91, d))
-    t.out(Geometry=t.join(*parts))
-    return t.tree
-
-
-def kit_fountain(name, M, lod):
-    """fuente de agua: cast-iron column with a small basin"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    m = M['fountain']
-    r = _res(lod, 16, 10, 6)
-    parts = [_cyl(t, 0.2, -0.05, 0.08, m, r), _cone(t, 0.14, 0.1, 0.08, 0.95, m, r),
-             _cyl(t, 0.16, 0.95, 1.02, m, r), _cyl(t, 0.24, 0.55, 0.6, m, r, y=0.22)]
-    if lod == 0:
-        parts += [_sphere(t, 0.1, 1.08, m, sz=0.8), t.box(-0.02, 0.02, 0.08, 0.2, 0.85, 0.89, M['pipe'])]
-    t.out(Geometry=t.join(*parts))
-    return t.tree
-
-
-def kit_container(name, M, v, lod):
-    """Madrid waste containers. v: 0 glass igloo (green), 1 paper igloo (blue), 2 packaging (yellow lid),
-    3 organic (brown lid), 4 rest (grey-green lid). Long side along X."""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    r = _res(lod, 20, 12, 8)
-    parts = []
-    if v <= 1:
-        m = M['igloo'][v]
-        parts += [_cyl(t, 0.74, -0.03, 0.12, M['cont_base'], r), _cone(t, 0.78, 0.72, 0.12, 1.05, m, r),
-                  _sphere(t, 0.72, 1.05, m, sz=0.55, seg=r, rings=max(4, r // 3))]
-        if lod <= 1:
-            parts += [_cyl(t, 0.05, 1.42, 1.62, M['steel'], 8), _sphere(t, 0.09, 1.66, M['steel'], seg=8, rings=4, sz=0.6)]
-        if lod == 0:
-            for a in (0.0, math.pi):            # bottle / paper openings
-                hole = _cyl(t, 0.11 if v == 0 else 0.07, -0.02, 0.02, M['cont_hole'], 12)
-                hole = t.xform(t.xform(hole, r=t.euler(0, math.pi / 2, 0)), t=(0.765, 0, 0.92))
-                parts.append(t.xform(hole, r=t.euler(0, 0, a)))
-    else:
-        lid = M['cont_lid'][v - 2]
-        body = M['cont_body']
-        parts += [_cone_box(t, 1.34, 1.0, 1.24, 0.94, 0.12, 1.2, body),
-                  t.box(-0.69, 0.69, -0.53, 0.53, 1.2, 1.3, lid)]
-        if lod <= 1:
-            parts.append(t.box(-0.7, 0.7, -0.6, -0.5, 1.05, 1.12, body))           # handle bar (road side)
-        if lod == 0:
-            for x in (-0.55, 0.55):
-                for y in (-0.38, 0.38):
-                    wh = _cyl(t, 0.08, -0.04, 0.0, M['rubber'], 10)
-                    parts.append(t.xform(t.xform(wh, r=t.euler(math.pi / 2, 0, 0)), t=(x, y, 0.08)))
-            parts.append(t.box(-0.5, 0.5, 0.47, 0.5, 0.75, 1.0, M['cont_label'][v - 2]))
-    t.out(Geometry=t.join(*parts))
-    return t.tree
-
-
-def _cone_box(t, x0, y0, x1, y1, z0, z1, mat):
-    """box tapered towards the bottom (x0,y0 = top size, x1,y1 = bottom size)"""
-    c = t.n('GeometryNodeMeshCube', {'Size': (1, 1, 1)})[0]
-    p = t.pos()
-    zf = p.z + 0.5                                    # 0 bottom .. 1 top
-    sx = x1 + (x0 - x1) * zf
-    sy = y1 + (y0 - y1) * zf
-    c = t.set_pos(c, pos=t.vec(p.x * sx, p.y * sy, z0 + zf * (z1 - z0)))
-    return t.setmat(c, mat)
-
-
-def kit_bike_rack(name, M, lod):
-    """aparcabicis: four galvanised U hoops in a row along X, hoops across the curb (in YZ)"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    r = _res(lod, 8, 5, 4)
-    # the arc is in XY: rotate it into the YZ plane, centred at z = 0.55
-    arc_fix = t.n('GeometryNodeCurveArc', {'Resolution': 10 if lod == 0 else 5, 'Radius': 0.3, 'Sweep Angle': math.pi},
-                  mode='RADIUS')['Curve']
-    arc_fix = t.xform(t.xform(arc_fix, r=t.euler(math.pi / 2, 0, math.pi / 2)), t=(0, 0, 0.55))
-    hoop = t.join(t.n('GeometryNodeCurvePrimitiveLine', {'Start': (0, -0.3, -0.05), 'End': (0, -0.3, 0.55)})[0], arc_fix,
-                  t.n('GeometryNodeCurvePrimitiveLine', {'Start': (0, 0.3, 0.55), 'End': (0, 0.3, -0.05)})[0])
-    prof = t.n('GeometryNodeCurvePrimitiveCircle', {'Resolution': r, 'Radius': 0.025})[0]
-    hm = t.setmat(t.n('GeometryNodeCurveToMesh', {'Curve': hoop, 'Profile Curve': prof})[0], M['steel'])
-    parts = [t.xform(hm, t=(x, 0, 0)) for x in (-1.35, -0.45, 0.45, 1.35)]
-    t.out(Geometry=t.join(*parts))
-    return t.tree
-
-
-def kit_sign(name, M, v, lod):
+def sign(mk, M, v=0):
     """traffic sign on a galvanised pole; the face looks along -X (towards traffic moving in +X).
     v: 0 S-13 paso de peatones (square), 1 R-308 estacionamiento prohibido (round)"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    r = _res(lod, 10, 6, 4)
-    parts = [_cyl(t, 0.032, -0.05, 2.85, M['steel'], r), _sphere(t, 0.035, 2.85, M['steel'], seg=r, rings=3)]
-    g = t.n('GeometryNodeMeshGrid', {'Size X': 0.6, 'Size Y': 0.6, 'Vertices X': 2, 'Vertices Y': 2})
-    face = t.store(g['Mesh'], 'UVMap', g['UV Map'], 'FLOAT2', 'CORNER')
-    face = t.setmat(face, M['sign_face'][v])
-    # grid (XY, +Z normal) -> plane YZ facing -X, at x = -0.045 in front of the pole
-    face = t.xform(face, r=t.euler(0, -math.pi / 2, 0), t=(-0.045, 0, 2.45))
-    back = t.setmat(t.xform(t.n('GeometryNodeMeshGrid', {'Size X': 0.6, 'Size Y': 0.6})['Mesh'],
-                            r=t.euler(0, math.pi / 2, 0), t=(-0.04, 0, 2.45)), M['sign_back'])
-    if v == 1:
-        back = t.delete(back, t.vmath('LENGTH', t.pos() - t.vec(-0.04, 0, 2.45)).gt(0.31), 'POINT')
-        disc = t.n('GeometryNodeMeshCircle', {'Vertices': 24 if lod == 0 else 12, 'Radius': 0.3}, fill_type='NGON')['Mesh']
-        back = t.setmat(t.xform(disc, r=t.euler(0, math.pi / 2, 0), t=(-0.04, 0, 2.45)), M['sign_back'])
-    parts += [face, back]
-    if lod == 0:
-        parts += [t.box(-0.035, -0.02, -0.04, 0.04, 2.2, 2.26, M['steel']), t.box(-0.035, -0.02, -0.04, 0.04, 2.64, 2.7, M['steel'])]
-    t.out(Geometry=t.join(*parts))
-    return t.tree
+    S, B = M['steel'], M['sign_back']; z = 2.45; x = -.050
+    mk.lathe([(.032, -.05), (.032, 2.84), (.026, 2.855), (.003, 2.86)], 0, 0, S, 16)
+    if mk.lod == 0: mk.lathe([(.075, 0), (.075, .006), (.042, .010), (.036, .05)], 0, 0, S, 14)
+    n = 32 if mk.lod == 0 else 14
+    P = [(.30 * math.cos(k * math.tau / n), z + .30 * math.sin(k * math.tau / n)) for k in range(n)] if v == 1 else [(a, z + b) for a, b, _ in rounded(.30, .30, .035, 0, 4 if mk.lod == 0 else 1)]
+    mk.add([(x, a, b) for a, b in P], [tuple(range(len(P)))[::-1]], M['sign_face'][v], uvs=[(.5 - a / .6, .5 + (b - z) / .6) for a, b in P], closed=False)
+    mk.add([(x + .003, a, b) for a, b in P], [tuple(range(len(P)))], B, closed=False)
+    if mk.lod == 0:                                                      # turned edge, two rails with clamps
+        k = len(P); Q = [(x + .022, a, b) for a, b in P]; mk.add([(x, a, b) for a, b in P] + Q, [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], B, closed=False, crease=.6)
+        for h in (z - .15, z + .15):
+            w = .22 if v else .26; mk.box(x + .003, x + .018, -w, w, h - .018, h + .018, S, .003); mk.tube([(.037 * math.cos(a), .037 * math.sin(a), h) for a in (i * math.tau / 14 for i in range(14))], .007, S, 5, closed=True)
+            for y in (-.045, .045): mk.tube([(x + .012, y, h), (.004, y, h)], .006, S, 6)
 
 
-def kit_meter(name, M, lod):
-    """parquimetro (SER regulated parking): ticket machine on a short pedestal"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    b = M['meter']
-    parts = [t.box(-0.12, 0.12, -0.1, 0.1, -0.05, 0.85, b), t.box(-0.2, 0.2, -0.15, 0.15, 0.85, 1.55, b),
-             t.box(-0.22, 0.22, -0.17, 0.17, 1.55, 1.62, M['meter_top'])]
-    if lod == 0:
-        parts += [t.box(-0.13, 0.13, 0.15, 0.16, 1.25, 1.45, M['glass']),
-                  t.box(-0.15, 0.15, 0.15, 0.17, 1.62, 1.7, M['meter_top']),
-                  t.box(-0.06, 0.06, 0.15, 0.17, 1.0, 1.1, M['steel'])]
-    t.out(Geometry=t.join(*parts))
-    return t.tree
+def meter(mk, M, v=0):
+    """parquimetro (SER regulated parking): ticket machine with a sloping panel, a solar roof and its blue P"""
+    b, t, S = M['meter'], M['meter_top'], M['steel']; near = mk.lod == 0
+    mk.pad(-.15, .15, -.13, .13, 0, .04, .03, M['cont_base'], .01); n = (4, 2, 1)[mk.lod]
+    mk.skin([rounded(.115, .095, .035, .03, n), rounded(.115, .095, .035, .80, n), rounded(.165, .125, .04, .88, n), rounded(.165, .125, .04, 1.20, n)], b, caps=True, crease=.7)
+    side = [(-.125, 1.20), (.125, 1.20), (.065, 1.50), (.045, 1.56), (-.125, 1.56)]
+    mk.prism(side, -.165, .165, b, 'yz'); mk.pad(-.185, .185, -.15, .10, 1.555, 1.59, .03, t, .010)                            # head with the sloping panel
+    k = (math.cos(math.atan2(.30, -.06)), math.sin(math.atan2(.30, -.06)))
+    on = lambda u, w, o=.0: (u, .125 + k[0] * w * .306 + k[1] * o, 1.20 + k[1] * w * .306 - k[0] * o)                             # a place on the panel: across, 0 to 1 up, out
+    def plate(u0, u1, w0, w1, m, h=.006):
+        vs = [on(u, w, o) for o in (-.002, h) for u, w in ((u0, w0), (u1, w0), (u1, w1), (u0, w1))]; mk.add(vs, [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)], m)
+    if mk.lod < 2:
+        plate(-.145, .145, .04, .97, M['cont_base'], .003); plate(-.115, .045, .56, .92, M['glass'], .006)
+        mk.tube([(0, -.09, 1.58), (0, -.09, 1.62)], .02, S, 8); mk.box(-.17, .17, -.15, .09, 1.598, 1.606, M['solar'] if 'solar' in M and not isinstance(M['solar'], list) else M['glass'])
+        mk.box(-.075, .075, .122, .130, .98, 1.10, M['cont_hole']); mk.pad(-.085, .085, .11, .150, .955, .985, .02, S)                    # where the ticket falls
+    if near:
+        for i in range(12): plate(.070 + (i % 3) * .024, .088 + (i % 3) * .024, .88 - .085 * (i // 3), .88 - .085 * (i // 3) + .06, S, .007)
+        for i, c in enumerate((M['door_col'][2], M['door_col'][0], M['door_col'][3])): plate(-.115 + i * .056, -.075 + i * .056, .30, .42, c, .009)
+        plate(.075, .125, .22, .28, M['cont_hole'], .0045); plate(-.115, .045, .12, .20, S, .005)
+        for s in (-1, 1):
+            q = Mesh(0); q.pad(-.075, .075, -.004, .004, -.10, .10, .003, t); q.text('P', .15, M['frame'][0], 0, .005, 0, .002); mk.merge(q, (s * .170, -.01, 1.36), -s * math.pi / 2)
+        mk.box(-.10, .10, -.099, -.094, .12, .72, M['cont_base'], .002); mk.lathe([(.012, 0), (.012, .006)], .07, .0935, S, 10, z=.45, axis='y')
 
 
-def kit_planter(name, M, lod):
-    """jardinera: concrete planter with a clipped shrub (privet foliage cards)"""
-    t = Tree(name, outs=[('Geometry', 'GEO')])
-    parts = [_uv(t, t.join(t.box(-0.6, 0.6, -0.3, 0.3, -0.05, 0.5, M['concrete']), t.box(-0.54, 0.54, -0.24, 0.24, 0.5, 0.52, M['dirt'])))]
-    n = _res(lod, 40, 16, 6)
-    pts = t.n('GeometryNodeDistributePointsOnFaces', {'Mesh': _sphere(t, 1.0, 0.0, M['dirt'], seg=10, rings=6),
-                                                     'Density': float(n) / 12.0, 'Seed': 4})['Points']
-    p = t.pos()
-    pts = t.set_pos(pts, pos=t.vec(p.x * 0.48, p.y * 0.25, 0.75 + p.z * 0.32))
-    k = t.index()
-    out = t.vmath('NORMALIZE', t.pos() - t.vec(0, 0, 0.75))
-    rot = _align_z(t, t.vmath('NORMALIZE', out + t.vec(0, 0, 0.4)), roll=t.rand(0, 6.28, id=k, seed=3))
-    s = t.rand(0.4, 0.55, id=k, seed=5) * (1.0 if lod == 0 else 1.6 if lod == 1 else 2.4)
-    cards = t.realize(t.pick_instance(pts, [_card(t, c, M['foliage'][2]) for c in range(4)],
-                                      t.floor(t.rand(0, 3.99, id=k, seed=6)), rot=rot, scale=s))
-    cards = t.xform(cards, t=(0, 0, -0.2))
-    cards = set_normals(t, cards, t.vmath('NORMALIZE', t.pos() - t.vec(0, 0, 0.5)))
-    t.out(Geometry=t.join(*(parts + [cards])))
-    return t.tree
+def planter(mk, M, v=0):
+    """jardinera: concrete trough on two feet with a clipped shrub and a few flowers"""
+    import random
+    from nature_kits import puff
+    c = M['concrete']; n = (4, 2, 1)[mk.lod]; near = mk.lod == 0; R = lambda q, z, d=0.0: rounded(.60 * q - d, .30 * q - d, .04, z, n)
+    mk.skin([R(.90, .05), R(.92, .07), R(1.0, .47), R(1.0, .50)], c, caps='first'); mk.skin([R(1.0, .50), R(1.0, .50, .05), R(1.0, .42, .055)], c, caps=False, closed=False)
+    [mk.box(x - .05, x + .05, -.24, .24, 0, .06, c) for x in (-.40, .40)]
+    mk.add(R(1.0, .455, .05), [tuple(range(4 * (n + 1)))], M['soil'], closed=False); rnd = random.Random(4)
+    puff(mk, M['leaf']['hedge'], (0, 0, .62), (.50, .21, .28), (120, 36, 10)[mk.lod], (.20, .34, .62)[mk.lod], rnd, (0, 0, .42), .35)
+    for _ in range(16 if near else 0):
+        a, q = rnd.uniform(0, 6.28), rnd.uniform(.4, .95); x, y = .52 * q * math.cos(a), .24 * q * math.sin(a); mk.lathe([(.004, -.012), (.022, .004), (.012, .014)], x, y, M['petal'][0], 6, z=.64 + .27 * math.sqrt(1 - q * q))
 
 
 # ======================================================================== registry
@@ -274,24 +199,16 @@ KINDS = {1: ('Medium', 1, 2), 2: ('Small', 1, 2), 3: ('Small', 1, 2), 4: ('Mediu
          5: ('Lamps', 1, 3), 6: ('Lamps', 1, 3), 7: ('Medium', 5, 3), 8: ('Medium', 1, 2), 9: ('Small', 2, 2),
          10: ('Medium', 1, 3), 12: ('Small', 1, 2)}
 CATEGORIES = ['Lamps', 'Medium', 'Small']
+MAKE = {1: bench, 2: bin_, 3: bollard, 4: fountain, 7: container, 8: bike_rack, 9: sign, 10: planter, 12: meter}
 
 
-def build_all(M, uv_tree=None):
-    """K[(kind, variant, lod)] -> node group (kinds 5/6 are imported models, handled by props_tree)"""
-    global UV
-    UV = uv_tree
+def build_all(M, coll):
+    """K[(kind, variant, lod)] -> mesh object in the collection (kinds 5/6 are imported models, handled by props_tree)"""
     K = {}
-    for lod in range(LODS):
-        if lod <= 1:
-            K[(1, 0, lod)] = kit_bench(f'K_Bench_L{lod}', M, lod)
-            K[(2, 0, lod)] = kit_bin(f'K_Bin_L{lod}', M, lod)
-            K[(3, 0, lod)] = kit_bollard(f'K_Bollard_L{lod}', M, lod)
-            K[(4, 0, lod)] = kit_fountain(f'K_Fountain_L{lod}', M, lod)
-            K[(8, 0, lod)] = kit_bike_rack(f'K_BikeRack_L{lod}', M, lod)
-            K[(9, 0, lod)] = kit_sign(f'K_Sign_S13_L{lod}', M, 0, lod)
-            K[(9, 1, lod)] = kit_sign(f'K_Sign_R308_L{lod}', M, 1, lod)
-            K[(12, 0, lod)] = kit_meter(f'K_Meter_L{lod}', M, lod)
-        for v in range(5):
-            K[(7, v, lod)] = kit_container(f'K_Container{v}_L{lod}', M, v, lod)
-        K[(10, 0, lod)] = kit_planter(f'K_Planter_L{lod}', M, lod)
+    for kind, f in MAKE.items():
+        _, nv, nl = KINDS[kind]
+        for v in range(nv):
+            for lod in range(nl):
+                mk = Mesh(lod); f(mk, M, v); name = f'Prop_{f.__name__.strip("_").capitalize()}{v if nv > 1 else ""}_L{lod}'
+                ob = K[kind, v, lod] = bpy.data.objects.new(name, mk.without_hidden('prop').to_mesh(name, materials.UV_SCALE)); coll.objects.link(ob)
     return K

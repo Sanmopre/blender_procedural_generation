@@ -61,7 +61,7 @@ def work(a, names):
     from mathutils import Vector
     sys.path[:0] = [os.path.join(ROOT, 'blender'), os.path.join(ROOT, 'scripts')]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    import materials, kit_library, meshkit, props_kits, site_build, main_tree, aircraft_kits, airport_kits, airport_materials
+    import materials, kit_library, meshkit, props_kits, site_build, aircraft_kits, airport_kits, airport_materials
     M = materials.build()
     try:
         airport_materials.extend(M, 'airport')
@@ -85,14 +85,11 @@ def work(a, names):
             for lv in range(3):
                 if name.startswith('prop:'):
                     if props is None:
-                        uv = main_tree.uv_group({m.name: m for m in bpy.data.materials}, {})
-                        props = props_kits.build_all(M, uv); pm = site_build.build_props(sc.collection)[0]
-                        for q in [o for v in pm.values() for o in v] + [o for o in sc.objects if o.name == 'Prop_Manhole']: q.hide_render = True
+                        props = props_kits.build_all(M, sc.collection); pm = site_build.build_props(sc.collection)[0]
+                        for q in [o for v in pm.values() for o in v] + list(props.values()) + [o for o in sc.objects if o.name == 'Prop_Manhole']: q.hide_render = True
                     k, v = map(int, name.split(':')[1:3]); kk = (k, v, lv)
                     if k in pm: me = pm[k][lv].data
-                    elif kk in props:
-                        o = bpy.data.objects.new('t', bpy.data.meshes.new('t')); sc.collection.objects.link(o); o.modifiers.new('g', 'NODES').node_group = props[kk]
-                        dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg); bpy.data.objects.remove(o)
+                    elif kk in props: me = props[kk].data
                     else: row['tris'].append(row['tris'][-1] if row['tris'] else 0); continue
                 else:
                     r = kit_library.make(spec, M, lv); me = r if isinstance(r, bpy.types.Mesh) else r.to_mesh(name, materials.UV_SCALE)
