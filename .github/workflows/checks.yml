@@ -2,7 +2,7 @@
 #   plans: a minute, no Blender. The style and the types of the code (tests/check.py). Every style from its layout to the planned pieces, and what is written down in two places.
 #   looks: builds the test scenes with Blender, checks them and compares their photos with those of main. The report is an
 #          artifact of the run. After a merge the photos of main go to the branch "looks", so the next change compares with
-#          them: nothing to update by hand. About half an hour, and this repository is private: its minutes count. So it
+#          them: nothing to update by hand. About half an hour, so it
 #          runs only for pull requests that are ready for review and touch what it builds; "python tests/looks.py" is the same.
 name: checks
 
@@ -48,7 +48,7 @@ jobs:
       - name: Blender as a Python module
         run: |
           sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1
-          pip install -q -r requirements.txt bpy==5.3.1
+          pip install -q -r requirements.txt pytest bpy==5.3.1
       - uses: actions/cache@v6
         with:
           path: |
@@ -57,6 +57,8 @@ jobs:
           key: textures-${{ hashFiles('assets/manifest.json', 'scripts/assets.py', 'scripts/*_textures.py', 'scripts/foliage.py', 'scripts/make_trees.py', 'scripts/tree_pictures.py', 'scripts/tree_table.py', 'scripts/district.py', 'scripts/stamps.py') }}
       - name: Textures and models
         run: python -c "import sys; sys.path.insert(0, 'scripts'); import district; district.textures(sys.executable)"
+      - name: Tests that need Blender
+        run: python -m pytest -q tests/test_kerbs.py tests/test_shops.py
       - name: Build and compare
         run: python tests/looks.py
       - name: Summary

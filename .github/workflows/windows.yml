@@ -1,8 +1,7 @@
 # The tileset pipeline with detailed buildings on Windows, from the workspace to the validated tileset: run_pipeline.ps1
 # -Buildings blender of https://github.com/Sanmopre/spain_tileset_generator, with this version of the generator and the real
-# Blender, for a few buildings of La Latina in Madrid. That repository is public and cannot read this one, so the run is here;
-# it builds the tiler and the workspace (artifacts of its workflow "checks"), which saves this repository's minutes: Windows
-# counts double. By hand (Actions > windows > Run workflow), or when this file changes. A branch runs with the branch of the
+# Blender, for a few buildings of La Latina in Madrid. That repository
+# builds the tiler and the workspace (artifacts of its workflow "checks"). By hand (Actions > windows > Run workflow), or when this file changes. A branch runs with the branch of the
 # same name there, if there is one with work not yet in main (a change of the contract is made in both), else with main.
 name: windows
 

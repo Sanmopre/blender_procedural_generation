@@ -1,5 +1,5 @@
 Lettering of the shop signs, from the @fontsource packages (npm), latin characters only.
-All under the SIL Open Font License 1.1 (OFL.txt), special-elite and yellowtail under the Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).
+All under the SIL Open Font License 1.1 (OFL.txt), special-elite and yellowtail under the Apache License 2.0 (LICENSES/Apache-2.0.txt in the repository, https://www.apache.org/licenses/LICENSE-2.0).
 
 playfair-display.ttf: Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display"
 abril-fatface.ttf: Copyright (c) 2011, TypeTogether (www.type-together.com), 

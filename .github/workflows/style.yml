@@ -4,7 +4,7 @@ name: style
 
 on:
   schedule:
-    - cron: "41 5 * * *"      # once a day: this repository is private, so its minutes count
+    - cron: "41 5 * * *"      # once a day
   workflow_dispatch:
 
 permissions:

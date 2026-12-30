@@ -19,6 +19,7 @@ markdown_extensions: [attr_list, md_in_html, tables, admonition, pymdownx.superf
 exclude_docs: |
   models/*.json
   requirements.txt
+copyright: By <a href="https://github.com/Sanmopre">Sanmopre</a>. Code Apache 2.0, models and pictures CC BY 4.0, see <a href="https://github.com/Sanmopre/blender_procedural_generation#licence-and-credit">how to give credit</a>.
 nav:
   - Models: index.md
   - Styles:
