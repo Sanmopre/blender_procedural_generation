@@ -148,9 +148,10 @@ def split(plan, site):
         for q in more.get('roofs', []):
             q['parts'] = [number[i] for i in q['parts']]
         P = {
-            **{k: v for k, v in plan.items() if k not in ('site_cells', 'shops')},
+            **plan,
             **more,
             'site_box': c['box'],
+            'site_cells': None,
             'closest': c['closest'],
             'parts': parts,
             'segments': segs,

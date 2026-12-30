@@ -329,6 +329,7 @@ class Opening(TypedDict):
     c: Cutter
     p: Point
     yaw: float
+    halo: NotRequired[int]  # of a neighbouring block (blocks.py): it cuts, but is not drawn
 
 
 class Trim(TypedDict):
@@ -340,6 +341,7 @@ class Trim(TypedDict):
     c: Point
     s: Point
     yaw: float
+    halo: NotRequired[int]  # of a neighbouring block (blocks.py): it cuts, but is not drawn
 
 
 class Decor(TypedDict):
@@ -350,6 +352,7 @@ class Decor(TypedDict):
     p: Point
     s: Point
     yaw: float
+    halo: NotRequired[int]  # of a neighbouring block (blocks.py): it cuts, but is not drawn
 
 
 class Shop(TypedDict):
@@ -443,6 +446,7 @@ class Prop(TypedDict):
     z: float
     s: float
     yaw: float
+    halo: NotRequired[int]  # of a neighbouring block (blocks.py): it cuts, but is not drawn
 
 
 class StreetPiece(TypedDict):
@@ -451,6 +455,7 @@ class StreetPiece(TypedDict):
     s: Point
     yaw: float
     given: NotRequired[int]
+    halo: NotRequired[int]  # of a neighbouring block (blocks.py): it cuts, but is not drawn
 
 
 class SitePlan(TypedDict):
@@ -466,9 +471,9 @@ class SitePlan(TypedDict):
     curb_lines: list[Ring]
     kerbs: list[Kerb]
     crossings: list[Crossing]
-    stops: list[Any]
+    stops: NotRequired[list[Any]]  # (this and points: not in the plan of one block)
     axes: list[Ring]
-    points: list[dict]
+    points: NotRequired[list[dict]]
     walls: list[Ring]
     wall_ids: NotRequired[list[Any]]
     works: list[dict]

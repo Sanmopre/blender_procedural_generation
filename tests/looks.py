@@ -134,7 +134,7 @@ def read_log(log):
 
 def check_package(folder, request):
     """district.json and its GLB, as the tileset pipeline reads them"""
-    import share_textures, surfaces
+    import share_textures
 
     bad = []
     with open(os.path.join(folder, 'district.json'), encoding='utf-8') as f:
@@ -163,7 +163,9 @@ def check_package(folder, request):
         if any(a.get('count', 0) == 0 for a in g['accessors']):
             bad.append(f'{block["uri"]}: empty meshes')
         lost = [
-            m['name'] for m in g['materials'] if m.get('extras', {}).get('surface_material') != surfaces.of(m['name'])
+            m['name']
+            for m in g['materials']
+            if not (made_of := m.get('extras', {}).get('surface_material')) or made_of != d['materials'][m['name']]
         ]
         if lost:
             bad.append(

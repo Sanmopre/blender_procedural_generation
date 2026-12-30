@@ -6,7 +6,7 @@ import pytest
 from shapely.geometry import Polygon, box
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
-import blocks
+import blocks, district, files, hill, plans
 
 
 def houses(n=12, step=25):
@@ -119,3 +119,15 @@ def test_pictures_without_a_block_go_and_the_folders_of_others_stay(tmp_path):
     share_textures.prune(str(tmp_path))
     assert sorted(p.name for p in (tmp_path / 'textures').iterdir()) == ['ktx2_rdo', 'used.jpg']
     assert (tmp_path / 'textures' / 'ktx2_rdo' / 'a.ktx2').exists()
+
+
+def test_the_plans_of_the_blocks_are_what_blender_reads(tmp_path):
+    """a real request with several blocks: each block's files pass the check that blender/build.py makes"""
+    q = {**hill.request(), 'block': 30}
+    hill.write(tmp_path)
+    i = district.plan(q, lambda p: os.path.join(tmp_path, p), str(tmp_path))
+    cs = blocks.write(i, os.path.join(tmp_path, 'blocks'))
+    assert len(cs) > 1
+    for c in cs:
+        for kind, name in ((plans.TownPlan, f'{c["id"]}.json'), (plans.SitePlan, f'site_{c["id"]}.json')):
+            plans.check(files.read_json(os.path.join(tmp_path, 'blocks', name)), kind, name)
