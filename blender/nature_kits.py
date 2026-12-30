@@ -102,7 +102,7 @@ def flower_bed(mk, M, seed=0):
     if mk.lod == 2: return
     for i in range(78 if near else 26):
         x, y, h, w = C[i % 15]; q, a = w * math.sqrt(rnd.random()), rnd.uniform(0, math.tau); x += q * math.cos(a); y += q * math.sin(a); z = .05 + h * (1.02 - .55 * (q / w) ** 2) + rnd.uniform(0, .05)
-        m = M['petal'][(seed + i % 15 * 3) % 5]; r = rnd.uniform(.026, .042)
+        m = M['petal'][(seed + i % 15 * 3) % 5]; r = rnd.uniform(.036, .056)
         if not near: mk.lathe([(.006, -.015), (r * 1.3, .004), (.006, .01)], x, y, m, 5, z=z); continue
         mk.tube([(x * .97, y * .97, z - .09), (x, y, z)], .003, M['stem'], 3); a0, t = rnd.uniform(0, 6.28), rnd.uniform(-.4, .4); vs, fs = [(x, y, z)], []
         for k in range(5):                                              # petals: open to the sky, a little bowed
