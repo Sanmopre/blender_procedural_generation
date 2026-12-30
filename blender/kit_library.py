@@ -2,23 +2,60 @@
 objects, one collection per level of detail. Children are named K0000, K0001... in the order of the spec list, so a
 Collection Info node with 'Pick Instance' finds kit i at index i in every collection.
 """
+
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 import json, math
 import bpy, mathutils
 import materials, meshkit, facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, tree_kits, clutter_kits, shop_kits, shop_rooms
 from site_build import _import_model, _decimated
 
-KITS = {k: f for m in (facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, clutter_kits, shop_kits, shop_rooms) for k, f in m.KITS.items()}
-_models = {}
+if TYPE_CHECKING:
+    from meshkit import Mesh
 
 
-def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None):
+KITS = {
+    k: f
+    for m in (
+        facade_kits,
+        street_kits,
+        world_kits,
+        nature_kits,
+        vehicle_kits,
+        place_kits,
+        landmark_kits,
+        people_kits,
+        clutter_kits,
+        shop_kits,
+        shop_rooms,
+    )
+    for k, f in m.KITS.items()
+}
+_models: dict = {}
+
+
+def _model(
+    M: dict,
+    lod: int,
+    n: str,
+    ratio: float = 1.0,
+    yaw: float = 0.0,
+    s: float = 1.0,
+    wall: bool = False,
+    far: bool = True,
+    tris: int | None = None,
+) -> bpy.types.Mesh:
     """imported CC0 model. ratio: share of the triangles kept in the closest level (or tris: how many); wall: back on y 0, facing +Y"""
     tmp = bpy.context.scene.collection
     if n not in _models:
         ob = _import_model(n, tmp)
         ob.data.transform(mathutils.Matrix.Rotation(math.pi if wall else 0.0, 4, 'Z'))
         co = [v.co for v in ob.data.vertices]
-        lo = [min(c[a] for c in co) for a in range(3)]; hi = [max(c[a] for c in co) for a in range(3)]
+        lo = [min(c[a] for c in co) for a in range(3)]
+        hi = [max(c[a] for c in co) for a in range(3)]
         t = (-(lo[0] + hi[0]) / 2, -lo[1] if wall else -(lo[1] + hi[1]) / 2, -lo[2])
         ob.data.transform(mathutils.Matrix.Translation(t))
         _models[n] = ob
@@ -26,7 +63,7 @@ def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None
     if lod == 2 and not far:
         return bpy.data.meshes.new('empty')
     ntri = sum(len(p.vertices) - 2 for p in src.data.polygons)
-    r = min(1.0, (tris / max(ntri, 1) if tris else ratio) * (1.0, .25, .05)[lod])
+    r = min(1.0, (tris / max(ntri, 1) if tris else ratio) * (1.0, 0.25, 0.05)[lod])
     r = min(1.0, max(r, 60 / max(ntri, 1)))
     ob = _decimated(src, 'tmp', r, tmp)
     me = ob.data
@@ -35,7 +72,7 @@ def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None
     return me
 
 
-def make(spec, M, lod, mid=False):
+def make(spec: str, M: dict, lod: int, mid: bool = False) -> bpy.types.Mesh | Mesh:
     name, _, js = spec.partition('|')
     kw = json.loads(js) if js else {}
     if name == 'model':
@@ -47,7 +84,10 @@ def make(spec, M, lod, mid=False):
     return mk if name in ('person', 'sitter', 'car') else mk.without_hidden(name)
 
 
-def collection(cname, specs, M, lod, parent=None, mid=False):
+def collection(
+    cname: str, specs: list[str], M: dict, lod: int, parent: Any = None, mid: bool = False
+) -> tuple[bpy.types.Collection, int]:
+    """the pieces as objects of one collection, numbered in the order of the plan -> it, and its triangles"""
     c = bpy.data.collections.new(cname)
     (parent or bpy.context.scene.collection).children.link(c)
     tris = 0
@@ -62,13 +102,13 @@ def collection(cname, specs, M, lod, parent=None, mid=False):
     return c, tris
 
 
-def finish():
+def finish() -> None:
     for o in _models.values():
         bpy.data.objects.remove(o)
     _models.clear()
 
 
-def cutters(specs, mid):
+def cutters(specs: list[str], mid: int) -> bpy.types.Collection:
     """one mesh per opening shape for the boolean; faces carry mid = -1 (wall material of the building)"""
     c = bpy.data.collections.new('SB_Cutters')
     bpy.context.scene.collection.children.link(c)

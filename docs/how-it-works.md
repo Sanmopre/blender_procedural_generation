@@ -19,6 +19,21 @@ Before anything is placed, `blender/collisions.py` compares the real shapes of a
 signs, tables, cars, trees. A piece that touches another one is moved a little, and left out if there is no free spot. The build
 then checks the result again and names whatever still overlaps.
 
+## Mistakes stop the build
+
+The files between the steps have fixed names and types (`scripts/plans.py`). Every step checks what it reads and what it writes, so a
+misspelled word stops it and says where it stands, instead of leaving out a balcony:
+
+```text
+styles/my_town.json is not right:
+  street.balconys: there is no such key
+  layout.corners.ne.things[2]: the kit bench has no parameter colour
+```
+
+A piece is a name and its parameters, and both are compared with the function that models it. Files are written beside their place and
+moved there when they are whole, so a stop never leaves half a file. When a step fails, or Blender does, the exit code is 1, no
+model is left behind that looks finished, and the same call goes on where it stopped.
+
 ## One copy of every texture
 
 The styles use many of the same materials. `scripts/share_textures.py` takes the pictures out of the models and names each one by
@@ -36,6 +51,9 @@ They are buildings of the right kind, not copies of the real ones.
 
 On steep ground the doors stand on the pavement and the plinth steps down with the street. Public stairs, bridges and retaining
 walls are built where the map and the heights ask for them.
+
+The planners and the build are classes whose `run()` lists the steps in order: `TownPlanner` in `scripts/prep.py`, `SitePlanner` in
+`scripts/prep_site.py` and `TownBuilder` in `blender/build.py`. Each step can be called, and tested, by itself.
 
 `scripts/district.py` does it for other programs, such as a tileset pipeline, and for places of any size. The whole place is planned
 once: what every building looks like, the pavements, where each tree and bench stands. Then the plan is cut in blocks of about 100 m
@@ -60,15 +78,18 @@ The steps are in the project's README.
 ## Checking a change
 
 ```bash
-python -m pytest tests                                    # seconds, without Blender: every style up to the planned pieces
+pip install -r requirements-dev.txt                       # once
+python tests/check.py --fix                               # one way to write the code, usual mistakes, types
+python -m pytest -n 4 tests                               # a minute, without Blender: every style up to the planned pieces
 python tests/looks.py urban hill --out out/before         # before your change
 python tests/looks.py urban hill --against out/before     # after it: out/looks/report.html
 ```
 
 `tests/looks.py` builds the test scenes, stops at what is broken (missing walls, pieces that cut each other, black or pink
 pictures, a model without one of its levels of detail) and shows every photo before and now, with the triangles of each level. The
-scenes are the eight styles and `hill`, a small invented place on a steep street with a church, a courtyard and a large building:
-it goes the way of real map data, through `scripts/district.py` and its GLB.
+scenes are the eight styles, `hill`, a small invented place on a steep street with a church, a courtyard and a large building, and
+`airport`, a small invented airport. The last two go the way of real map data, through `scripts/district.py` and
+`scripts/airport.py`, to their GLB.
 
 A different look is reported and never fails: looks change on purpose. GitHub runs the same for every pull request and compares with
 the pictures of main, which it renews after every merge (branch `looks`). There is nothing to update by hand.
@@ -78,7 +99,7 @@ nobody can see: `out/models/sheet_*.jpg`. `--lod 1` or `--lod 2` shows the light
 
 ## Installing
 
-- Python 3.11 or later with `bpy` (Blender as a Python module), `numpy`, `scipy`, `shapely` and `pillow`
+- Python 3.13 with `bpy` (Blender as a Python module), `numpy`, `scipy`, `shapely` and `pillow`
 - `python scripts/assets.py` downloads the textures and models, `python scripts/make_textures.py` makes the derived ones
 - Node 20 or later for the web models: `npm install` in `web/`
 - These pages: `git submodule update --init submodules/talos-style` for their look, `pip install -r docs/requirements.txt`, then `mkdocs serve`

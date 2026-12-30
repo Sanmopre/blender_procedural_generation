@@ -1,11 +1,12 @@
 """Blocks of a large place: everything belongs to exactly one, and the ground is cut without gaps."""
+
 import os, sys
 
 import pytest
 from shapely.geometry import Polygon, box
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
-import blocks
+import blocks, district, files, hill, plans
 
 
 def houses(n=12, step=25):
@@ -36,20 +37,56 @@ def test_split_gives_every_thing_to_one_block():
     cs = blocks.cells(core, 100, 25)
     x0, y0, x1, y1 = blocks.area(cs).bounds
     parts = [{'bid': i, 'poly': list(h.exterior.coords)[:-1]} for i, h in enumerate(core)]
-    middle = lambda i: [core[i].centroid.x, core[i].centroid.y, 3.0]
-    rows = lambda k: [{'bid': i, k: middle(i), 'no': i} for i in range(len(core))]
-    plan = {'site_cells': cs, 'parts': parts, 'segments': [{'bid': i, 'part': i, 'start': p['poly'][0], 'end': p['poly'][1]} for i, p in enumerate(parts)],
-            'buildings': [{'bid': i} for i in range(len(core))], 'openings': rows('p'), 'trims': rows('c'), 'decor': rows('p'), 'shops': [], 'roofs': [{**r, 'parts': [r['bid']]} for r in rows('p')]}
+
+    def middle(i):
+        return [core[i].centroid.x, core[i].centroid.y, 3.0]
+
+    def rows(k):
+        return [{'bid': i, k: middle(i), 'no': i} for i in range(len(core))]
+
+    plan = {
+        'site_cells': cs,
+        'parts': parts,
+        'segments': [{'bid': i, 'part': i, 'start': p['poly'][0], 'end': p['poly'][1]} for i, p in enumerate(parts)],
+        'buildings': [{'bid': i} for i in range(len(core))],
+        'openings': rows('p'),
+        'trims': rows('c'),
+        'decor': rows('p'),
+        'shops': [],
+        'roofs': [{**r, 'parts': [r['bid']]} for r in rows('p')],
+    }
     grid = {'x0': x0, 'y0': y0, 'step': 1.0, 'nx': int(x1 - x0) + 1, 'ny': int(y1 - y0) + 1}
     grid['h'] = grid['road'] = [[0.0] * grid['nx'] for _ in range(grid['ny'])]
     ground = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
-    street = [{'p': [x + .5, y + .5, 0], 'no': (x, y)} for x in range(int(x0), int(x1), 7) for y in range(int(y0), int(y1), 7)]
-    wear = [{'no': i, 'q': [[x0 + i, 3, 0, 0], [x0 + i + 1, 3, 1, 0], [x0 + i + 1, 4, 1, 1], [x0 + i, 4, 0, 1]]} for i in range(int(x1 - x0))]
-    site = {'terrain': grid, 'areas': {'asphalt': {'dz': 0, 'polys': [[ground]]}}, 'wear': wear, 'kerbs': [{'p': s['p'], 'no': s['no']} for s in street],
-            'crossings': [], 'curb_lines': [], 'axes': [], 'walls': [], 'context': [], 'props': [], 'street': street, 'works': street}
+    street = [
+        {'p': [x + 0.5, y + 0.5, 0], 'no': (x, y)}
+        for x in range(int(x0), int(x1), 7)
+        for y in range(int(y0), int(y1), 7)
+    ]
+    wear = [
+        {'no': i, 'q': [[x0 + i, 3, 0, 0], [x0 + i + 1, 3, 1, 0], [x0 + i + 1, 4, 1, 1], [x0 + i, 4, 0, 1]]}
+        for i in range(int(x1 - x0))
+    ]
+    site = {
+        'terrain': grid,
+        'areas': {'asphalt': {'dz': 0, 'polys': [[ground]]}},
+        'wear': wear,
+        'kerbs': [{'p': s['p'], 'no': s['no']} for s in street],
+        'crossings': [],
+        'curb_lines': [],
+        'axes': [],
+        'walls': [],
+        'context': [],
+        'props': [],
+        'street': street,
+        'works': street,
+    }
     out = blocks.split(plan, site)
     assert len(out) == len(cs)
-    own = lambda i, k: sorted(r['no'] for o in out for r in o[i][k] if not r.get('halo'))
+
+    def own(i, k):
+        return sorted(r['no'] for o in out for r in o[i][k] if not r.get('halo'))
+
     for k in ('openings', 'trims', 'decor', 'roofs'):
         assert own(1, k) == list(range(len(core)))
     assert own(2, 'street') == own(2, 'works') == own(2, 'kerbs') == sorted(s['no'] for s in street)
@@ -59,17 +96,38 @@ def test_split_gives_every_thing_to_one_block():
         assert all(p['parts'][i]['bid'] == r['bid'] for r in p['roofs'] for i in r['parts'])
         assert Polygon(s['areas']['asphalt']['polys'][0][0]).equals(box(*c['box']))
         assert s['terrain']['road'] and len(s['terrain']['road']) == len(s['terrain']['h'])
-        assert {w['no'] for w in s['wear']} == {w['no'] for w in wear if c['box'][1] < 4 and c['box'][3] > 3 and c['box'][0] < w['q'][1][0] and c['box'][2] > w['q'][0][0]}      # (every block has the pictures that reach into it)
+        assert {w['no'] for w in s['wear']} == {
+            w['no']
+            for w in wear
+            if c['box'][1] < 4 and c['box'][3] > 3 and c['box'][0] < w['q'][1][0] and c['box'][2] > w['q'][0][0]
+        }  # (every block has the pictures that reach into it)
 
 
 def test_pictures_without_a_block_go_and_the_folders_of_others_stay(tmp_path):
     import share_textures
+
     for f in ('used.jpg', 'old.jpg'):
         (tmp_path / 'textures').mkdir(exist_ok=True)
         (tmp_path / 'textures' / f).write_bytes(b'x')
-    (tmp_path / 'textures' / 'ktx2_rdo').mkdir()            # (the tile builder keeps its compressed pictures there)
+    (tmp_path / 'textures' / 'ktx2_rdo').mkdir()  # (the tile builder keeps its compressed pictures there)
     (tmp_path / 'textures' / 'ktx2_rdo' / 'a.ktx2').write_bytes(b'x')
-    share_textures.write_glb(str(tmp_path / 'a.glb'), {'asset': {'version': '2.0'}, 'images': [{'uri': 'textures/used.jpg'}], 'buffers': [{'byteLength': 4}]}, b'0000')
+    share_textures.write_glb(
+        str(tmp_path / 'a.glb'),
+        {'asset': {'version': '2.0'}, 'images': [{'uri': 'textures/used.jpg'}], 'buffers': [{'byteLength': 4}]},
+        b'0000',
+    )
     share_textures.prune(str(tmp_path))
     assert sorted(p.name for p in (tmp_path / 'textures').iterdir()) == ['ktx2_rdo', 'used.jpg']
     assert (tmp_path / 'textures' / 'ktx2_rdo' / 'a.ktx2').exists()
+
+
+def test_the_plans_of_the_blocks_are_what_blender_reads(tmp_path):
+    """a real request with several blocks: each block's files pass the check that blender/build.py makes"""
+    q = {**hill.request(), 'block': 30}
+    hill.write(tmp_path)
+    i = district.plan(q, lambda p: os.path.join(tmp_path, p), str(tmp_path))
+    cs = blocks.write(i, os.path.join(tmp_path, 'blocks'))
+    assert len(cs) > 1
+    for c in cs:
+        for kind, name in ((plans.TownPlan, f'{c["id"]}.json'), (plans.SitePlan, f'site_{c["id"]}.json')):
+            plans.check(files.read_json(os.path.join(tmp_path, 'blocks', name)), kind, name)

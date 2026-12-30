@@ -1,4 +1,5 @@
 """Preview renders (Cycles GPU) so the result can be checked without opening Blender."""
+
 import bpy, math
 import materials
 from mathutils import Vector
@@ -9,7 +10,8 @@ def _look(cam, target):
     cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 
 
-def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_energy=3.8, sky_power=.55, sun_from=35):
+def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_energy=3.8, sky_power=0.55, sun_from=35):
+    """sky, sun and cameras, and one picture for each view: name -> [from, to, focal length]"""
     sc = scene
     sc.render.engine = 'CYCLES'
     prefs = bpy.context.preferences.addons['cycles'].preferences
@@ -21,31 +23,26 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
                 d.use = True
             sc.cycles.device = 'GPU'
             break
-        except Exception:
+        except TypeError:  # Blender was built without this kind of card
             continue
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
-    sc.cycles.transparent_max_bounces = 48                              # leaves behind leaves: too few and dense crowns turn black
+    sc.cycles.transparent_max_bounces = 48  # leaves behind leaves: too few and dense crowns turn black
     materials.lit_through()
     sc.render.resolution_x, sc.render.resolution_y = res
     sc.view_settings.view_transform = 'AgX'
     sc.view_settings.look = 'AgX - Medium High Contrast'
 
-    world = bpy.data.worlds.new('Sky'); sc.world = world
+    world = bpy.data.worlds.new('Sky')
+    sc.world = world
     world.use_nodes = True
     nt = world.node_tree
     bg = nt.nodes['Background']
     sky = nt.nodes.new('ShaderNodeTexSky')
-    try:
-        sky.sky_type = 'MULTIPLE_SCATTERING'                            # (the Nishita sky, since Blender 5)
-    except Exception:
-        pass
-    try:
-        sky.sun_elevation = math.radians(38)
-        sky.sun_rotation = math.radians(90 - sun_from)
-        sky.sun_disc = False          # the sun lamp provides the direct light (avoid double sun)
-    except Exception:
-        pass
+    sky.sky_type = 'MULTIPLE_SCATTERING'  # (the Nishita sky, since Blender 5)
+    sky.sun_elevation = math.radians(38)
+    sky.sun_rotation = math.radians(90 - sun_from)
+    sky.sun_disc = False  # the sun lamp provides the direct light (avoid double sun)
     nt.links.new(sky.outputs[0], bg.inputs[0])
     bg.inputs[1].default_value = sky_power
     sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
@@ -73,8 +70,10 @@ def preview(scene, objs, out, views=None, samples=48, res=(1600, 1000), sun_ener
 
 def table(scene, mat):
     """plain surface under a sample of a style, so that it does not float in the sky"""
-    me = bpy.data.meshes.new('Table'); me.from_pydata([(x * 9000, y * 9000, -4.6) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
-    me.materials.append(mat); scene.collection.objects.link(bpy.data.objects.new('Table', me))
+    me = bpy.data.meshes.new('Table')
+    me.from_pydata([(x * 9000, y * 9000, -4.6) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [], [(0, 1, 2, 3)])
+    me.materials.append(mat)
+    scene.collection.objects.link(bpy.data.objects.new('Table', me))
 
 
 def make_validator(scene, data):
@@ -83,10 +82,12 @@ def make_validator(scene, data):
     dg = bpy.context.evaluated_depsgraph_get()
 
     def ok(cam, tgt, bid):
-        o = Vector(cam); d = Vector(tgt) - o
+        o = Vector(cam)
+        d = Vector(tgt) - o
         dist = d.length
-        hit, loc, nrm, idx, ob, mat = scene.ray_cast(dg, o, d.normalized(), distance=dist + 2.0)
+        hit, loc, _nrm, _idx, ob, _mat = scene.ray_cast(dg, o, d.normalized(), distance=dist + 2.0)
         return bool(hit) and ob is not None and ob.name.startswith(f'B_{refs[bid]}') and (loc - o).length > dist * 0.6
+
     return ok
 
 
@@ -95,26 +96,33 @@ def make_ground(scene):
     dg = bpy.context.evaluated_depsgraph_get()
 
     def gz(x, y):
-        hit, loc, nrm, idx, ob, mat = scene.ray_cast(dg, Vector((x, y, 300)), Vector((0, 0, -1)), distance=600)
+        hit, loc, _nrm, _idx, ob, _mat = scene.ray_cast(dg, Vector((x, y, 300)), Vector((0, 0, -1)), distance=600)
         if not hit:
             return 0.0
         if ob is None or not ob.name.startswith(('Site_Ground', 'Ground')):
             return None
         return loc.z
+
     return gz
 
 
 def street_views(data, n=4, validate=None, ground=None, bases=None):
     """cameras across the street from the longest street facades, kept outside all footprints"""
+
     def inside(pt, poly):
-        x, y = pt; c = False
+        x, y = pt
+        c = False
         for i in range(len(poly)):
-            x0, y0 = poly[i]; x1, y1 = poly[(i + 1) % len(poly)]
+            x0, y0 = poly[i]
+            x1, y1 = poly[(i + 1) % len(poly)]
             if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
                 c = not c
         return c
+
     polys = [p['poly'] for p in data['parts']]
-    segs = sorted([s for s in data['segments'] if s['street'] and s['z0'] == 0], key=lambda s: -math.dist(s['start'], s['end']))
+    segs = sorted(
+        [s for s in data['segments'] if s['street'] and s['z0'] == 0], key=lambda s: -math.dist(s['start'], s['end'])
+    )
     views, used = {}, set()
     for s in segs:
         if s['bid'] in used:
@@ -122,7 +130,7 @@ def street_views(data, n=4, validate=None, ground=None, bases=None):
         (x0, y0), (x1, y1) = s['start'], s['end']
         L = math.dist(s['start'], s['end'])
         dx, dy = (x1 - x0) / L, (y1 - y0) / L
-        nx, ny = -dy, dx                      # outward
+        nx, ny = -dy, dx  # outward
         mx, my = (x0 + x1) / 2, (y0 + y1) / 2
         best = None
         tz = min(s['z1'] * 0.45, 9) + (bases or {}).get(str(s['bid']), 0.0)
@@ -170,7 +178,9 @@ def road_views(site, ground, n=3):
                     f = (d - L[i]) / max(L[i + 1] - L[i], 1e-6)
                     return a[i][0] + (a[i + 1][0] - a[i][0]) * f, a[i][1] + (a[i + 1][1] - a[i][1]) * f
             return tuple(a[-1])
-        c = at(min(4.0, L[-1] * 0.1)); tgt = at(min(L[-1] * 0.7, 45))
+
+        c = at(min(4.0, L[-1] * 0.1))
+        tgt = at(min(L[-1] * 0.7, 45))
         gc, gt = ground(*c), ground(*tgt)
         if gc is None or gt is None:
             continue
@@ -187,10 +197,10 @@ def prop_views(site, ground=None, kinds=(0, 7, 5, 6, 1, 8, 9, 11)):
     P = site.get('props', [])
     for k in kinds:
         cand = [p for p in P if p['k'] == k]
-        cand = cand[len(cand) // 2:] + cand[:len(cand) // 2]
+        cand = cand[len(cand) // 2 :] + cand[: len(cand) // 2]
         d = {0: 8.0, 11: 10.0, 7: 7.5, 5: 7.0, 6: 6.0}.get(k, 5.0)
         for p in cand:
-            for turn in ((0.0, math.pi / 2) if k == 6 else (math.pi / 2, -math.pi / 2, 0.0, math.pi)):
+            for turn in (0.0, math.pi / 2) if k == 6 else (math.pi / 2, -math.pi / 2, 0.0, math.pi):
                 yaw = p['yaw'] + turn
                 cx, cy = p['x'] + math.cos(yaw) * d, p['y'] + math.sin(yaw) * d
                 gz = ground(cx, cy) if ground else p['z']

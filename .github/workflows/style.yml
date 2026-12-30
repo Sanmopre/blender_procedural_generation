@@ -1,5 +1,5 @@
-# Takes over new versions of the style of the website (submodules/talos-style, https://github.com/Sanmopre/talos-style):
-# builds the site with it, and commits it to main if that works.
+# Proposes new releases of the style of the website (submodules/talos-style, https://github.com/Sanmopre/talos-style) as a pull
+# request, after building the site with them. Nothing reaches main before somebody has looked at it.
 name: style
 
 on:
@@ -9,27 +9,50 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write        # also needs Settings > Actions > General > "Allow GitHub Actions to create ... pull requests"
 
 concurrency:
   group: style
+
+env:
+  BRANCH: style-update
 
 jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: main
-      - name: Newest style
+      - name: Newest release of the style
+        id: style
+        run: |
+          git submodule update --init submodules/talos-style
+          python3 submodules/talos-style/tools/update.py | tee /tmp/what
+          git diff --quiet -- submodules/talos-style || echo "new=yes" >> "$GITHUB_OUTPUT"
+      - name: Build the site with it
+        if: steps.style.outputs.new
         env:
           NO_MKDOCS_2_WARNING: "1"
         run: |
-          git submodule update --init --remote submodules/talos-style
-          git diff --quiet -- submodules/talos-style && echo "already the newest" && exit 0
           pip install -q -r docs/requirements.txt
           mkdocs build --strict -d /tmp/site
+      - name: Propose it
+        if: steps.style.outputs.new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Style: talos-style $(git -C submodules/talos-style log -1 --format='%h %s')" -- submodules/talos-style
-          git push origin HEAD:main
+          git commit -q -m "Style: $(cat /tmp/what)" -- submodules/talos-style
+          if git fetch -q origin "$BRANCH" 2>/dev/null && [ "$(git rev-parse FETCH_HEAD:submodules/talos-style)" = "$(git rev-parse HEAD:submodules/talos-style)" ]; then
+            echo "proposed already"
+          else
+            git push -q -f origin "HEAD:refs/heads/$BRANCH"      # a branch of this workflow alone
+          fi
+          [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ] && exit 0
+          gh pr create --base main --head "$BRANCH" --title "Style: $(cat /tmp/what)" \
+            --body "The website builds with it. What is different: submodules/talos-style/CHANGELOG.md" && exit 0
+          echo "::error::The branch $BRANCH is there, but this workflow may not open pull requests. Allow it in Settings > Actions > General, or open it by hand: https://github.com/$GITHUB_REPOSITORY/compare/$BRANCH?expand=1"
+          exit 1

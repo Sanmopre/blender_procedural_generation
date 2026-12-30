@@ -1,4 +1,5 @@
 """Height of the ground, for prep.py (where the doors of a building go) and prep_site.py (the streets): both must read the same."""
+
 import math
 
 import numpy as np
@@ -18,10 +19,17 @@ def sampler(osm, dem, centre, box, area=None):
             fc, fr = (lx - relief['x0']) / relief['step'], (ly - relief['y0']) / relief['step']
             i0, j0 = min(max(int(fr), 0), win.shape[0] - 2), min(max(int(fc), 0), win.shape[1] - 2)
             a, b = fr - i0, fc - j0
-            return float(win[i0, j0] * (1 - a) * (1 - b) + win[i0, j0 + 1] * (1 - a) * b + win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
+            return float(
+                win[i0, j0] * (1 - a) * (1 - b)
+                + win[i0, j0 + 1] * (1 - a) * b
+                + win[i0 + 1, j0] * a * (1 - b)
+                + win[i0 + 1, j0 + 1] * a * b
+            )
+
         return at
     import tifffile
     from scipy import ndimage
+
     with tifffile.TiffFile(dem) as tf:
         pg = tf.pages[0]
         tags = {t.name: t.value for t in pg.tags.values()}
@@ -30,8 +38,10 @@ def sampler(osm, dem, centre, box, area=None):
         nodata = float(tags.get('GDAL_NODATA', -9999))
         whole = pg.asarray().astype(np.float64)
     # crop to the work area (+ blur margin)
-    c0 = int((CX + X0 - 60 - tx) / sx); c1 = int((CX + X1 + 60 - tx) / sx) + 1
-    r0 = int((ty - (CY + Y1 + 60)) / sy); r1 = int((ty - (CY + Y0 - 60)) / sy) + 1
+    c0 = int((CX + X0 - 60 - tx) / sx)
+    c1 = int((CX + X1 + 60 - tx) / sx) + 1
+    r0 = int((ty - (CY + Y1 + 60)) / sy)
+    r1 = int((ty - (CY + Y0 - 60)) / sy) + 1
     rough = whole[r0:r1, c0:c1].copy()
     rough[rough <= nodata + 1] = np.nan
     if np.isnan(rough).any():
@@ -45,8 +55,14 @@ def sampler(osm, dem, centre, box, area=None):
         fr = (ty - CY - ly) / sy - 0.5 - r0
         i0, j0 = int(math.floor(fr)), int(math.floor(fc))
         a, b = fr - i0, fc - j0
-        i0 = min(max(i0, 0), win.shape[0] - 2); j0 = min(max(j0, 0), win.shape[1] - 2)
-        return float(win[i0, j0] * (1 - a) * (1 - b) + win[i0, j0 + 1] * (1 - a) * b + win[i0 + 1, j0] * a * (1 - b) + win[i0 + 1, j0 + 1] * a * b)
+        i0 = min(max(i0, 0), win.shape[0] - 2)
+        j0 = min(max(j0, 0), win.shape[1] - 2)
+        return float(
+            win[i0, j0] * (1 - a) * (1 - b)
+            + win[i0, j0 + 1] * (1 - a) * b
+            + win[i0 + 1, j0] * a * (1 - b)
+            + win[i0 + 1, j0 + 1] * a * b
+        )
 
     border = osm.get('blend_border')
     if not border:
@@ -55,18 +71,22 @@ def sampler(osm, dem, centre, box, area=None):
     if area is not None:
         from shapely.geometry import Point
         from shapely.prepared import prep
+
         inner, inside, edge = prep(area.buffer(-border, join_style='mitre')), prep(area), area.boundary
 
         def depth(lx, ly):
             p = Point(lx, ly)
             return border if inner.contains(p) else edge.distance(p) if inside.contains(p) else 0.0
     else:
+
         def depth(lx, ly):
             return min(lx - X0, X1 - lx, ly - Y0, Y1 - ly)
 
     def at(lx, ly):
         k = depth(lx, ly) / border
-        k = min(max(k, 0.0), 1.0); k = k * k * (3 - 2 * k)
+        k = min(max(k, 0.0), 1.0)
+        k = k * k * (3 - 2 * k)
         z = read(smooth, lx, ly) if k > 0 else 0.0
         return z * k + read(rough, lx, ly) * (1 - k) if k < 1 else z
+
     return at

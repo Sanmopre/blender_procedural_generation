@@ -13,30 +13,49 @@ may carry what maps do not know:
 
 usage: python scripts/layout.py <style> <out_buildings.json> <out_streets.json> [--seed N]
 """
+
+from __future__ import annotations
+
+from typing import Any
+from typing import TYPE_CHECKING
+
 import json, math, os, random, sys
 from shapely.geometry.polygon import orient
+
+if TYPE_CHECKING:
+    from shapely.geometry import Polygon
+
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import plans
+from files import read_json, write_json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def load_style(name):
-    return json.load(open(name if name.endswith('.json') else os.path.join(ROOT, 'styles', f'{name}.json'), encoding='utf-8'))
+def load_style(name: str) -> dict:
+    """a style by the name of its file in styles/, or by its path, checked"""
+    path = name if name.endswith('.json') else os.path.join(ROOT, 'styles', f'{name}.json')
+    if not os.path.exists(path):
+        known = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'styles')) if f.endswith('.json'))
+        sys.exit(f'there is no style {name}; styles/ has {", ".join(known)}')
+    return plans.check(read_json(path), plans.Style, path)
 
 
-def polys(g):
-    return [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'Polygon' and h.area > .5]
+def polys(g: Polygon) -> list[Polygon]:
+    return [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'Polygon' and h.area > 0.5]
 
 
-def ring(p):
+def ring(p: Polygon) -> list[list[float]]:
     return [[round(x, 3), round(y, 3)] for x, y in list(orient(p, 1).exterior.coords)[:-1]]
 
 
-def spec(kit, **kw):
+def spec(kit: str, **kw) -> str:
     return kit + '|' + json.dumps(kw, sort_keys=True, ensure_ascii=False)
 
 
 class Layout:
-    def __init__(self, style, seed=None):
+    def __init__(self, style: dict, seed: Any = None) -> None:
         self.style = style
         self.p = style['layout']
         self.rnd = random.Random(seed if seed is not None else style.get('seed', 1))
@@ -46,78 +65,145 @@ class Layout:
         self.surfaces, self.rows, self.fences = [], [], []
         self.nid = 0
         self.height = lambda x, y: 0.0
-        self.ground = None                                              # class of the ground outside the streets
+        self.ground = None  # class of the ground outside the streets
 
     # ------------------------------------------------------------ writers
-    def road(self, pts, hw='residential', name='', **tags):
+    def road(self, pts: list[tuple[float, float]], hw: str = 'residential', name: str = '', **tags) -> None:
         """nodes at equal positions are shared, so crossing streets make a junction"""
         ids = []
         for x, y in pts:
-            k = next((n['id'] for n in self.nodes if math.dist(n['xy'], (x, y)) < .05), None)
+            k = next((n['id'] for n in self.nodes if math.dist(n['xy'], (x, y)) < 0.05), None)
             if k is None:
-                self.nid += 1; k = self.nid
+                self.nid += 1
+                k = self.nid
                 self.nodes.append({'id': k, 'xy': [x, y], 'tags': {}})
             ids.append(k)
-        self.ways.append({'nodes': ids, 'pts': [list(p) for p in pts], 'tags': {'highway': hw, 'name': name, **{k.replace('__', ':'): str(v) for k, v in tags.items()}}})
+        self.ways.append(
+            {
+                'nodes': ids,
+                'pts': [list(p) for p in pts],
+                'tags': {'highway': hw, 'name': name, **{k.replace('__', ':'): str(v) for k, v in tags.items()}},
+            }
+        )
 
-    def tag(self, x, y, **t):
+    def tag(self, x: float, y: float, **t) -> None:
         self.nid += 1
         self.nodes.append({'id': self.nid, 'xy': [x, y], 'tags': t})
 
-    def surface(self, cls, geom):
+    def surface(self, cls: str, geom: Polygon) -> None:
         for g in polys(geom):
-            self.surfaces.append({'cls': cls, 'ring': ring(g), 'holes': [[[round(x, 3), round(y, 3)] for x, y in list(h.coords)[:-1]] for h in g.interiors]})
+            self.surfaces.append(
+                {
+                    'cls': cls,
+                    'ring': ring(g),
+                    'holes': [[[round(x, 3), round(y, 3)] for x, y in list(h.coords)[:-1]] for h in g.interiors],
+                }
+            )
 
-    def put(self, kit, x, y, /, yaw=0.0, s=1.0, up=0.0, **kw):
-        self.rows.append({'k': spec(kit, **kw), 'x': round(x, 3), 'y': round(y, 3), 'yaw': round(yaw, 4), 's': s, 'up': up})
+    def put(self, kit: str, x: float, y: float, /, yaw: float = 0.0, s: float = 1.0, up: float = 0.0, **kw) -> None:
+        self.rows.append(
+            {'k': spec(kit, **kw), 'x': round(x, 3), 'y': round(y, 3), 'yaw': round(yaw, 4), 's': s, 'up': up}
+        )
 
-    def model(self, n, x, y, /, yaw=0.0, s=1.0, ratio=.5, up=0.0, **kw):
+    def model(self, n, x, y, /, yaw=0.0, s=1.0, ratio=0.5, up=0.0, **kw):
         self.put('model', x, y, yaw=yaw, s=s, up=up, n=n, ratio=ratio, **kw)
 
-    def fence(self, kit, pts, L, **kw):
+    def fence(self, kit: str, pts: list[tuple[float, float]], L: float, **kw) -> None:
         self.fences.append({'k': spec(kit, L=L, **kw), 'pts': [[round(x, 3), round(y, 3)] for x, y in pts], 'L': L})
 
-    def building(self, parts, use='residential', year=1970, **style):
+    def building(self, parts: list[tuple], use: str = 'residential', year: int = 1970, **style) -> None:
         """parts: [(polygon, floors, roof or None[, role])]. roof: eaves or axis (ridge direction), pitch, cap, over (overhang) and,
         when the roof covers another outline than the walls, poly"""
         rows = []
         for i, (poly, floors, roof, *role) in enumerate(parts):
-            r = {'floors_above': floors, 'polys': [{'exterior': ring(poly)}], 'role': role[0] if role else 'wing' if i else 'main'}
+            r = {
+                'floors_above': floors,
+                'polys': [{'exterior': ring(poly)}],
+                'role': role[0] if role else 'wing' if i else 'main',
+            }
             if roof:
                 roof = dict(roof)
-                e = roof.pop('axis', None)                              # ridge direction -> eaves on the edges along it
+                e = roof.pop('axis', None)  # ridge direction -> eaves on the edges along it
                 R = ring(poly)
-                eaves = lambda R: [1 if abs(math.cos(math.atan2(b[1] - a[1], b[0] - a[0]) - e)) > .8 else 0 for a, b in zip(R, R[1:] + R[:1])]
+
+                def eaves(R):
+                    return [
+                        1 if abs(math.cos(math.atan2(b[1] - a[1], b[0] - a[0]) - e)) > 0.8 else 0
+                        for a, b in zip(R, R[1:] + R[:1])
+                    ]
+
                 if e is not None:
                     roof['eaves'] = eaves(R)
                 if 'poly' in roof:
-                    roof['poly'] = ring(roof['poly']); roof['poly_eaves'] = eaves(roof['poly'])
+                    roof['poly'] = ring(roof['poly'])
+                    roof['poly_eaves'] = eaves(roof['poly'])
                 r['roof'] = roof
             rows.append(r)
-        self.buildings.append({'ref': f'{self.style["name"][:3].upper()}{len(self.buildings):03d}', 'year': year, 'use': use, 'style': style,
-                               'footprint': [q for r in rows for q in r['polys']], 'parts': rows})
+        self.buildings.append(
+            {
+                'ref': f'{self.style["name"][:3].upper()}{len(self.buildings):03d}',
+                'year': year,
+                'use': use,
+                'style': style,
+                'footprint': [q for r in rows for q in r['polys']],
+                'parts': rows,
+            }
+        )
 
     # ------------------------------------------------------------ land
-    def relief(self, step=1.0):
+    def relief(self, step: float = 1.0) -> dict:
         x0, y0, x1, y1 = (v + (-20 if i < 2 else 20) for i, v in enumerate(self.box))
         nx, ny = int((x1 - x0) / step) + 1, int((y1 - y0) / step) + 1
-        return {'x0': x0, 'y0': y0, 'step': step, 'h': [[round(self.height(x0 + i * step, y0 + j * step), 3) for i in range(nx)] for j in range(ny)]}
+        return {
+            'x0': x0,
+            'y0': y0,
+            'step': step,
+            'h': [[round(self.height(x0 + i * step, y0 + j * step), 3) for i in range(nx)] for j in range(ny)],
+        }
 
     # ------------------------------------------------------------ results
-    def save(self, cat, osm):
+    def save(self, cat: str, osm: str) -> None:
+        """writes the invented place the way extract_catastro.py and extract_osm.py write a real one"""
         meta = {'center': [0, 0], 'crs': 'local', 'site_box': list(self.box)}
-        json.dump({**meta, 'buildings': self.buildings}, open(cat, 'w'))
-        json.dump({'center_utm': [0, 0], 'ways': self.ways, 'nodes': self.nodes, 'surfaces': self.surfaces, 'rows': self.rows, 'fences': self.fences,
-                   'relief': self.relief(), 'ground': self.ground, 'style': self.style}, open(osm, 'w'))
-        print(self.style['name'], len(self.buildings), 'buildings', len(self.ways), 'streets', len(self.surfaces), 'surfaces', len(self.rows), 'things', len(self.fences), 'fences')
+        write_json(cat, {**meta, 'buildings': self.buildings})
+        write_json(
+            osm,
+            {
+                'center_utm': [0, 0],
+                'ways': self.ways,
+                'nodes': self.nodes,
+                'surfaces': self.surfaces,
+                'rows': self.rows,
+                'fences': self.fences,
+                'relief': self.relief(),
+                'ground': self.ground,
+                'style': self.style,
+            },
+        )
+        print(
+            self.style['name'],
+            len(self.buildings),
+            'buildings',
+            len(self.ways),
+            'streets',
+            len(self.surfaces),
+            'surfaces',
+            len(self.rows),
+            'things',
+            len(self.fences),
+            'fences',
+        )
 
 
-def main():
+def main() -> None:
     a = sys.argv[1:]
     seed = None
     if '--seed' in a:
-        i = a.index('--seed'); seed = int(a[i + 1]); del a[i:i + 2]
+        i = a.index('--seed')
+        seed = int(a[i + 1])
+        del a[i : i + 2]
     import places
+
     style = load_style(a[0])
     L = Layout(style, seed)
     places.crossing(L)
@@ -125,5 +211,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     main()
