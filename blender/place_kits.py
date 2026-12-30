@@ -91,14 +91,20 @@ def sculpture(mk, M, h=5.2):
 
 @kit
 def food_truck(mk, M, name='TACOS'):
-    from vehicle_kits import wheel
-    c = M['door_col'][5]; W = M['frame'][0]
-    mk.box(-1.1, 1.1, -2.2, 1.6, .5, 2.75, c, .10); mk.box(-1.05, 1.05, 1.55, 2.6, .5, 1.45, c, .12); mk.box(-1.0, 1.0, 1.5, 2.1, 1.4, 2.4, c, .10); mk.card((.85, 2.115, 1.45), (-.85, 2.115, 1.45), (-.85, 2.115, 2.25), (.85, 2.115, 2.25), M['car_glass'])
-    mk.box(-1.115, 1.115, -2.21, 1.61, 1.05, 1.22, W); mk.card((1.106, -1.7, 1.35), (1.106, .9, 1.35), (1.106, .9, 2.35), (1.106, -1.7, 2.35), M['display'][3])
-    mk.box(1.1, 1.5, -1.7, .9, 1.27, 1.32, M['steel']); mk.prism([(1.1, 2.42), (2.2, 2.62), (2.2, 2.67), (1.1, 2.47)], .9, -1.7, M['cloth'][3], 'xz')
-    t = type(mk)(mk.lod); t.text(name, .3, W, 0, 0, 0, .02, 2.2); mk.merge(t, (1.10, -.4, 2.58), -math.pi / 2)
-    for s in (-1, 1):
-        for y in (-1.3, 1.7): wheel(mk, M, s * .98, y, .36, .24, s)
+    """an old van with a serving hatch on its right side (+X)"""
+    from vehicle_kits import vehicle
+    c = M['door_col'][5]; W = M['frame'][0]; D = M['plastic_dark']; S = M['steel']; q = .92; vehicle(mk, M, 'daily82', c, len(name), scale=(q, q, q)); x = .97 * q
+    a, b, z0, z1 = -1.85, .35, 1.22, 2.02                                # the hatch
+    mk.box(x - .06, x + .035, a - .06, b + .06, z0 - .06, z1 + .06, W, .01); mk.card((x + .037, a, z0), (x + .037, b, z0), (x + .037, b, z1), (x + .037, a, z1), M['display'][3])
+    mk.box(x, x + .42, a - .02, b + .02, z0 - .05, z0 - .015, S, .008); mk.prism([(x + .02, z1 + .06), (x + 1.02, z1 + .30), (x + 1.02, z1 + .335), (x + .02, z1 + .095)], a - .04, b + .04, M['cloth'][3], 'xz')
+    for y in (a + .06, b - .06):
+        mk.tube([(x + .03, y, z0 + .25), (x + .92, y, z1 + .27)], .012, S, 6); mk.prism([(x, z0 - .05), (x + .36, z0 - .05), (x, z0 - .34)], y - .012, y + .012, S, 'xz')
+    if mk.lod < 2:
+        t = type(mk)(mk.lod); t.text(name, .26, W, 0, 0, 0, .015, 1.7); mk.merge(t, (x + .052, (a + b) / 2, z0 - .42), -math.pi / 2)
+        mk.box(x + .035, x + .05, a - .5, b + .5, z0 - .64, z0 - .60, W); mk.box(-.30, .30, -1.6, -1.0, 2.50 * q, 2.50 * q + .16, S, .02); mk.lathe([(.11, 0), (.11, .22), (.17, .24), (.15, .32), (.02, .36)], .25, -.3, S, 12, z=2.49 * q)
+    if mk.lod == 0:
+        for i, h in enumerate((.17, .20, .15, .18)): mk.lathe([(.032, 0), (.034, h * .7), (.014, h * .85), (.014, h)], x + .16, a + .25 + i * .09, (M['lamp_red'], M['machine_yellow'], W, M['door_col'][2])[i], 10, z=z0 - .015)
+        mk.box(x + .10, x + .28, b - .45, b - .20, z0 - .015, z0 + .10, D, .01)
 
 
 # ======================================================================== gardens

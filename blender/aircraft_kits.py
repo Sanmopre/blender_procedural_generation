@@ -14,8 +14,8 @@ def kit(f):
 
 def curve(pts):
     """smooth through the points, without overshoot"""
-    from vehicle_kits import Shell
-    return Shell.curve(pts)
+    from vehicle_kits import curve
+    return curve(pts)
 
 
 class Tube:

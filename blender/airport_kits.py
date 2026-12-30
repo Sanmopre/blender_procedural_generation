@@ -56,6 +56,12 @@ def cabin(mk, M, y0, y1, w, z0, z1, paint, rake=.35, glass_from=None, back=False
     if mk.lod < 2: mk.box(-k * .5, k * .5, y1 - .01, y1 + .015, z0 + .24, g - .16, D); lamp(mk, M, 0, (y0 + y1) / 2, z1)
 
 
+def cab(mk, M, y1, w, z0, z1, paint):
+    """the cab of a light lorry (assets/vehicles), front at y1, w wide, from z0 to its roof at z1"""
+    from vehicle_kits import vehicle
+    k, h = w / 1.72, (z1 - z0) / 1.62; vehicle(mk, M, 'titan_cab', paint, int(w * 10), at=(0, y1 - 2.5 * k, z0 - .39 * h), scale=(k, k, h)); lamp(mk, M, 0, y1 - 1.0 * k, z1 - .01)
+
+
 def lamp(mk, M, x, y, z):
     """turning amber light"""
     mk.lathe([(.09, 0), (.09, .03), (.07, .035), (.075, .13), (.05, .17)], x, y, M['beacon'], 10, z=z)
@@ -204,7 +210,7 @@ def air_start(mk, M, c=0):
 def stair_truck(mk, M, h=3.4, c=0, canopy=1):
     """passenger stairs on a lorry; the top platform is at the front, at height h"""
     P = M['gse'][('white', 'grey')[c % 2]]; S = M['alu_light']; chassis(mk, M, 2.3, -4.1, 3.0, (2.0, -2.3), .38, .26, .60)
-    mk.box(-1.1, 1.1, -3.9, 1.3, .60, .72, P); cabin(mk, M, 1.45, 3.05, 2.1, .50, 1.95, P, .3)
+    mk.box(-1.1, 1.1, -3.9, 1.3, .60, .72, P); cab(mk, M, 3.05, 2.1, .50, 1.95, P)
     x = .85; top = 2.6; steps(mk, S, -x, x, (-4.0, .45), (top, h)); mk.box(-x - .1, x + .1, top, 4.15, h - .12, h, S, .01); mk.box(-x - .05, x + .05, 4.15, 4.28, h - .16, h - .02, M['rubber'], .03)
     for s in (-1, 1):
         mk.tube([(s * .8, 1.2, .7), (s * .8, 2.2, h - .45)], .06, M['steel'], 8); mk.tube([(s * .8, -1.6, .7), (s * .8, -1.0, 1.65)], .06, M['steel'], 8)
@@ -221,7 +227,7 @@ def stair_truck(mk, M, h=3.4, c=0, canopy=1):
 def catering(mk, M, h=3.4, c=0):
     """high lift lorry: the box raised on scissors to height h, a platform at its front"""
     P = M['gse']['white']; A = M['aero_' + ('teal', 'orange', 'wine')[c % 3]]; D = M['plastic_dark']; chassis(mk, M, 2.4, -4.1, 3.7, (2.75, -2.4), .46, .28, .78)
-    cabin(mk, M, 2.0, 3.85, 2.3, .62, 2.35, P, .3); b = h - .15; mk.box(-1.24, 1.24, -4.2, 1.95, b, b + 2.35, P, .03); mk.box(-1.15, 1.15, -4.1, 1.8, .78, .92, D)
+    cab(mk, M, 3.85, 2.3, .62, 2.35, P); b = h - .15; mk.box(-1.24, 1.24, -4.2, 1.95, b, b + 2.35, P, .03); mk.box(-1.15, 1.15, -4.1, 1.8, .78, .92, D)
     for s in (-1, 1):
         for q in ((-3.7, 1.4), (1.4, -3.7)): mk.prism([(q[0] - .1, .92), (q[0] + .1, .92), (q[1] + .1, b), (q[1] - .1, b)], s * .95 - .04 - (.09 if q[0] > 0 else 0), s * .95 + .04 - (.09 if q[0] > 0 else 0), M['steel'], 'yz')
         mk.box(s * 1.24, s * 1.25, -4.0, 1.7, b + .55, b + 1.05, A); mk.box(s * 1.24, s * 1.252, -4.0, 1.7, b + .40, b + .47, A)
@@ -232,7 +238,7 @@ def catering(mk, M, h=3.4, c=0):
 
 @kit
 def fuel_truck(mk, M, c=0):
-    P = M['gse'][('white', 'yellow')[c % 2]]; D = M['plastic_dark']; chassis(mk, M, 2.5, -5.2, 4.9, (3.7, -2.6, -3.95), .50, .30, .88); cabin(mk, M, 3.1, 5.1, 2.45, .60, 2.75, P, .3)
+    P = M['gse'][('white', 'yellow')[c % 2]]; D = M['plastic_dark']; chassis(mk, M, 2.5, -5.2, 4.9, (3.7, -2.6, -3.95), .50, .30, .88); cab(mk, M, 5.1, 2.45, .60, 2.75, P)
     el = lambda y, q: [(1.18 * q * math.copysign(abs(math.cos(a)) ** .75, math.cos(a)), y, 1.95 + .92 * q * math.copysign(abs(math.sin(a)) ** .75, math.sin(a))) for a in (k * math.tau / 24 for k in range(24))]
     loft(mk, [el(-5.15, .86), el(-5.05, .98), el(-4.95, 1), el(2.65, 1), el(2.75, .98), el(2.85, .86)], P); A = M['aero_' + ('orange', 'teal')[c % 2]]
     loft(mk, [el(-2.0, 1.006), el(-1.2, 1.006)], A, caps=False); loft(mk, [el(.6, 1.006), el(1.0, 1.006)], A, caps=False); mk.box(-1.2, 1.2, -5.0, 2.8, .88, 1.05, D)
@@ -244,7 +250,7 @@ def fuel_truck(mk, M, c=0):
 @kit
 def hydrant(mk, M, c=0):
     """dispenser that fuels from the pits in the ground"""
-    P = M['gse'][('white', 'yellow')[c % 2]]; D = M['plastic_dark']; chassis(mk, M, 2.1, -3.0, 2.9, (2.0, -1.9), .38, .24, .62); cabin(mk, M, 1.4, 3.05, 2.05, .46, 2.05, P, .3)
+    P = M['gse'][('white', 'yellow')[c % 2]]; D = M['plastic_dark']; chassis(mk, M, 2.1, -3.0, 2.9, (2.0, -1.9), .38, .24, .62); cab(mk, M, 3.05, 2.05, .46, 2.05, P)
     mk.box(-1.05, 1.05, -3.0, 1.2, .62, .74, P); mk.box(-.95, .95, -.6, .9, .74, 1.65, P, .03); mk.lathe([(.34, 0), (.34, 1.0), (.26, 1.16)], -.5, -1.4, M['alu_light'], 16, z=.74); mk.lathe([(.34, 0), (.34, 1.0), (.26, 1.16)], .4, -1.4, M['alu_light'], 16, z=.74)
     if mk.lod < 2:
         for i in range(4): mk.lathe([(.42 - i * .05, 0), (.42 - i * .05, .06)], 0, -2.8 + i * .08, D, 16, z=1.3, axis='y')
@@ -255,25 +261,14 @@ def hydrant(mk, M, c=0):
 @kit
 def service_truck(mk, M, c=0):
     """water (blue band) or toilet (green band) lorry"""
-    P = M['gse']['white']; D = M['plastic_dark']; chassis(mk, M, 2.0, -2.9, 2.7, (1.85, -1.75), .36, .24, .60); cabin(mk, M, 1.2, 2.85, 1.95, .44, 1.98, P, .3)
+    P = M['gse']['white']; D = M['plastic_dark']; chassis(mk, M, 2.0, -2.9, 2.7, (1.85, -1.75), .36, .24, .60); cab(mk, M, 2.85, 1.95, .44, 1.98, P)
     mk.box(-.98, .98, -2.6, 1.0, .60, .70, D); mk.box(-.92, .92, -1.7, .9, .70, 1.75, P, .08); mk.box(-.93, .93, -1.68, .88, 1.05, 1.25, M['gse'][('blue', 'green')[c % 2]]); mk.box(-.7, .7, -2.75, -2.0, 1.0, 1.06, M['steel']); rails(mk, D, [[(-.7, -2.0, 1.06), (-.7, -2.75, 1.06), (.7, -2.75, 1.06), (.7, -2.0, 1.06)]], .95)
 
 
 @kit
 def apron_bus(mk, M, c=0):
-    P = M['gse']['white']; A = M['aero_' + ('teal', 'navy', 'orange')[c % 3]]; D, G = M['plastic_dark'], M['car_glass']; w, f = 1.5, 6.9
-    O = lambda y, q, dz=0: [(x * q, y, z) for x, z in ((-w, .32), (w, .32), (w, 2.55), (w - .07, 2.88), (w - .22, 3.02 - dz), (-w + .22, 3.02 - dz), (-w + .07, 2.88), (-w, 2.55))]
-    loft(mk, [O(-f, .96, .06), O(-f + .15, 1), O(f - .5, 1), O(f, .95, .10)], P, smooth=False)
-    for s in (-1, 1):
-        X = s * (w + .006)
-        for i in range(8):
-            a = -f + .35 + i * 1.62; b = a + 1.56; door = i in (2, 5); z = .42 if door else 1.05; p = [(X, b, z), (X, a, z), (X, a, 2.62), (X, b, 2.62)]
-            if b < f - .3: mk.card(*(p if s < 0 else p[::-1]), G); (mk.box(X, X + s * .02, (a + b) / 2 - .03, (a + b) / 2 + .03, .42, 2.62, D), mk.box(X, X + s * .02, a - .02, a + .03, .42, 2.62, D)) if door and mk.lod < 2 else None
-        mk.box(X, X + s * .004, -f + .2, f - .6, .74, .92, A)
-        for y in (4.4, -4.2): mk.box(X, X + s * .006, y - .55, y + .55, .30, .98, D); wheel(mk, M, s * (w - .13), y, .42, .28, s)
-        mk.box(s * (w + .04), s * (w + .20), f - .25, f - .15, 1.7, 2.3, D, .02); mk.box(s * .95, s * 1.3, f - .02, f + .02, .55, .75, M['lamp_white']); mk.box(s * 1.05, s * 1.35, -f - .02, -f + .02, .7, 1.1, M['lamp_red'])
-    mk.card((1.32, f + .012, 1.0), (-1.32, f + .012, 1.0), (-1.30, f + .012, 2.45), (1.30, f + .012, 2.45), G); mk.box(-1.0, 1.0, f - .01, f + .015, 2.55, 2.80, D); mk.card((-1.2, -f - .01, 1.5), (1.2, -f - .01, 1.5), (1.2, -f - .01, 2.4), (-1.2, -f - .01, 2.4), G)
-    mk.box(-w + .1, w - .1, -f + .2, f - .2, .22, .36, D); mk.box(-.9, .9, -2.5, .5, 3.0, 3.22, P, .05); lamp(mk, M, 0, f - 1.2, 3.02)
+    from vehicle_kits import vehicle
+    A = M['aero_' + ('teal', 'navy', 'orange')[c % 3]]; vehicle(mk, M, 'bus', A, swap={'white': M['gse']['white'], 'seat': M['plastic_dark'], 'amber': M['gse']['yellow'], 'steel': M['gse']['grey']}); lamp(mk, M, 0, 5.0, 3.0)
 
 
 @kit
