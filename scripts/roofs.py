@@ -13,6 +13,7 @@ roof(rings, eaves, ...) -> {'faces': [{'poly': [[x, y, z], ...], 'edge': i, 'kin
 z is relative to the eaves line at the wall. Outlines with crossing or nearly parallel edges can defeat the wavefront; the
 result is checked (area, one height per corner) and tried again with the edges moved by millimetres. None: no roof possible.
 """
+
 import math, random
 
 from shapely import union_all
@@ -20,7 +21,7 @@ from shapely.geometry import LineString, Polygon
 from shapely.ops import polygonize
 
 EPS = 1e-7
-GRID = .001              # metres: the ends of the lines meet on it
+GRID = 0.001  # metres: the ends of the lines meet on it
 
 
 class Edge:
@@ -29,19 +30,20 @@ class Edge:
     def __init__(self, a, b, w, i):
         L = math.dist(a, b)
         self.d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-        self.n = (-self.d[1], self.d[0])                                # inwards: outer rings run counter-clockwise, holes clockwise
+        self.n = (-self.d[1], self.d[0])  # inwards: outer rings run counter-clockwise, holes clockwise
         self.c = self.n[0] * a[0] + self.n[1] * a[1]
         self.w, self.i = w, i
 
 
 class Corner:
     """meeting point of two moving edges"""
+
     __slots__ = ('l', 'r', 'p', 'v', 't', 'prev', 'next', 'alive', 'reflex')
 
     def __init__(self, l, r, p, t):
         self.l, self.r, self.p, self.t, self.alive = l, r, p, t, True
         det = l.n[0] * r.n[1] - l.n[1] * r.n[0]
-        if abs(det) < 1e-6:                                             # the same line, or a ridge that is complete
+        if abs(det) < 1e-6:  # the same line, or a ridge that is complete
             same = l.n[0] * r.n[0] + l.n[1] * r.n[1] > 0
             w = min(l.w, r.w) if same else 0
             self.v = (l.n[0] * w, l.n[1] * w)
@@ -63,15 +65,22 @@ def clean(poly, dist=0.15, ang=4.0):
         out = []
         n = len(pts)
         for i in range(n):
-            p0, p1, p2 = out[-1] if out else pts[-1], pts[i], pts[i + 1] if i + 1 < n else out[0] if out else pts[0]     # (its neighbours that stay: of two points at a corner one has to)
-            a = (p1[0] - p0[0], p1[1] - p0[1]); b = (p2[0] - p1[0], p2[1] - p1[1])
+            p0, p1, p2 = (
+                out[-1] if out else pts[-1],
+                pts[i],
+                pts[i + 1] if i + 1 < n else out[0] if out else pts[0],
+            )  # (its neighbours that stay: of two points at a corner one has to)
+            a = (p1[0] - p0[0], p1[1] - p0[1])
+            b = (p2[0] - p1[0], p2[1] - p1[1])
             la, lb = math.hypot(*a), math.hypot(*b)
             if la < dist:
-                changed = True; continue
+                changed = True
+                continue
             cr = abs(a[0] * b[1] - a[1] * b[0]) / (la * lb + 1e-9)
             dot = a[0] * b[0] + a[1] * b[1]
             if cr < math.sin(math.radians(ang)) and dot > 0:
-                changed = True; continue
+                changed = True
+                continue
             out.append(p1)
         if len(out) < 3:
             break
@@ -127,7 +136,7 @@ def wavefront(loops, stop):
             return paths, []
         best = None
         for c in live:
-            n = c.next                                                  # the edge between them shrinks to nothing
+            n = c.next  # the edge between them shrinks to nothing
             d = c.r.d
             a, b = c.at(now), n.at(now)
             L = (b[0] - a[0]) * d[0] + (b[1] - a[1]) * d[1]
@@ -139,7 +148,7 @@ def wavefront(loops, stop):
         for c in live:
             if not c.reflex:
                 continue
-            for a in live:                                              # an inner corner runs into the edge a -> a.next
+            for a in live:  # an inner corner runs into the edge a -> a.next
                 e = a.r
                 if a is c or a.next is c or e is c.l or e is c.r:
                     continue
@@ -165,13 +174,16 @@ def wavefront(loops, stop):
                     continue
                 ring, k = [], c
                 while id(k) not in seen:
-                    seen.add(id(k)); ring.append(end(k, stop)); k = k.next
+                    seen.add(id(k))
+                    ring.append(end(k, stop))
+                    k = k.next
                 rest.append(ring)
             return paths, rest
         now = t
         if split:
             q = end(c, t)
-            x = Corner(c.l, o.r, q, t); y = Corner(o.r, c.r, q, t)
+            x = Corner(c.l, o.r, q, t)
+            y = Corner(o.r, c.r, q, t)
             nxt = o.next
             x.prev, x.next = c.prev, nxt
             y.prev, y.next = o, c.next
@@ -182,12 +194,14 @@ def wavefront(loops, stop):
                 if k.alive:
                     close(k, t)
         else:
-            q = end(c, t); end(o, t)
-            if o is c.prev:                                             # (only the two of them)
+            q = end(c, t)
+            end(o, t)
+            if o is c.prev:  # (only the two of them)
                 continue
             x = Corner(c.l, o.r, q, t)
             x.prev, x.next = c.prev, o.next
-            c.prev.next = x; o.next.prev = x
+            c.prev.next = x
+            o.next.prev = x
             if c.prev is o.next and x.prev is x.next and x.prev.next is x:
                 pass
             corners.append(x)
@@ -200,17 +214,17 @@ def tidy(ring, w):
     ring, w = [tuple(p) for p in ring], list(w)
     k = 0
     while k < len(ring) and len(ring) > 3:
-        a, b, c = ring[k - 1], ring[k], ring[(k + 1) % len(ring)]       # the corner b between the edges k-1 and k
+        a, b, c = ring[k - 1], ring[k], ring[(k + 1) % len(ring)]  # the corner b between the edges k-1 and k
         l, r = math.dist(a, b), math.dist(b, c)
         turn = abs((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) / max(l * r, 1e-12)
         along = (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) > 0
-        if min(l, r) < .05 or turn < .02 and along:
+        if min(l, r) < 0.05 or turn < 0.02 and along:
             i = (k - 1) % len(ring)
             w[i] = w[i] if l >= r else w[k]
             del ring[k], w[k]
             k = max(0, k - 2)
             continue
-        if turn < .30 and along and w[k - 1] != w[k]:
+        if turn < 0.30 and along and w[k - 1] != w[k]:
             v = w[k - 1] if l > r else w[k]
             w[k - 1] = w[k] = v
         k += 1
@@ -225,7 +239,7 @@ def profile(shape, pitch):
     """[(t, z), ...]: rise over the distance from the eaves; the last slope goes on"""
     p = math.tan(math.radians(pitch))
     if shape in ('mansard', 'gambrel'):
-        return [(0.0, 0.0), (1.25, 2.6), (2.25, 2.6 + .32)]
+        return [(0.0, 0.0), (1.25, 2.6), (2.25, 2.6 + 0.32)]
     return [(0.0, 0.0), (1.0, p)]
 
 
@@ -251,14 +265,15 @@ def _once(rings, w, prof, over, cap, free, jitter, rnd):
             b = ring[(k + 1) % len(ring)]
             e = Edge(a, b, ws[k] * (1 + jitter * rnd.uniform(-1, 1)), n)
             if ws[k]:
-                e.c -= over                                             # the eaves hang over the wall
+                e.c -= over  # the eaves hang over the wall
             e.c += jitter * rnd.uniform(-1, 1)
-            edges.append(e); n += 1
+            edges.append(e)
+            n += 1
         loops.append(edges)
         pts = [crossing(edges[k - 1], e) for k, e in enumerate(edges)]
         if None in pts:
             return None
-        for k, e in enumerate(edges):                                   # no edge may turn round
+        for k, e in enumerate(edges):  # no edge may turn round
             a, b = pts[k], pts[(k + 1) % len(pts)]
             if (b[0] - a[0]) * e.d[0] + (b[1] - a[1]) * e.d[1] <= 0:
                 return None
@@ -270,28 +285,42 @@ def _once(rings, w, prof, over, cap, free, jitter, rnd):
     if r is None:
         return None
     paths, rest = r
-    lines = [LineString(p + p[:1]) for p in base] + [LineString(s) for s in paths] + [LineString(q + q[:1]) for q in rest if len(q) > 2]
-    if free is not None:                                                # what may hang over, without the neighbours
+    lines = (
+        [LineString(p + p[:1]) for p in base]
+        + [LineString(s) for s in paths]
+        + [LineString(q + q[:1]) for q in rest if len(q) > 2]
+    )
+    if free is not None:  # what may hang over, without the neighbours
         P = P.intersection(free)
         lines.append(P.boundary)
     edges = [e for l in loops for e in l]
     lines = union_all(lines, grid_size=GRID)
     when = lambda e, p: (e.n[0] * p[0] + e.n[1] * p[1] - e.c) / e.w - over
-    ringed = [(e, LineString([base[i][k], base[i][(k + 1) % len(base[i])]])) for i, l in enumerate(loops) for k, e in enumerate(l) if e.w]
+    ringed = [
+        (e, LineString([base[i][k], base[i][(k + 1) % len(base[i])]]))
+        for i, l in enumerate(loops)
+        for k, e in enumerate(l)
+        if e.w
+    ]
 
     def owner(f):
         q = f.representative_point()
         if rest and _winding(rest, q.x, q.y):
             return None
-        best = max(((f.boundary.intersection(s.buffer(.003)).length, e.i, e) for e, s in ringed), key=lambda x: x[0], default=(0,))
-        if best[0] > .012:
+        best = max(
+            ((f.boundary.intersection(s.buffer(0.003)).length, e.i, e) for e, s in ringed),
+            key=lambda x: x[0],
+            default=(0,),
+        )
+        if best[0] > 0.012:
             return best[2]
         # cut off from its edge by a neighbour: the lowest of the planes that rise towards here
         near = [(when(e, (q.x, q.y)), e.i, e) for e, s in ringed if s.distance(q) < 30]
-        near = [x for x in near if x[0] > -over - .01]
+        near = [x for x in near if x[0] > -over - 0.01]
         return min(near)[2] if near else False
+
     bends = [t for t, _ in prof[1:-1]]
-    if bends:                                                           # a mansard roof: every face is cut where the slope changes
+    if bends:  # a mansard roof: every face is cut where the slope changes
         cuts = [lines]
         for f in polygonize(lines):
             e = owner(f)
@@ -299,12 +328,14 @@ def _once(rings, w, prof, over, cap, free, jitter, rnd):
                 for t in bends:
                     m = e.c + e.w * (t + over)
                     o = (e.n[0] * m, e.n[1] * m)
-                    cuts.append(LineString([(o[0] + e.d[0] * s, o[1] + e.d[1] * s) for s in (-1e4, 1e4)]).intersection(f))
+                    cuts.append(
+                        LineString([(o[0] + e.d[0] * s, o[1] + e.d[1] * s) for s in (-1e4, 1e4)]).intersection(f)
+                    )
         lines = union_all([c for c in cuts if not c.is_empty], grid_size=GRID)
     faces, seen, total, top = [], {}, 0.0, 0.0
     level = rise(prof, reach(prof, cap))
     for f in polygonize(lines):
-        if f.area < 2e-4 or not P.buffer(.002).contains(f.representative_point()):
+        if f.area < 2e-4 or not P.buffer(0.002).contains(f.representative_point()):
             continue
         e = owner(f)
         if e is False:
@@ -313,8 +344,8 @@ def _once(rings, w, prof, over, cap, free, jitter, rnd):
         for x, y in list(f.exterior.coords)[:-1]:
             z = level if e is None else rise(prof, when(e, (x, y)))
             key = round(x, 3), round(y, 3)
-            if key in seen and abs(seen[key] - z) > .06:
-                return None                                             # two heights at one corner: not a roof
+            if key in seen and abs(seen[key] - z) > 0.06:
+                return None  # two heights at one corner: not a roof
             z = seen.setdefault(key, z)
             if not poly or (poly[-1][0], poly[-1][1]) != key:
                 poly.append([key[0], key[1], round(z, 4)])
@@ -328,7 +359,7 @@ def _once(rings, w, prof, over, cap, free, jitter, rnd):
             if area([v[:2] for v in poly]) < 0:
                 poly.reverse()
             faces.append({'poly': poly, 'edge': None if e is None else e.i, 'kind': 'flat' if e is None else 'slope'})
-    if not faces or abs(total - P.area) > .004 * P.area + .02:
+    if not faces or abs(total - P.area) > 0.004 * P.area + 0.02:
         return None
     return {'faces': faces, 'top': top}
 
@@ -342,24 +373,31 @@ def _winding(rings, x, y):
     return c
 
 
-def roof(rings, eaves, pitch=24.0, over=.45, cap=4.5, shape='hipped', free=None, repaired=False):
+def roof(rings, eaves, pitch=24.0, over=0.45, cap=4.5, shape='hipped', free=None, repaired=False):
     """rings: outer ring counter-clockwise, then the holes clockwise; eaves: 1 / 0 per edge of every ring; free: polygon that
     the roof must not leave (its overhang stops at higher neighbours)"""
     rs, ws = [], []
     for ring, w in zip(rings, eaves):
         ring, w = tidy(ring, w)
-        if len(ring) < 3 or abs(area(ring)) < .5:
+        if len(ring) < 3 or abs(area(ring)) < 0.5:
             continue
-        rs.append(ring); ws.append(w)
+        rs.append(ring)
+        ws.append(w)
     if not rs or not any(map(any, ws)):
         return None
     # an upright end next to an inner corner would go on as a cliff across the roof: there it slopes too
-    turn = lambda r, k: (r[k][0] - r[k - 1][0]) * (r[(k + 1) % len(r)][1] - r[k][1]) - (r[k][1] - r[k - 1][1]) * (r[(k + 1) % len(r)][0] - r[k][0])
-    ws = [[1 if v or turn(r, k) < 0 or turn(r, (k + 1) % len(r)) < 0 else 0 for k, v in enumerate(w)] for r, w in zip(rs, ws)]
+    turn = lambda r, k: (
+        (r[k][0] - r[k - 1][0]) * (r[(k + 1) % len(r)][1] - r[k][1])
+        - (r[k][1] - r[k - 1][1]) * (r[(k + 1) % len(r)][0] - r[k][0])
+    )
+    ws = [
+        [1 if v or turn(r, k) < 0 or turn(r, (k + 1) % len(r)) < 0 else 0 for k, v in enumerate(w)]
+        for r, w in zip(rs, ws)
+    ]
     prof = profile(shape, pitch)
     rnd = random.Random(7)
-    for w in (ws, [[1] * len(v) for v in ws]):                          # (all edges sloping always has a solution)
-        for o in (over, over * .5, 0.0):
+    for w in (ws, [[1] * len(v) for v in ws]):  # (all edges sloping always has a solution)
+        for o in (over, over * 0.5, 0.0):
             for j in (0.0, 1e-4, 1e-3, 4e-3):
                 r = _once(rs, w, prof, o, cap, free, j, rnd)
                 if r:
@@ -373,7 +411,12 @@ def _repaired(rings, eaves, pitch, over, cap, shape, free):
     P = Polygon(rings[0]).buffer(0)
     for r in rings[1:]:
         P = P.difference(Polygon(r).buffer(0))
-    P = P.buffer(-.3, join_style='mitre').buffer(.6, join_style='mitre').buffer(-.3, join_style='mitre').simplify(.08)
+    P = (
+        P.buffer(-0.3, join_style='mitre')
+        .buffer(0.6, join_style='mitre')
+        .buffer(-0.3, join_style='mitre')
+        .simplify(0.08)
+    )
     known = [(LineString([r[k], r[(k + 1) % len(r)]]), v) for r, w in zip(rings, eaves) for k, v in enumerate(w)]
     done = {'faces': [], 'top': 0.0, 'over': over, 'rings': [], 'eaves': []}
     for g in getattr(P, 'geoms', [P]):
@@ -381,13 +424,26 @@ def _repaired(rings, eaves, pitch, over, cap, shape, free):
             continue
         rs = [list(r.coords)[:-1] for r in [g.exterior, *g.interiors]]
         rs = [r if (area(r) > 0) == (i == 0) else r[::-1] for i, r in enumerate(rs)]
-        ws = [[min(known, key=lambda e: e[0].hausdorff_distance(LineString([r[k], r[(k + 1) % len(r)]])) if e[0].length > .3 else 1e9)[1] for k in range(len(r))] for r in rs]
+        ws = [
+            [
+                min(
+                    known,
+                    key=lambda e: (
+                        e[0].hausdorff_distance(LineString([r[k], r[(k + 1) % len(r)]])) if e[0].length > 0.3 else 1e9
+                    ),
+                )[1]
+                for k in range(len(r))
+            ]
+            for r in rs
+        ]
         r = roof(rs, ws, pitch, over, cap, shape, free, repaired=True)
         if r:
             n = sum(map(len, done['rings']))
             done['faces'] += [{**f, 'edge': None if f['edge'] is None else f['edge'] + n} for f in r['faces']]
-            done['rings'] += r['rings']; done['eaves'] += r['eaves']
-            done['top'] = max(done['top'], r['top']); done['over'] = min(done['over'], r['over'])
+            done['rings'] += r['rings']
+            done['eaves'] += r['eaves']
+            done['top'] = max(done['top'], r['top'])
+            done['over'] = min(done['over'], r['over'])
     return done if done['faces'] else None
 
 
@@ -398,21 +454,22 @@ def gable_edges(ring, free_edges, shape, long_axis=None):
         return list(free_edges)
     if long_axis is None:
         L = [max(math.dist(ring[k], ring[(k + 1) % n]), 1e-6) for k in range(n)]
-        sx = sum(L[k] * math.cos(2 * _angle(ring, k)) for k in range(n)); sy = sum(L[k] * math.sin(2 * _angle(ring, k)) for k in range(n))
+        sx = sum(L[k] * math.cos(2 * _angle(ring, k)) for k in range(n))
+        sy = sum(L[k] * math.sin(2 * _angle(ring, k)) for k in range(n))
         long_axis = math.atan2(sy, sx) / 2
         box = Polygon(ring).minimum_rotated_rectangle
         if box.geom_type == 'Polygon':
             c = list(box.exterior.coords)
             k = max((0, 1), key=lambda i: math.dist(c[i], c[i + 1]))
             long_axis = math.atan2(c[k + 1][1] - c[k][1], c[k + 1][0] - c[k][0])
-    along = [abs(math.cos(_angle(ring, k) - long_axis)) > .7 for k in range(n)]
-    if shape in ('skillion', 'lean_to'):                                # one side: the longest free edge along the building
+    along = [abs(math.cos(_angle(ring, k) - long_axis)) > 0.7 for k in range(n)]
+    if shape in ('skillion', 'lean_to'):  # one side: the longest free edge along the building
         q = [k for k in range(n) if along[k] and free_edges[k]] or [k for k in range(n) if free_edges[k]]
         if not q:
             return [0] * n
         best = max(q, key=lambda k: math.dist(ring[k], ring[(k + 1) % n]))
         a = _angle(ring, best)
-        return [int(k in q and math.cos(_angle(ring, k) - a) > .9) for k in range(n)]
+        return [int(k in q and math.cos(_angle(ring, k) - a) > 0.9) for k in range(n)]
     return [int(f and a) for f, a in zip(free_edges, along)]
 
 
@@ -427,23 +484,31 @@ def split_holes(P, cost=lambda p: 0.0):
     if not P.interiors:
         return [P]
     from shapely.ops import split
+
     x0, y0, x1, y1 = P.bounds
     R = 2 * math.hypot(x1 - x0, y1 - y0)
     ring = list(P.exterior.coords)[:-1]
-    main = [_angle(ring, k) for k in sorted(range(len(ring)), key=lambda k: -math.dist(ring[k], ring[(k + 1) % len(ring)]))[:3]]
+    main = [
+        _angle(ring, k)
+        for k in sorted(range(len(ring)), key=lambda k: -math.dist(ring[k], ring[(k + 1) % len(ring)]))[:3]
+    ]
     hole = max(P.interiors, key=lambda h: Polygon(h).area)
     c = Polygon(hole).representative_point()
     best = None
-    for a in [m + q for m in main for q in (0, math.pi / 2, .6, -.6)]:
+    for a in [m + q for m in main for q in (0, math.pi / 2, 0.6, -0.6)]:
         d = math.cos(a), math.sin(a)
         cut = LineString([(c.x - d[0] * R, c.y - d[1] * R), (c.x + d[0] * R, c.y + d[1] * R)])
         hits = cut.intersection(P)
         segs = [s for s in getattr(hits, 'geoms', [hits]) if s.geom_type == 'LineString']
-        bits = [g for g in split(P, cut).geoms if g.area > .5]
+        bits = [g for g in split(P, cut).geoms if g.area > 0.5]
         if len(bits) < 2:
             continue
-        thin = sum(1 for g in bits if g.buffer(-.4).is_empty)
-        k = sum(cost(p) for s in segs for p in (s.coords[0], s.coords[-1])) + 6 * thin + .05 * sum(s.length for s in segs)
+        thin = sum(1 for g in bits if g.buffer(-0.4).is_empty)
+        k = (
+            sum(cost(p) for s in segs for p in (s.coords[0], s.coords[-1]))
+            + 6 * thin
+            + 0.05 * sum(s.length for s in segs)
+        )
         if best is None or k < best[0]:
             best = (k, bits)
     if best is None:

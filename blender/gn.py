@@ -7,11 +7,20 @@
 
 Sockets are wrapped in `S`, which overloads + - * / so that field math reads like Python.
 """
+
 import bpy
 
-SOCK = {'GEO': 'NodeSocketGeometry', 'FLOAT': 'NodeSocketFloat', 'INT': 'NodeSocketInt',
-        'VEC': 'NodeSocketVector', 'BOOL': 'NodeSocketBool', 'MAT': 'NodeSocketMaterial',
-        'ROT': 'NodeSocketRotation', 'OBJ': 'NodeSocketObject', 'COLL': 'NodeSocketCollection'}
+SOCK = {
+    'GEO': 'NodeSocketGeometry',
+    'FLOAT': 'NodeSocketFloat',
+    'INT': 'NodeSocketInt',
+    'VEC': 'NodeSocketVector',
+    'BOOL': 'NodeSocketBool',
+    'MAT': 'NodeSocketMaterial',
+    'ROT': 'NodeSocketRotation',
+    'OBJ': 'NodeSocketObject',
+    'COLL': 'NodeSocketCollection',
+}
 
 
 def _alive(s):
@@ -54,35 +63,73 @@ class S:
             return self.t.vmath(op, a, b)
         return self.t.math(op, a, b)
 
-    def __add__(self, o): return self._bin('ADD', o)
-    def __radd__(self, o): return self._bin('ADD', o, True)
-    def __sub__(self, o): return self._bin('SUBTRACT', o)
-    def __rsub__(self, o): return self._bin('SUBTRACT', o, True)
-    def __mul__(self, o): return self._bin('MULTIPLY', o)
-    def __rmul__(self, o): return self._bin('MULTIPLY', o, True)
-    def __truediv__(self, o): return self._bin('DIVIDE', o)
-    def __rtruediv__(self, o): return self._bin('DIVIDE', o, True)
-    def __neg__(self): return self * -1.0
+    def __add__(self, o):
+        return self._bin('ADD', o)
+
+    def __radd__(self, o):
+        return self._bin('ADD', o, True)
+
+    def __sub__(self, o):
+        return self._bin('SUBTRACT', o)
+
+    def __rsub__(self, o):
+        return self._bin('SUBTRACT', o, True)
+
+    def __mul__(self, o):
+        return self._bin('MULTIPLY', o)
+
+    def __rmul__(self, o):
+        return self._bin('MULTIPLY', o, True)
+
+    def __truediv__(self, o):
+        return self._bin('DIVIDE', o)
+
+    def __rtruediv__(self, o):
+        return self._bin('DIVIDE', o, True)
+
+    def __neg__(self):
+        return self * -1.0
 
     # comparisons -> bool fields
-    def gt(self, o): return self.t.cmp('GREATER_THAN', self, o)
-    def lt(self, o): return self.t.cmp('LESS_THAN', self, o)
-    def ge(self, o): return self.t.cmp('GREATER_EQUAL', self, o)
-    def le(self, o): return self.t.cmp('LESS_EQUAL', self, o)
-    def eq(self, o, eps=0.001): return self.t.cmp('EQUAL', self, o, eps=eps)
-    def ne(self, o, eps=0.001): return self.t.cmp('NOT_EQUAL', self, o, eps=eps)
+    def gt(self, o):
+        return self.t.cmp('GREATER_THAN', self, o)
+
+    def lt(self, o):
+        return self.t.cmp('LESS_THAN', self, o)
+
+    def ge(self, o):
+        return self.t.cmp('GREATER_EQUAL', self, o)
+
+    def le(self, o):
+        return self.t.cmp('LESS_EQUAL', self, o)
+
+    def eq(self, o, eps=0.001):
+        return self.t.cmp('EQUAL', self, o, eps=eps)
+
+    def ne(self, o, eps=0.001):
+        return self.t.cmp('NOT_EQUAL', self, o, eps=eps)
 
     # bool ops
-    def __and__(self, o): return self.t.bmath('AND', self, o)
-    def __or__(self, o): return self.t.bmath('OR', self, o)
-    def __invert__(self): return self.t.bmath('NOT', self)
+    def __and__(self, o):
+        return self.t.bmath('AND', self, o)
+
+    def __or__(self, o):
+        return self.t.bmath('OR', self, o)
+
+    def __invert__(self):
+        return self.t.bmath('NOT', self)
 
     @property
-    def x(self): return self.t.sep(self)[0]
+    def x(self):
+        return self.t.sep(self)[0]
+
     @property
-    def y(self): return self.t.sep(self)[1]
+    def y(self):
+        return self.t.sep(self)[1]
+
     @property
-    def z(self): return self.t.sep(self)[2]
+    def z(self):
+        return self.t.sep(self)[2]
 
 
 class N:
@@ -223,11 +270,20 @@ class Tree:
     def clamp(self, v, lo, hi):
         return self.n('ShaderNodeClamp', {'Value': v, 'Min': lo, 'Max': hi})[0]
 
-    def floor(self, v): return self.math('FLOOR', v)
-    def maxf(self, a, b): return self.math('MAXIMUM', a, b)
-    def minf(self, a, b): return self.math('MINIMUM', a, b)
-    def atan2(self, y, x): return self.math('ARCTAN2', y, x)
-    def mod(self, a, b): return self.math('FLOORED_MODULO', a, b)
+    def floor(self, v):
+        return self.math('FLOOR', v)
+
+    def maxf(self, a, b):
+        return self.math('MAXIMUM', a, b)
+
+    def minf(self, a, b):
+        return self.math('MINIMUM', a, b)
+
+    def atan2(self, y, x):
+        return self.math('ARCTAN2', y, x)
+
+    def mod(self, a, b):
+        return self.math('FLOORED_MODULO', a, b)
 
     def rand(self, lo=0.0, hi=1.0, id=None, seed=0, typ='FLOAT'):
         nd = self.n('FunctionNodeRandomValue', None, data_type=typ)
@@ -378,5 +434,6 @@ class Tree:
 
     def line_points(self, count, start, offset):
         """mesh line of `count` points, start + i*offset"""
-        return self.n('GeometryNodeMeshLine', {'Count': count, 'Start Location': start, 'Offset': offset},
-                      mode='OFFSET')[0]
+        return self.n(
+            'GeometryNodeMeshLine', {'Count': count, 'Start Location': start, 'Offset': offset}, mode='OFFSET'
+        )[0]

@@ -5,6 +5,7 @@ Input Points: one vertex per prop at its final position (z already on the street
 k (kind), v (variant), yaw, s (scale). The output stays INSTANCES (not realized): the glTF exporter
 (export_gn_mesh) then writes every kit once as a mesh and one node per prop, and Godot shares the mesh.
 """
+
 import props_kits as PK
 from gn import Tree
 

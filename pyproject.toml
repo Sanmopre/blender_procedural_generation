@@ -1,0 +1,7 @@
+# Settings of the tools that check the Python code. `python tests/check.py` runs all of them.
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.format]
+quote-style = "single"

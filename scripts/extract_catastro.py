@@ -5,12 +5,14 @@ the CRS of the tileset, the DEM and the OSM extraction.
 
 Usage: python extract_catastro.py <zip> <cx> <cy> <half_size_m> <out.json>
 """
+
 import sys, os, re, json, zipfile, io
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from utm import zone_to_zone
 
 ZIP, CX, CY, HALF, OUT = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]), sys.argv[5]
-ZONE = 30            # source UTM zone, from the GML srsName (EPSG:258zz)
+ZONE = 30  # source UTM zone, from the GML srsName (EPSG:258zz)
 X0, X1, Y0, Y1 = CX - HALF, CX + HALF, CY - HALF, CY + HALF
 
 
@@ -23,6 +25,7 @@ def set_source_zone(zone):
     cs = [zone_to_zone(CX + sx * HALF, CY + sy * HALF, 30, zone) for sx in (-1, 1) for sy in (-1, 1)]
     X0, X1 = min(c[0] for c in cs) - 5, max(c[0] for c in cs) + 5
     Y0, Y1 = min(c[1] for c in cs) - 5, max(c[1] for c in cs) + 5
+
 
 RE_POS = re.compile(r'<gml:posList[^>]*>([^<]+)</gml:posList>')
 RE_EXT = re.compile(r'<gml:exterior>(.*?)</gml:exterior>', re.S)
@@ -121,12 +124,14 @@ for m in iter_members(zf, pname):
     ref = pid.split('_part')[0]
     if ref not in buildings:
         continue
-    buildings[ref]['parts'].append({
-        'id': pid,
-        'floors_above': int(tag(m, 'numberOfFloorsAboveGround') or 0),
-        'floors_below': int(tag(m, 'numberOfFloorsBelowGround') or 0),
-        'polys': polys(m),
-    })
+    buildings[ref]['parts'].append(
+        {
+            'id': pid,
+            'floors_above': int(tag(m, 'numberOfFloorsAboveGround') or 0),
+            'floors_below': int(tag(m, 'numberOfFloorsBelowGround') or 0),
+            'polys': polys(m),
+        }
+    )
     n += 1
 print('parts:', n, flush=True)
 

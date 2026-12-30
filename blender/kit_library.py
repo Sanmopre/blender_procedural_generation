@@ -2,12 +2,29 @@
 objects, one collection per level of detail. Children are named K0000, K0001... in the order of the spec list, so a
 Collection Info node with 'Pick Instance' finds kit i at index i in every collection.
 """
+
 import json, math
 import bpy, mathutils
 import materials, meshkit, facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, tree_kits, clutter_kits, shop_kits, shop_rooms
 from site_build import _import_model, _decimated
 
-KITS = {k: f for m in (facade_kits, street_kits, world_kits, nature_kits, vehicle_kits, place_kits, landmark_kits, people_kits, clutter_kits, shop_kits, shop_rooms) for k, f in m.KITS.items()}
+KITS = {
+    k: f
+    for m in (
+        facade_kits,
+        street_kits,
+        world_kits,
+        nature_kits,
+        vehicle_kits,
+        place_kits,
+        landmark_kits,
+        people_kits,
+        clutter_kits,
+        shop_kits,
+        shop_rooms,
+    )
+    for k, f in m.KITS.items()
+}
 _models = {}
 
 
@@ -18,7 +35,8 @@ def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None
         ob = _import_model(n, tmp)
         ob.data.transform(mathutils.Matrix.Rotation(math.pi if wall else 0.0, 4, 'Z'))
         co = [v.co for v in ob.data.vertices]
-        lo = [min(c[a] for c in co) for a in range(3)]; hi = [max(c[a] for c in co) for a in range(3)]
+        lo = [min(c[a] for c in co) for a in range(3)]
+        hi = [max(c[a] for c in co) for a in range(3)]
         t = (-(lo[0] + hi[0]) / 2, -lo[1] if wall else -(lo[1] + hi[1]) / 2, -lo[2])
         ob.data.transform(mathutils.Matrix.Translation(t))
         _models[n] = ob
@@ -26,7 +44,7 @@ def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None
     if lod == 2 and not far:
         return bpy.data.meshes.new('empty')
     ntri = sum(len(p.vertices) - 2 for p in src.data.polygons)
-    r = min(1.0, (tris / max(ntri, 1) if tris else ratio) * (1.0, .25, .05)[lod])
+    r = min(1.0, (tris / max(ntri, 1) if tris else ratio) * (1.0, 0.25, 0.05)[lod])
     r = min(1.0, max(r, 60 / max(ntri, 1)))
     ob = _decimated(src, 'tmp', r, tmp)
     me = ob.data

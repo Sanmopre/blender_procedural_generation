@@ -4,8 +4,10 @@ usage: extract_osm.py <pbf> <cx> <cy> <half> <out.json>
 Keeps: highway ways (+ tags), highway nodes (crossings, signals, lamps...), natural=tree, amenity/street furniture
 nodes, landuse/leisure/pedestrian areas.
 """
+
 import sys, json, os
 import osmium
+
 sys.path.insert(0, os.path.dirname(__file__))
 from utm import latlon_to_utm
 
@@ -53,6 +55,7 @@ h = H()
 h.apply_file(pbf, locations=True, idx='flex_mem')
 json.dump({'center_utm': [cx, cy], 'half': half, 'ways': h.ways, 'nodes': h.nodes}, open(out, 'w'))
 from collections import Counter
+
 print('ways', len(h.ways), 'nodes', len(h.nodes))
 print(Counter(w['tags'].get('highway', '-') for w in h.ways).most_common())
 print(Counter((k, v) for n in h.nodes for k, v in n['tags'].items() if k in KEEP_NODE).most_common(25))

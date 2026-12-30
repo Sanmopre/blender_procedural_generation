@@ -1,4 +1,5 @@
 """Things written down in more than one place, and the parts of the interface that other repositories rely on."""
+
 import json, os, re, struct, subprocess, sys
 
 import district, hill, lod, share_textures, style_map
@@ -28,8 +29,12 @@ def test_every_style_is_in_the_documentation():
     names = {f[:-5] for f in os.listdir(os.path.join(ROOT, 'styles'))}
     for n in names:
         assert json.loads(read('styles', f'{n}.json'))['name'] == n
-        assert os.path.exists(os.path.join(ROOT, 'docs', 'styles', f'{n}.md')) and f'styles/{n}.md' in read('mkdocs.yml')
-        assert {f'{n}_{s}.jpg' for s in ('aerial', 'street', 'corner')} <= set(os.listdir(os.path.join(ROOT, 'docs', 'photos')))
+        assert os.path.exists(os.path.join(ROOT, 'docs', 'styles', f'{n}.md')) and f'styles/{n}.md' in read(
+            'mkdocs.yml'
+        )
+        assert {f'{n}_{s}.jpg' for s in ('aerial', 'street', 'corner')} <= set(
+            os.listdir(os.path.join(ROOT, 'docs', 'photos'))
+        )
 
 
 def test_every_asset_has_its_credit():
@@ -40,7 +45,9 @@ def test_every_asset_has_its_credit():
 
 
 def test_district_says_its_contract_and_refuses_another(tmp_path):
-    call = lambda *a: subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'district.py'), *map(str, a)], capture_output=True, text=True)
+    call = lambda *a: subprocess.run(
+        [sys.executable, os.path.join(ROOT, 'scripts', 'district.py'), *map(str, a)], capture_output=True, text=True
+    )
     assert call('--contract').stdout.strip() == str(district.CONTRACT)
     path = tmp_path / 'request.json'
     path.write_text(json.dumps({**hill.request(), 'contract': 0}))
@@ -49,14 +56,25 @@ def test_district_says_its_contract_and_refuses_another(tmp_path):
 
 
 def test_shared_textures_keep_pictures_and_geometry(tmp_path):
-    g = {'asset': {'version': '2.0'}, 'buffers': [{'byteLength': 16}],
-         'bufferViews': [{'buffer': 0, 'byteOffset': 0, 'byteLength': 5}, {'buffer': 0, 'byteOffset': 8, 'byteLength': 8}],
-         'images': [{'mimeType': 'image/png', 'bufferView': 0}], 'accessors': [{'bufferView': 1, 'componentType': 5126, 'count': 2, 'type': 'SCALAR'}]}
+    g = {
+        'asset': {'version': '2.0'},
+        'buffers': [{'byteLength': 16}],
+        'bufferViews': [
+            {'buffer': 0, 'byteOffset': 0, 'byteLength': 5},
+            {'buffer': 0, 'byteOffset': 8, 'byteLength': 8},
+        ],
+        'images': [{'mimeType': 'image/png', 'bufferView': 0}],
+        'accessors': [{'bufferView': 1, 'componentType': 5126, 'count': 2, 'type': 'SCALAR'}],
+    }
     for n in 'ab':
-        share_textures.write_glb(str(tmp_path / f'{n}.glb'), json.loads(json.dumps(g)), b'photo\0\0\0' + struct.pack('<2f', 1.5, -2))
+        share_textures.write_glb(
+            str(tmp_path / f'{n}.glb'), json.loads(json.dumps(g)), b'photo\0\0\0' + struct.pack('<2f', 1.5, -2)
+        )
         share_textures.share(str(tmp_path / f'{n}.glb'))
     pictures = os.listdir(tmp_path / 'textures')
     assert len(pictures) == 1 and (tmp_path / 'textures' / pictures[0]).read_bytes() == b'photo'
     h, blob = share_textures.read_glb(str(tmp_path / 'b.glb'))
     v = h['bufferViews'][h['accessors'][0]['bufferView']]
-    assert h['images'][0]['uri'] == f'textures/{pictures[0]}' and struct.unpack_from('<2f', blob, v.get('byteOffset', 0)) == (1.5, -2)
+    assert h['images'][0]['uri'] == f'textures/{pictures[0]}' and struct.unpack_from(
+        '<2f', blob, v.get('byteOffset', 0)
+    ) == (1.5, -2)
