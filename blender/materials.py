@@ -414,6 +414,7 @@ def build():
     M['signs'] = cutout('Sign_Works', os.path.join(CLUTTER, 'signs.png'), rough=.4, double=False)
     M['signs_back'] = cutout('Sign_Works_Back', os.path.join(CLUTTER, 'signs.png'), rough=.5, double=False, tint=(.10, .10, .10))
     M['net'] = decal('Plastic_Net', os.path.join(CLUTTER, 'net.png'), rough=.8)
+    M['net'].use_backface_culling = False                                # one sheet seen from both sides
     M['bike'] = [flat(f'Car_Bike_{n}', c, .28, .2) for n, c in (('Mint', (.22, .50, .42)), ('Red', (.45, .03, .025)), ('Black', (.018, .018, .02)), ('Cream', (.70, .62, .44)), ('Blue', (.04, .14, .36)), ('Orange', (.70, .22, .02)))]
     M['cardboard'] = flat('Render_Cardboard', (.40, .265, .15), .85)
     M['tape'] = flat('Plastic_Tape', (.50, .36, .20), .3)

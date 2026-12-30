@@ -8,7 +8,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'textures', 'generated', 'seen')
-VERSION = b'3'
+VERSION = b'4'
 # pieces with a wall behind them (y < 0): seen from in front of it only
 WALL = {'pane', 'frame', 'sill', 'surround', 'curtain', 'blind', 'shutters', 'reja', 'balcony', 'mirador', 'door', 'garage', 'aircon', 'awning', 'plate', 'lintel', 'lantern', 'shop_front', 'shop_room',
         'shop_sign', 'shop_blade', 'shop_awning', 'blade_sign', 'wall_lamp', 'wall_sign', 'wall_fan', 'louvre', 'light_band', 'steel_door', 'dock', 'canopy', 'house_door', 'plank_door', 'church_door',
@@ -71,6 +71,7 @@ def keep(vs, fs, solid, name):
             size = max((p - c).length for p in P)
             if size > .25:
                 pts += [c.lerp(p, .45) for p in P[:12]] + [c.lerp((p + q) / 2, .9) for p, q in zip(P[:12], P[1:13])]
+                e = 1 - .015 / size; pts += [c.lerp(p, e) for p in P[:12]] + [c.lerp((p + q) / 2, 1 - .015 / max((p + q - c * 2).length / 2, .03)) for p, q in zip(P[:12], P[1:12] + P[:1])]      # a large one may look out at its rim only
             see = False
             for p in pts:
                 D = low if p.z < .35 else dirs
