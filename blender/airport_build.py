@@ -14,11 +14,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(ROOT, 'blender'), os.path.join(ROOT, 'scripts')]
 import bpy
 import numpy as np
+import runner
+
+runner.packages('shapely')
 import shapely
 from mathutils import Matrix
 from shapely.geometry import LineString, Polygon, box
 from shapely.ops import polygonize, unary_union
-import aircraft_kits, airport_halls, airport_kits, airport_materials, kit_library, lod, materials, meshkit, people_kits, runner, surfaces
+import aircraft_kits, airport_halls, airport_kits, airport_materials, kit_library, lod, materials, meshkit, people_kits, surfaces
 from files import read_json
 from runner import log
 

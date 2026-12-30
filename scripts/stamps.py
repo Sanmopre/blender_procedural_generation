@@ -11,6 +11,10 @@ class _Bare(ast.NodeTransformer):
         super().generic_visit(node)
         if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef) and ast.get_docstring(node) is not None:
             node.body = node.body[1:] or [ast.Pass()]
+        if isinstance(node, ast.ImportFrom) and node.module in ('__future__', 'typing', 'collections.abc'):
+            return ast.Pass()
+        if isinstance(node, ast.If) and isinstance(node.test, ast.Name) and node.test.id == 'TYPE_CHECKING':
+            return ast.Pass()
         if isinstance(node, ast.FunctionDef):
             node.returns = None
         if isinstance(node, ast.arg):
@@ -30,7 +34,9 @@ def source_hash(paths: Iterable[str]) -> str:
         with open(p, 'rb') as f:
             data = f.read()
         if p.endswith('.py'):
-            data = ast.dump(_Bare().visit(ast.parse(data))).encode()
+            tree = _Bare().visit(ast.parse(data))
+            tree.body = [node for node in tree.body if not isinstance(node, ast.Pass)]
+            data = ast.dump(tree).encode()
         h.update(os.path.basename(p).encode() + b'\0' + hashlib.sha256(data).digest())
     return h.hexdigest()
 

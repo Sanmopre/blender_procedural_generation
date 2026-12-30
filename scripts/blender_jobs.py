@@ -1,6 +1,6 @@
 """Starts Blender for the blocks of a district or an airport, several at a time, and notices when one fails."""
 
-import concurrent.futures, importlib.util, os, shutil, subprocess, sys, time
+import concurrent.futures, importlib.util, os, shutil, subprocess, sys, sysconfig, time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -88,7 +88,12 @@ def build_one(start: Sequence[str], job: Job) -> None:
     with open(job.log, 'w', encoding='utf-8') as log:
         # (the pictures as they are: whoever makes the tiles compresses them once)
         r = subprocess.run(
-            [*start, '--', job.plan, base, '--no-webp'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False
+            [*start, '--', job.plan, base, '--no-webp'],
+            cwd=ROOT,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            check=False,
+            env={**os.environ, 'GENERATOR_PACKAGES': sysconfig.get_path('platlib')},  # (runner.packages)
         )
     for f in (base + '.blend', base + '.blend1'):
         if os.path.exists(f):
