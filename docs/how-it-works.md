@@ -73,6 +73,9 @@ it goes the way of real map data, through `scripts/district.py` and its GLB.
 A different look is reported and never fails: looks change on purpose. GitHub runs the same for every pull request and compares with
 the pictures of main, which it renews after every merge (branch `looks`). There is nothing to update by hand.
 
+`python tests/models.py [bench car ...]` photographs the single models, with the triangles of each level of detail and the share that
+nobody can see: `out/models/sheet_*.jpg`. `--lod 1` or `--lod 2` shows the lighter levels.
+
 ## Installing
 
 - Python 3.11 or later with `bpy` (Blender as a Python module), `numpy`, `scipy`, `shapely` and `pillow`

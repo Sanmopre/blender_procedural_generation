@@ -497,7 +497,7 @@ def stained(mk, M, w=1.2, h=4.4, z=2.6, rec=.35, i=0):
 @kit
 def church_door(mk, M, w=1.7, h=3.0):
     y = -.5; o = outline(w, h, 0, 'round', seg=14 if mk.lod == 0 else 8)
-    mk.prism(o, y, y + .06, M['fence_wood'][2]); mk.box(-w / 2 - .1, w / 2 + .1, -.5, .35, -.5, .02, M['granite'], .015)
+    mk.turned = True; mk.prism(o, y, y + .06, M['fence_wood'][2]); mk.turned = False; mk.box(-w / 2 - .1, w / 2 + .1, -.5, .35, -.5, .02, M['granite'], .015)
     if mk.lod < 2:
         for s in (-1, 1):
             for z in (.45, 1.25, 2.0):

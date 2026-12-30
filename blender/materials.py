@@ -257,7 +257,7 @@ def build():
         [pbr(f'Azulejo_{i}', f'azulejo_{i}', uv=0.56) for i in range(3)] + \
         [pbr('Limestone_Plinth', 'marble_01', uv=1.8), pbr('Granite_Polished', 'granite_tile_03', tint=(0.8, 0.8, 0.82), uv=1.8)]
     M['medianera'] = pbr('Medianera', 'grey_plaster_02', tint=(1.75, 1.62, 1.42), uv=4.5)
-    M['granite'] = M['dado'][0]
+    M['granite'] = pbr('Granite_Dressed', 'granite_tile_03', tint=(1.5, 1.6, 1.68), uv=2.6)      # steps, plinths, basins: sawn slabs
     M['stone'] = pbr('Stone_Trim', 'marble_01', tint=(0.98, 0.90, 0.76), uv=2.2)
     M['cornice'] = pbr('Cornice_White', 'beige_wall_001', tint=(1.1, 1.08, 1.02), uv=2.0)
     M['roof_tile'] = pbr('Roof_Tiles', 'clay_roof_tiles', uv=2.0)

@@ -122,12 +122,18 @@ def fountain_big(mk, M, r=2.6):
     mk.lathe([(.55, .1), (.55, .75), (.42, .82), (.26, .95), (.20, 1.25), (.27, 1.42), (.30, 1.50), (.62, 1.60), (1.05, 1.78), (1.10, 1.86), (1.02, 1.86), (.25, 1.74)], 0, 0, s, 24)
     mk.lathe([(.96, 1.78), (.99, 1.83)], 0, 0, M['water'], 24)
     mk.lathe([(.18, 1.7), (.13, 1.95), (.16, 2.2), (.12, 2.35), (.34, 2.48), (.52, 2.58), (.52, 2.63), (.10, 2.58), (.08, 2.8), (.13, 2.9), (.10, 3.02), (.02, 3.12)], 0, 0, s, 18)
-    k = 16 if mk.lod == 0 else 8 if mk.lod == 1 else 0
-    for i in range(k):                                                  # water threads
-        a = i * math.tau / k; c, q = math.cos(a), math.sin(a)
-        mk.tube([((1.08 + .34 * t) * c, (1.08 + .34 * t) * q, 1.84 - 1.28 * t * t) for t in (0, .25, .5, .75, 1)], .008, M['letters'], 4)
-        if i % 2 == 0:
-            mk.tube([((.51 + .22 * t) * c, (.51 + .22 * t) * q, 2.62 - .8 * t * t) for t in (0, .33, .66, 1)], .006, M['letters'], 4)
+    rnd = random.Random(5); near = mk.lod == 0; k = (16, 8, 0)[mk.lod]; n = 12 if near else 5
+
+    def thread(a, x0, dx, z0, dz, w):                                   # water that falls from the rim: a smooth bow that gets thinner, then drops
+        c, q = math.cos(a), math.sin(a); at = lambda t: ((x0 + dx * t) * c, (x0 + dx * t) * q, z0 + .012 * math.sin(math.pi * min(1, t * 3)) - dz * t * t)
+        end = rnd.uniform(.72, .9) if near else 1; T = [end * (j / n) for j in range(n + 1)]; m = 5 if near else 3; rings = []
+        for t in T:
+            x, y, z = at(t); r = w * (1.35 - .85 * t / end) * (1 + .18 * math.sin(t * 23 + a * 5) * near); rings.append([(x + r * math.cos(o) * c - r * math.sin(o) * q * 1.6, y + r * math.cos(o) * q + r * math.sin(o) * c * 1.6, z) for o in (e * math.tau / m for e in range(m))])
+        mk.skin(rings, M['letters'], crease=2.0)
+        for t in (end + (1 - end) * j / 4 for j in range(1, 4)) if near else (): x, y, z = at(t); mk.lathe([(.001, -w * 1.2), (w * .8, 0), (.001, w * 2)], x + rnd.uniform(-.008, .008), y + rnd.uniform(-.008, .008), M['letters'], 5, z=z)
+    for i in range(k):
+        a = i * math.tau / k; thread(a, 1.08, .34, 1.85, 1.28, .0075)
+        if i % 2 == 0: thread(a + .1, .51, .22, 2.63, .80, .0055)
 
 
 @kit
