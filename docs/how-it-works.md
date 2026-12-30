@@ -70,7 +70,7 @@ Different parts of one place can have different styles: see [Mix styles on a map
 
 ## In Godot
 
-`godot/styles_demo` is a small Godot 4.7 project that shows the full models one at a time. The import script
+`godot/styles_demo` is a small Godot 4.8 project that shows the full models one at a time. The import script
 `godot/procedural_buildings_import.gd` turns repeated pieces into MultiMeshes and sets the distances of the levels of detail: four for buildings (they
 change at 70, 180 and 500 m), three for trees and street things.
 The steps are in the project's README.

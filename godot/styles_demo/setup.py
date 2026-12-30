@@ -1,5 +1,5 @@
 """Fills this Godot project with the generated styles:  python godot/styles_demo/setup.py [style ...]
-Copies out/<style>.glb (made by scripts/generate.py) with its import settings; the styles share one folder of textures. Then open project.godot in Godot 4.7, or import with
+Copies out/<style>.glb (made by scripts/generate.py) with its import settings; the styles share one folder of textures. Then open project.godot in Godot 4.8, or import with
   godot --path godot/styles_demo --import          (not --headless: the import script needs a real renderer)
 """
 
