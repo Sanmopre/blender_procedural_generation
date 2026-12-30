@@ -79,6 +79,25 @@ def test_every_kit_of_the_library_is_known():
     assert {'w', 'h'} <= needed
 
 
+def test_the_lists_of_names_are_those_of_the_planners():
+    import facade, families, landmarks, shops
+
+    assert plans.names('family') == {*families.DEFAULTS, *facade.WALLS, *landmarks.FAMILIES}
+    assert plans.names('trade') == set(shops.TRADES)
+    assert {'asphalt', 'lawn', 'sidewalk'} <= plans.names('surface')
+
+
+def test_the_check_needs_nothing_that_blender_lacks():
+    """Blender's own Python has numpy, but no shapely, scipy or Pillow"""
+    code = (
+        'import sys; sys.path.insert(0, "scripts")\n'
+        'for m in ("shapely", "scipy", "PIL"): sys.modules[m] = None\n'
+        'import plans\n'
+        'for k in ("family", "trade", "species", "surface", "kit", "look"): assert plans.names(k), k\n'
+    )
+    assert step('-c', code).stderr == ''
+
+
 def step(*a):
     return subprocess.run(
         [sys.executable, *map(str, a)], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', check=False

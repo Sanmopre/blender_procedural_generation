@@ -660,27 +660,36 @@ def kits() -> dict[str, tuple[frozenset[str], frozenset[str], bool]]:
     return out
 
 
+def _written(module: str, name: str) -> frozenset[str]:
+    """the keys of a table at the top of a file of scripts/, or the first words of the rows of a list"""
+    with open(os.path.join(ROOT, 'scripts', f'{module}.py'), encoding='utf-8') as f:
+        tree = ast.parse(f.read())
+    for n in tree.body:
+        if isinstance(n, ast.AnnAssign) and getattr(n.target, 'id', '') == name or isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == name:
+            v = n.value
+        else:
+            continue
+        if isinstance(v, ast.Call):  # dict(bar=..., cafe=...)
+            return frozenset(k.arg for k in v.keywords if k.arg)
+        rows = v.keys if isinstance(v, ast.Dict) else [r.elts[0] if isinstance(r, ast.Tuple) else r for r in v.elts]  # type: ignore[union-attr]
+        return frozenset(str(r.value) for r in rows if isinstance(r, ast.Constant))
+    raise LookupError(f'no {name} in {module}.py')
+
+
 @functools.cache
 def names(kind: str) -> frozenset[str]:
     """the words that a key or a value of this kind may be"""
+    # read from the text of the planners, not imported: Blender's own Python has no shapely
     if kind == 'family':
-        import facade, families, landmarks
-
-        return frozenset({*families.DEFAULTS, *facade.WALLS, *landmarks.FAMILIES})
+        return _written('families', 'DEFAULTS') | _written('facade', 'WALLS') | _written('landmarks', 'FAMILIES')
     if kind == 'trade':
-        import shops
-
-        return frozenset(shops.TRADES)
+        return _written('shops', 'TRADES')
     if kind == 'species':
         import tree_table
 
         return frozenset(tree_table.SPECIES)
     if kind == 'surface':
-        with open(os.path.join(ROOT, 'blender', 'site_tree.py'), encoding='utf-8') as f:
-            for n in ast.parse(f.read()).body:
-                if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'CLASSES':
-                    return frozenset(row[0] for row in ast.literal_eval(n.value))
-        raise LookupError('no CLASSES in blender/site_tree.py')
+        return _written(os.path.join('..', 'blender', 'site_tree'), 'CLASSES')
     if kind == 'kit':
         return frozenset(kits())
     if kind == 'look':
