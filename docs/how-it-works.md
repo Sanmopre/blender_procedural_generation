@@ -87,8 +87,9 @@ python tests/looks.py urban hill --against out/before     # after it: out/looks/
 
 `tests/looks.py` builds the test scenes, stops at what is broken (missing walls, pieces that cut each other, black or pink
 pictures, a model without one of its levels of detail) and shows every photo before and now, with the triangles of each level. The
-scenes are the eight styles and `hill`, a small invented place on a steep street with a church, a courtyard and a large building:
-it goes the way of real map data, through `scripts/district.py` and its GLB.
+scenes are the eight styles, `hill`, a small invented place on a steep street with a church, a courtyard and a large building, and
+`airport`, a small invented airport. The last two go the way of real map data, through `scripts/district.py` and
+`scripts/airport.py`, to their GLB.
 
 A different look is reported and never fails: looks change on purpose. GitHub runs the same for every pull request and compares with
 the pictures of main, which it renews after every merge (branch `looks`). There is nothing to update by hand.
@@ -98,7 +99,7 @@ nobody can see: `out/models/sheet_*.jpg`. `--lod 1` or `--lod 2` shows the light
 
 ## Installing
 
-- Python 3.11 or later with `bpy` (Blender as a Python module), `numpy`, `scipy`, `shapely` and `pillow`
+- Python 3.13 with `bpy` (Blender as a Python module), `numpy`, `scipy`, `shapely` and `pillow`
 - `python scripts/assets.py` downloads the textures and models, `python scripts/make_textures.py` makes the derived ones
 - Node 20 or later for the web models: `npm install` in `web/`
 - These pages: `git submodule update --init submodules/talos-style` for their look, `pip install -r docs/requirements.txt`, then `mkdocs serve`

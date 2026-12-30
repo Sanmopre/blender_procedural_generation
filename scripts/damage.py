@@ -477,7 +477,7 @@ class Damaged:
     """distance to the hole, in parts of its size: below 0 is gone"""
 
     def __init__(self, house):
-        """chooses where the house was hit: on its longest front towards a street"""
+        """chooses where the house was hit: on its largest front with windows and other pieces"""
         rng = np.random.default_rng(house.seed)
         self.house = house
         l, a, b, n, h = house.fronts[0]
