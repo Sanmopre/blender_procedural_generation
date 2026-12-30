@@ -6,10 +6,11 @@ looking at the facade), +Y outward, +Z up. mk.lod: 0 close, 1 lighter, 2 flat sh
 wall; mk.mid marks the richer version of 2, for middle distances: frames, surrounds, sills and hoods without depth in the wall.
 """
 
+from collections.abc import Callable
 import math, random
 
 R = 0.20  # window reveal
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

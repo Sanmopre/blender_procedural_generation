@@ -26,7 +26,7 @@ def at_once() -> int:
 
         s = Status()
         s.length = ctypes.sizeof(Status)
-        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s))
+        ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s))  # type: ignore[attr-defined]
         free = s.total / 1e9
     return max(1, min((os.cpu_count() or 2) // 2, int(free / MEMORY)))
 
@@ -85,10 +85,10 @@ def build_one(start: Sequence[str], job: Job) -> None:
     for f in (job.glb, job.done, base + '.report.json'):
         if os.path.exists(f):
             os.remove(f)
-    with open(job.log, 'w', encoding='utf-8') as f:
+    with open(job.log, 'w', encoding='utf-8') as log:
         # (the pictures as they are: whoever makes the tiles compresses them once)
         r = subprocess.run(
-            [*start, '--', job.plan, base, '--no-webp'], cwd=ROOT, stdout=f, stderr=subprocess.STDOUT, check=False
+            [*start, '--', job.plan, base, '--no-webp'], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False
         )
     for f in (base + '.blend', base + '.blend1'):
         if os.path.exists(f):

@@ -12,7 +12,7 @@ The output has a node B_<ref>_<state> (extras: state) for each building, with a 
 of the block. The same building always breaks in the same way.
 """
 
-import hashlib, json, math, os, sys, zlib
+import hashlib, json, math, os, sys, time, zlib
 
 import numpy as np
 from shapely import STRtree
@@ -1125,9 +1125,14 @@ def run(glb, plan, site, out, only=None, states=STATES):
     return n
 
 
-if __name__ == '__main__':
-    import time
-
+def main():
+    if len(sys.argv) not in (5, 6):
+        sys.exit(__doc__)
     t0 = time.time()
-    extra = sys.argv[5].split(',') if len(sys.argv) > 5 else None
-    print(run(*sys.argv[1:5], only=extra), 'versions', f'{time.time() - t0:.0f} s')
+    model, plan, site, out = sys.argv[1:5]
+    only = sys.argv[5].split(',') if len(sys.argv) > 5 else None
+    print(run(model, plan, site, out, only=only), 'versions', f'{time.time() - t0:.0f} s')
+
+
+if __name__ == '__main__':
+    main()

@@ -10,7 +10,7 @@ A form: (kind of crown, height, radius, height of the lowest boughs, radius of t
 
 import math
 
-SPECIES = {
+SPECIES: dict[str, dict] = {
     'plane': dict(
         leaf='plane',
         spray=0.95,

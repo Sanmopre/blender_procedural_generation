@@ -19,6 +19,21 @@ Before anything is placed, `blender/collisions.py` compares the real shapes of a
 signs, tables, cars, trees. A piece that touches another one is moved a little, and left out if there is no free spot. The build
 then checks the result again and names whatever still overlaps.
 
+## Mistakes stop the build
+
+The files between the steps have fixed names and types (`scripts/plans.py`). Every step checks what it reads and what it writes, so a
+misspelled word stops it and says where it stands, instead of leaving out a balcony:
+
+```text
+styles/my_town.json is not right:
+  street.balconys: there is no such key
+  layout.corners.ne.things[2]: the kit bench has no parameter colour
+```
+
+A piece is a name and its parameters, and both are compared with the function that models it. Files are written beside their place and
+moved there when they are whole, so a stop never leaves half a file. When a step fails, or Blender does, the exit code is 1, no
+model is left behind that looks finished, and the same call goes on where it stopped.
+
 ## One copy of every texture
 
 The styles use many of the same materials. `scripts/share_textures.py` takes the pictures out of the models and names each one by
@@ -36,6 +51,9 @@ They are buildings of the right kind, not copies of the real ones.
 
 On steep ground the doors stand on the pavement and the plinth steps down with the street. Public stairs, bridges and retaining
 walls are built where the map and the heights ask for them.
+
+The planners and the build are classes whose `run()` lists the steps in order: `TownPlanner` in `scripts/prep.py`, `SitePlanner` in
+`scripts/prep_site.py` and `TownBuilder` in `blender/build.py`. Each step can be called, and tested, by itself.
 
 `scripts/district.py` does it for other programs, such as a tileset pipeline, and for places of any size. The whole place is planned
 once: what every building looks like, the pavements, where each tree and bench stands. Then the plan is cut in blocks of about 100 m
@@ -60,7 +78,9 @@ The steps are in the project's README.
 ## Checking a change
 
 ```bash
-python -m pytest tests                                    # seconds, without Blender: every style up to the planned pieces
+pip install -r requirements-dev.txt                       # once
+python tests/check.py --fix                               # one way to write the code, usual mistakes, types
+python -m pytest -n 4 tests                               # a minute, without Blender: every style up to the planned pieces
 python tests/looks.py urban hill --out out/before         # before your change
 python tests/looks.py urban hill --against out/before     # after it: out/looks/report.html
 ```

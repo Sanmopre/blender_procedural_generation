@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 import shop_atlas as A
 import people_kits
 
-_goods = {}
+_goods: dict = {}
 
 
 def scanned(name, lod):

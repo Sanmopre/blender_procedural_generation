@@ -4,13 +4,14 @@ long one, in the coordinates of its spec (scripts/airport_plan.py writes them); 
 
 A wall is drawn in its own frame: X along it from its end back to its start, +Y outwards, Z up (as in blender/facade_kits.py)."""
 
+from collections.abc import Callable
 import math, random
 import mathutils, shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from meshkit import Mesh
 import airport_kits as AK, people_kits, world_kits
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

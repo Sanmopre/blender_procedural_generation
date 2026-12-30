@@ -1,10 +1,11 @@
 """Facade and roof pieces of the building families in scripts/families.py, built with meshkit.
 Origin on the wall plane, +X along the wall, +Y outwards, +Z up (roof pieces: on the roof, centred)."""
 
+from collections.abc import Callable
 import math, random
 from facade_kits import P3, outline
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

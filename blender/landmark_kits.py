@@ -1,10 +1,11 @@
 """Pieces of landmarks (scripts/landmarks.py) and of tiled roofs (scripts/roofs.py), built with meshkit.
 Wall pieces: origin on the wall plane, +X along the wall, +Y outwards, +Z up. Roof pieces: +Y points down the slope."""
 
+from collections.abc import Callable
 import math
 from facade_kits import P3, outline
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

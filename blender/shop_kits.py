@@ -1,12 +1,13 @@
 """Shop fronts, signs, awnings and what shops put out on the pavement (planned by scripts/shops.py and scripts/street_life.py; the rooms
 behind the glass are in shop_rooms.py). Frame of every piece: +X along the wall, +Y towards the street, +Z up, y 0 = the wall."""
 
+from collections.abc import Callable
 import math, random
 import meshkit
 from facade_kits import outline, P3
 from shop_goods import Room, A, size
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

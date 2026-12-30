@@ -2,13 +2,14 @@
 scripts/facade.py say where it goes. Origin on the ground (wires: at the fixing height; paint and paper: on the wall, bottom centre).
 Two-wheelers point to +X; what leans on a wall or faces the street looks to +Y."""
 
+from collections.abc import Callable
 import math, os, random, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'scripts'))
 import clutter_atlas as atlas
 from vehicle_kits import loft
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

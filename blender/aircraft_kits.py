@@ -2,10 +2,11 @@
 is where the stop bar of a stand is; the nose towards +Y. No type of any maker is copied exactly, and the airlines are invented
 (scripts/airport_textures.py paints the skins). Four levels of detail: mk.lod 0 to 3."""
 
+from collections.abc import Callable
 import math
 from vehicle_kits import loft
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

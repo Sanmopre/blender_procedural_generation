@@ -1,10 +1,11 @@
 """Street elements built with meshkit (see scripts/furniture.py for where they go).
 Origin at ground level, +Z up, +X along the street, +Y towards the street from a wall."""
 
+from collections.abc import Callable
 import math, random
 from facade_kits import scroll
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

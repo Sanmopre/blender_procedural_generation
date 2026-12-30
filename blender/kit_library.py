@@ -25,7 +25,7 @@ KITS = {
     )
     for k, f in m.KITS.items()
 }
-_models = {}
+_models: dict = {}
 
 
 def _model(M, lod, n, ratio=1.0, yaw=0.0, s=1.0, wall=False, far=True, tris=None):

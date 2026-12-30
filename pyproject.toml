@@ -23,3 +23,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "blender/*" = ["SIM118"]  # objects of Blender have keys(), and cannot be gone through without it
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = "scripts:blender"
+ignore_missing_imports = true      # bpy and mathutils bring no types, and the check runs without Blender
+check_untyped_defs = false

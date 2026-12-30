@@ -52,11 +52,11 @@ def _tex(tex, key):
 
 
 # meters covered by one UV unit, per material (used by the GN UV pass)
-UV_SCALE = {}
+UV_SCALE: dict = {}
 AGED = {
     f[:-9] for f in (os.listdir(TEX) if os.path.isdir(TEX) else []) if f.startswith('aged_') and f.endswith('_diff.jpg')
 }
-CLASSIC = {}  # the ones used by the older node kits (props_kits.py)
+CLASSIC: dict = {}  # the ones used by the older node kits (props_kits.py)
 
 
 def _img(path, non_color=False):

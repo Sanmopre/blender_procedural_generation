@@ -1,10 +1,11 @@
 """Cars, trucks, boats and yard machines. Origin on the ground (boats: waterline), length along Y, front towards +Y."""
 
+from collections.abc import Callable
 import math
 from pathlib import Path
 import numpy as np
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 DIR = Path(__file__).resolve().parent.parent / 'assets' / 'vehicles'
 
 
@@ -197,7 +198,7 @@ PARTS = [
     'light',
     'seat',
 ]  # scripts/make_vehicles.py
-_file = {}
+_file: dict = {}
 
 
 def vehicle(mk, M, name, paint, plate=0, at=(0, 0, 0), swap=None, scale=(1, 1, 1)):

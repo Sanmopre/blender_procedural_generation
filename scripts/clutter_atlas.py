@@ -2,7 +2,8 @@
 wide it is in the street. Used by the painter, by the planners and by blender/clutter_kits.py."""
 
 SIZE = {'graffiti': (2048, 2048), 'posters': (2048, 2048), 'signs': (1024, 1024)}
-CELL, WIDTH = {}, {}  # name: (picture, x, y, w, h) in pixels from the top left; metres
+CELL: dict[str, tuple[str, int, int, int, int]] = {}  # name: (picture, x, y, w, h) in pixels from the top left
+WIDTH: dict[str, float] = {}  # metres
 
 
 def _row(pic, names, x, y, w, h, metres):

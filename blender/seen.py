@@ -110,7 +110,7 @@ DIRS = [
     for i in range(_n)
     for z in [1 - (2 * i + 1) / _n]
 ]
-_clear = {}
+_clear: dict = {}
 
 
 def clear(m):

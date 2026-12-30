@@ -2,11 +2,12 @@
 engines, cones, floodlight masts, signs, lights and aerials. Machines: origin on the ground in the middle, front towards +Y (SIZE has the
 ground each one takes, for the plan). mk.lod 0 to 2, the big ones 0 to 3."""
 
+from collections.abc import Callable
 import math
 from vehicle_kits import loft, wheel
 from meshkit import Mesh, round_poly
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 SIZE = {  # width and length on the ground
     'pushback': (2.7, 6.0),
     'bag_tug': (1.4, 2.9),

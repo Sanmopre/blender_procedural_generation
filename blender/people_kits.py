@@ -1,13 +1,14 @@
 """People in the streets: the figures of assets/people (scripts/make_people.py) in changing clothes. Origin on the ground
 between the feet (seated ones: below the hips), looking towards +Y."""
 
+from collections.abc import Callable
 import json
 from pathlib import Path
 import numpy as np
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 DIR = Path(__file__).resolve().parent.parent / 'assets' / 'people'
-_file = {}
+_file: dict = {}
 
 # what the figures wear: parts of a figure -> names in M['wear'], one row per variant c
 TOPS = {

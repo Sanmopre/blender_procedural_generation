@@ -1,9 +1,10 @@
 """Shrubs, hedges, crops, tree pits (the trees themselves: tree_kits.py): leaves as textured cards whose normals point out of the crown, so that the
 light falls on the whole crown and not on every card. Origin on the ground."""
 
+from collections.abc import Callable
 import math, random
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):

@@ -1,10 +1,11 @@
 """Things that stand around in the styles: streets, gardens, villages, yards, beach. Origin on the ground, +Y = front."""
 
+from collections.abc import Callable
 import math, random
 from street_kits import _cloth
 from vehicle_kits import loft
 
-KITS = {}
+KITS: dict[str, Callable] = {}
 
 
 def kit(f):
