@@ -1192,6 +1192,7 @@ def cable_span(mk: Mesh, M: dict, L: float = 8.0, n: int = 2, dz: float = 0.0, s
     a = L - 0.28
     for i in range(n):
         g = a * rnd.uniform(0.018, 0.045)
+        mk.swing = lambda x, y, z, g=g: (4 * g * max(0.0, (x / a + 0.5) * (0.5 - x / a)), 0.0)
         w = rnd.uniform(-0.03, 0.03)
         if i == 0:  # two strands wound around each other
             P = curve(a, g, dz, (48, 12, 4)[mk.lod])
@@ -1202,24 +1203,28 @@ def cable_span(mk: Mesh, M: dict, L: float = 8.0, n: int = 2, dz: float = 0.0, s
                         for j, (x, y, z) in enumerate(P)
                     ],
                     0.010 if mk.lod == 0 else 0.016,
-                    c,
+                    M['cable_hung'],
                     5,
                 )
         else:
-            mk.tube(curve(a, g, dz, k, w, -0.02 * i), 0.0065, c, 4)
+            mk.tube(curve(a, g, dz, k, w, -0.02 * i), 0.0065, M['cable_hung'], 4)
 
 
 @kit
 def pole_wires(mk: Mesh, M: dict, L: float = 28.0, n: int = 3, tel: float = 1, dz: float = 0.0) -> None:
     """conductors between two utility poles, z 0 = the insulators"""
     k = (20, 10, 5)[mk.lod]
+    mk.swing = lambda x, y, z: (L * 0.064 * max(0.0, (x / L + 0.5) * (0.5 - x / L)), 0.0)
     for i in range(n):
         mk.tube(
-            curve(L, L * 0.014, dz, k, (i - (n - 1) / 2) * 0.62, 0.0), 0.007 if mk.lod < 2 else 0.012, M['cable'], 5
+            curve(L, L * 0.014, dz, k, (i - (n - 1) / 2) * 0.62, 0.0),
+            0.007 if mk.lod < 2 else 0.012,
+            M['cable_hung'],
+            5,
         )
     if tel:
         for y, z, r in ((0.0, -1.25, 0.017), (0.05, -1.42, 0.010)):
-            mk.tube(curve(L, L * 0.018, dz, k, y + 0.14, z), r, M['cable'], 5)
+            mk.tube(curve(L, L * 0.018, dz, k, y + 0.14, z), r, M['cable_hung'], 5)
 
 
 @kit

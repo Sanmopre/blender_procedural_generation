@@ -534,6 +534,44 @@ def build():
         flat('Cloth_Teal', (0.06, 0.32, 0.30), 0.9),
         flat('Cloth_Green', (0.02, 0.27, 0.10), 0.9),
     ]
+
+    # what moves by itself: extras.motion and extras.motion_values of the glTF materials (docs of spain_tileset_generator,
+    # guide/moving.md). Hung things are plain: their texture coordinates say how far each point swings
+    def moving(m: bpy.types.Material, kind: str, *values: float) -> bpy.types.Material:
+        m['motion'] = kind
+        if values:
+            m['motion_values'] = [float(v) for v in values]
+        return m
+
+    M['cloth_hung'] = [
+        moving(flat('Cloth_Hung_' + n, c, 0.9, plain=True), 'hang', 8.0, 0.10, 1.0)
+        for n, c in (
+            ('White', (0.82, 0.82, 0.80)),
+            ('Blue', (0.10, 0.20, 0.42)),
+            ('Red', (0.52, 0.07, 0.07)),
+            ('Yellow', (0.80, 0.55, 0.08)),
+            ('Teal', (0.06, 0.32, 0.30)),
+            ('Green', (0.02, 0.27, 0.10)),
+        )
+    ]
+    M['cable_hung'] = moving(flat('Cable_Hung', (0.012, 0.012, 0.012), 0.6, plain=True), 'hang', 2.5, 0.0, 1.0)
+    M['line_hung'] = moving(flat('Cable_Hung_White', (0.92, 0.9, 0.82), 0.35, plain=True), 'hang', 8.0, 0.0, 1.0)
+    M['water_jet'] = moving(flat('Water_Jet', (0.80, 0.84, 0.85), 0.1, plain=True), 'jet', 1.3)
+    M['flue'] = moving(flat('Concrete_Flue', (0.01, 0.01, 0.01), 0.95, plain=True), 'smoke', 0.6)
+    M['flue_home'] = moving(flat('Concrete_Flue_Home', (0.01, 0.01, 0.01), 0.95, plain=True), 'smoke', 0.12, 1.0)
+    # the lamps of traffic lights: red, amber, green, stop, walk. Without a client that switches them, red and walk are on
+    M['signal_lamp'] = [
+        moving(flat('Signal_Lamp_' + n, c, 0.25, plain=True), 'signal', i)
+        for i, (n, c) in enumerate(
+            (
+                ('Red', (0.75, 0.03, 0.02)),
+                ('Amber', (0.10, 0.045, 0.005)),
+                ('Green', (0.004, 0.045, 0.02)),
+                ('Stop', (0.07, 0.005, 0.004)),
+                ('Walk', (0.01, 0.55, 0.20)),
+            )
+        )
+    ]
     M['wear'] = {
         n: flat('Wear_' + n.title(), c, 0.9)
         for n, c in dict(
@@ -629,7 +667,7 @@ def build():
     ]
     M['leaves'] = cutout('Fallen_Leaves', os.path.join(GEN, 'leaves.png'), rough=0.85)
     M['bronze'] = flat('Bronze', (0.16, 0.12, 0.07), 0.42, 0.9)
-    M['water'] = flat('Fountain_Water', (0.05, 0.12, 0.13), 0.03, 0.2)
+    M['water'] = moving(flat('Fountain_Water', (0.05, 0.12, 0.13), 0.03, 0.2), 'ripples')
     M['grass'] = pbr('Grass', 'leafy_grass', uv=3.0)
     M['dirt'] = pbr('Ground_Dirt', 'park_dirt', tint=(0.85, 0.8, 0.75), uv=4.0)
 

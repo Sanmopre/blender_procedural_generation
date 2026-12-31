@@ -76,6 +76,15 @@ request leaves them out.
 
 Different parts of one place can have different styles: see [Mix styles on a map](area-types.md).
 
+## Things that move
+
+Washing, balcony flags, garlands, wires over the street, fountains, traffic lights and chimneys move or smoke in a client that can do it, such as
+Iris. Their materials say so: `moving()` in `blender/materials.py` puts a word and up to four numbers into the glTF material's
+`extras.motion` and `extras.motion_values`. The words are explained in the tileset pipeline's
+[guide](https://github.com/Sanmopre/spain_tileset_generator/blob/main/docs/guide/moving.md). What hangs needs one thing more: a kit
+sets `mk.swing`, a function that gives every point its distance below the line it hangs from. It goes where the coordinates of a
+picture would, so hung things have plain colours. Every other program shows them at rest.
+
 ## In Godot
 
 `godot/styles_demo` is a small Godot 4.8 project that shows the full models one at a time. The import script

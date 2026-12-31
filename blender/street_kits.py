@@ -181,14 +181,15 @@ def garland(mk: Mesh, M: dict, L: float = 8.0, seed: int = 0) -> None:
     def f(u):
         return (-L / 2 + L * u, 0, -4 * sag * u * (1 - u))
 
-    mk.tube([f(i / 14) for i in range(15)], 0.004, M['letters'], 3)
+    mk.swing = lambda x, y, z: (max(0.0, -z), 0.0)  # below the straight line between the walls
+    mk.tube([f(i / 14) for i in range(15)], 0.004, M['line_hung'], 3)
     k = round(L / 0.30)
     rnd = random.Random(seed)
     for i in range(k):
         a, b = f((i + 0.12) / k), f((i + 0.88) / k)
         y = rnd.uniform(-0.07, 0.07)
         t = [a, b, ((a[0] + b[0]) / 2, y, a[2] - 0.28)]
-        mk.add(t, [(0, 1, 2), (2, 1, 0)], M['cloth'][rnd.randrange(6)], closed=False)
+        mk.add(t, [(0, 1, 2), (2, 1, 0)], M['cloth_hung'][rnd.randrange(6)], closed=False)
 
 
 @kit
@@ -350,14 +351,14 @@ def fountain_big(mk: Mesh, M: dict, r: float = 2.6) -> None:
                     for o in (e * math.tau / m for e in range(m))
                 ]
             )
-        mk.skin(rings, M['letters'], crease=2.0)
+        mk.skin(rings, M['water_jet'], crease=2.0)
         for t in (end + (1 - end) * j / 4 for j in range(1, 4)) if near else ():
             x, y, z = at(t)
             mk.lathe(
                 [(0.001, -w * 1.2), (w * 0.8, 0), (0.001, w * 2)],
                 x + rnd.uniform(-0.008, 0.008),
                 y + rnd.uniform(-0.008, 0.008),
-                M['letters'],
+                M['water_jet'],
                 5,
                 z=z,
             )

@@ -1221,6 +1221,7 @@ def laundry(mk: Mesh, M: dict, w: float, seed: int = 0) -> None:
             mk.tube([(s * a, 0, -0.16), (s * a, 0.30, 0.015)], 0.006, M['steel'], 4)
         for y in (0.18, 0.32, 0.46):
             mk.tube([(-a + w * i / 8, y, sag(-a + w * i / 8)) for i in range(9)], 0.0022, M['letters'], 3)
+    mk.swing = lambda x, y, z: (max(0.0, -0.012 - z), 0.0)  # from the lines down
     SHAPE = {  # outlines from the line down, half width at a height: (z, x) of size 1
         'towel': (0.36, 0.70, [(0, 0.5), (0.33, 0.5), (0.66, 0.49), (1, 0.49)]),
         'sheet': (0.80, 0.85, [(0, 0.5), (0.33, 0.495), (0.66, 0.49), (1, 0.485)]),
@@ -1231,7 +1232,7 @@ def laundry(mk: Mesh, M: dict, w: float, seed: int = 0) -> None:
         x = -a + 0.06
         while x < a - 0.16:
             kind = rnd.choice(['towel', 'shirt', 'shirt', 'trousers', 'sheet', 'socks'])
-            m = M['cloth'][rnd.randrange(6)]
+            m = M['cloth_hung'][rnd.randrange(6)]
             ph = rnd.uniform(0, 6)
             if kind == 'socks':
                 if not mk.mid and near:
@@ -1480,6 +1481,8 @@ def flag(mk: Mesh, M: dict, kind: int = 0) -> None:
     bands = {0: ((2, 0.25), (3, 0.5), (2, 0.25)), 1: ((5, 1 / 3), (0, 1 / 3), (5, 1 / 3)), 2: ((1, 1.0),)}[kind]
     n = 12 if mk.lod == 0 else 4
     v0 = 0.0
+    # (the pole is where u is 0: how far a point lies below it)
+    mk.swing = lambda x, y, z: (max(0.0, (y + 0.02) / p1[1] * p1[2] - z) * 0.7, 0.0)
     for c, s in bands:  # hangs from the pole, folded by the wind
         vs = []
         for v in (v0, v0 + s):
@@ -1495,7 +1498,7 @@ def flag(mk: Mesh, M: dict, kind: int = 0) -> None:
                     )
                 )
         fs = [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)]
-        mk.add(vs, fs + [tuple(reversed(f)) for f in fs], M['cloth'][c], smooth=True, closed=False)
+        mk.add(vs, fs + [tuple(reversed(f)) for f in fs], M['cloth_hung'][c], smooth=True, closed=False)
         v0 += s
 
 
