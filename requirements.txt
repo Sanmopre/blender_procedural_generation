@@ -1,8 +1,11 @@
-# project venv (.venv) for the OSM / DEM / site steps; Blender's own Python runs the GN build
-osmium
-numpy
-scipy
-tifffile
-imagecodecs
-shapely
-pillow
+# project venv (.venv) for the OSM / DEM / site steps; Blender's own Python runs the GN build.
+# Exact versions (Python 3.13), so that a town planned today and one planned in a year come out the same: a new shapely or
+# scipy can move a point by a rounding step, and with it a random choice. To move to newer ones: install the bare names in
+# a new environment, run tests/check.py and the tests, look at tests/looks.py, and write `pip freeze` here.
+osmium==4.4.0
+numpy==2.6.0
+scipy==1.18.1
+tifffile==2026.12.12
+imagecodecs==2026.11.11
+shapely==2.2.0
+pillow==13.0.0

@@ -61,6 +61,7 @@ class StreetLife:
     ) -> None:
         """c: the streets of prep_site.py; props, shops: what is there already"""
         self.c, self.props, self.shops, self.plazas, self.drains, self.ang = c, props, shops, plazas, drains, angle
+        self.seed0 = c['seed']
         self.rnd = random.Random(c['seed'] + 77)
         self.spots = []  # stains and leaves, laid on the ground by wear.py
         self.rows, self.solid = [], [(p['x'], p['y'], PROP_R.get(p['k'], 0.4)) for p in props if p['k'] != 6]
@@ -108,6 +109,11 @@ class StreetLife:
             }
         )
 
+    def key(self, *parts) -> None:
+        """the random choices that follow depend on this key alone (kind and place, with the seed), not on how many were drawn
+        before: one more bench in one square leaves every other square, street and feature as it was"""
+        self.rnd.seed(' '.join(f'{p:.1f}' if isinstance(p, float) else str(p) for p in (self.seed0, *parts)))
+
     def spot(self, x: float, y: float, k: int, r: float) -> None:
         """0-2 stains, 3 fallen leaves"""
         yaw = self.rnd.uniform(0, 6.28)
@@ -143,6 +149,7 @@ class StreetLife:
         for i, pz in enumerate(big):
             if pz.area < 260:
                 continue
+            self.key('square', *pz.bounds[:2])
             core = pz.buffer(-5.5)
             if core.is_empty:
                 continue
@@ -227,6 +234,7 @@ class StreetLife:
         if ring.is_empty:
             return
         x0, y0, x1, y1 = ring.bounds
+        self.key('near', kit, x0, y0)
         for _ in range(160):
             x, y = self.rnd.uniform(x0, x1), self.rnd.uniform(y0, y1)
             if n and ring.contains(Point(x, y)) and self.free(x, y, r + 0.5, self.ped_p):
@@ -450,6 +458,7 @@ class StreetLife:
         for pz in sorted(self.plazas, key=lambda g: -g.area)[:4]:
             in_ = prep(pz.buffer(-2.4))
             x0, y0, x1, y1 = pz.bounds
+            self.key('terraces', x0, y0)
             c = self.rnd.randrange(8)
             n = 0
             look = (
@@ -486,6 +495,9 @@ class StreetLife:
         BOX = self.c['BOX'].buffer(-2)
         for li, l0 in enumerate(self.c['ped_lines']):
             l0 = l0.intersection(BOX)
+            if l0.is_empty:
+                continue
+            self.key('overhead', *l0.bounds[:2])
             style = self.rnd.choice(['sail', 'sail', 'bulbs', 'mix', 'garland', None, None])
             for g in getattr(l0, 'geoms', [l0]):
                 if style is None or g.geom_type != 'LineString' or g.length < 8:
@@ -544,6 +556,7 @@ class StreetLife:
         for g in getattr(ls, 'geoms', [ls]):
             if g.geom_type != 'LineString':
                 continue
+            self.key('wall', *g.coords[0])
             s = self.rnd.uniform(1, 6)
             while s < g.length:
                 p, q = g.interpolate(s), g.interpolate(min(s + 0.3, g.length))
@@ -607,7 +620,8 @@ class StreetLife:
         drain = unary_union(self.drains).buffer(0.7) if self.drains else Point(1e6, 0)
         dp = prep(drain)
         n = int(every.area / 26)
-        for _ in range(int(n * (x1 - x0) * (y1 - y0) / max(every.area, 1))):
+        for i in range(int(n * (x1 - x0) * (y1 - y0) / max(every.area, 1))):
+            self.key('spot', i)
             x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
             P = Point(x, y)
             if not ep.contains(P):
@@ -623,11 +637,13 @@ class StreetLife:
                 if ep.contains(P.buffer(q)):
                     self.spot(x, y, k, q)
         for t in [p for p in self.props if p['k'] in (0, 11)]:  # leaves under the trees
+            self.key('leaves', float(t['x']), float(t['y']))
             for _ in range(2):
                 a, d = rnd.uniform(0, 6.28), rnd.uniform(0.8, 2.4)
                 x, y = t['x'] + d * math.cos(a), t['y'] + d * math.sin(a)
                 if every.contains(Point(x, y).buffer(0.8)):
                     self.spot(x, y, 3, 1.0)
+        self.key('covers')
         pk = self.c['park_zone']  # cars under covers in the parking lane
         if not pk.is_empty:
             for g in getattr(pk, 'geoms', [pk]):
@@ -684,6 +700,7 @@ class StreetLife:
             if not self.st_at(m.x, m.y).get('cars'):
                 continue
             L, half = r['line'], r['lanes'] * r['lw'] / 2
+            self.key('parked', m.x, m.y)
             for sg, w in ((1, r['pl']), (-1, r['pr'])):
                 s = 3.5
                 while w and s < L.length - 3:
@@ -697,6 +714,7 @@ class StreetLife:
         for x in self.c['crossings']:  # a signal at the end of every zebra on the drivers' right
             a, b = x['a'], x['b']
             m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            self.key('signal', float(m[0]), float(m[1]))
             if not self.st_at(*m).get('lights'):
                 continue
             j = min(jun, key=lambda q: math.dist(q, m), default=None)
@@ -719,6 +737,9 @@ class StreetLife:
         """street["people"]: how many on their feet per 100 m2 of pavement; the same number decides how full terraces and benches are"""
         rnd = random.Random(self.c['seed'] + 990)
 
+        def key(*parts):  # as self.key(), for the people's own stream
+            rnd.seed(' '.join(f'{p:.1f}' if isinstance(p, float) else str(p) for p in (self.seed0, 'people', *parts)))
+
         def busy(x, y):
             return self.st_at(x, y).get('people', 1.0)
 
@@ -733,6 +754,7 @@ class StreetLife:
             return self.put(kit, x, y, yaw=yaw, s=s or rnd.uniform(0.96, 1.04), up=up, v=v, c=rnd.randrange(4))
 
         for x, y, yaw in self.tables:  # the two chairs stand along the Y axis of the set
+            key('table', float(x), float(y))
             if rnd.random() < min(0.75, 0.5 * busy(x, y)):
                 pair = (
                     [('sit_man', 1), ('sit_woman', -1)]
@@ -750,6 +772,7 @@ class StreetLife:
                         s=0.97,
                     )
         for p in self.props:
+            key('bench', float(p['x']), float(p['y']))
             if p['k'] == 1 and rnd.random() < min(0.6, 0.4 * busy(p['x'], p['y'])):
                 two = rnd.random() < 0.4
                 for v, u in (
@@ -775,7 +798,8 @@ class StreetLife:
         n = zone.area / 100
         tries = int(6 * n * (x1 - x0) * (y1 - y0) / zone.area)
         WALK = ['man_walk', 'woman_walk', 'man_jacket', 'woman_dress', 'old_woman', 'student']
-        for _ in range(tries):  # (on average six tries per 100 m2: keep one in 6 / density)
+        for i in range(tries):  # (on average six tries per 100 m2: keep one in 6 / density)
+            key('walker', i)  # each try on its own: who is kept here does not change who comes there
             x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
             if rnd.random() > busy(x, y) / 6 * 1.5 or not zp.contains(Point(x, y)) or not self.free(x, y, 0.45):
                 continue
@@ -829,6 +853,7 @@ class StreetLife:
         extra = clutter.Clutter(self)
         self.holes = extra.holes
         extra.early()
+        self.key('cars')
         self.cars()
         for f in life:
             if f == 'ground':  # (the ground goes around the people)
@@ -836,6 +861,7 @@ class StreetLife:
                 extra.late()
                 self.people()
             self.doing = f if len(zones) > 1 else None
+            self.key(f)  # every kind of thing draws from its own stream, and within it every place from its own
             getattr(self, f)()
         if 'ground' not in life:
             self.doing = None

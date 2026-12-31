@@ -2,7 +2,7 @@
 
 A small Godot 4.8 project for flying a free camera around the **generated centre of Huelva**: the
 GLB that this repository builds from Catastro, OpenStreetMap and the IGN terrain with Blender
-Geometry Nodes (`out/huelva_centro.glb`, see `../../generation.md`).
+Geometry Nodes (`out/huelva_centro.glb`, see `../../docs/design-notes.md`).
 
 It exists to see the pipeline's output where it will be used: imported by the repository's import
 script (`godot/procedural_buildings_import.gd`), with its LOD levels and its MultiMesh-merged

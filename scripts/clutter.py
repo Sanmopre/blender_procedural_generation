@@ -131,6 +131,7 @@ class Clutter:
         """life: the streets as street_life.py planned them, with all that stands there already"""
         c = self.c = life.c
         self.life, self.rnd = life, random.Random(c['seed'] + 4242)
+        self.seed0 = c['seed']
         self.shapes, self.holes = [], []  # footprints of what is placed here; pits in the pavement
         self.bases = c.get('bases', {})
         self.walls = []
@@ -990,17 +991,32 @@ class Clutter:
             )
 
     # ------------------------------------------------------------
+    def key(self, *parts) -> None:
+        """the random choices that follow depend on this key alone (kind and place, with the seed), not on how many were drawn
+        before: one more bench in one square leaves every other square, street and feature as it was"""
+        self.rnd.seed(' '.join(f'{p:.1f}' if isinstance(p, float) else str(p) for p in (self.seed0, *parts)))
+
     def early(self) -> None:
         self.sites = []
+        self.key('works')
         self.works()
+        self.key('scaffolds')
         self.scaffolds()
+        self.key('skips')
         self.skips()
+        self.key('parked_mopeds')
         self.parked_mopeds()
 
     def late(self) -> None:
+        self.key('columns')
         self.columns()
+        self.key('bikes')
         self.bikes()
+        self.key('scooters')
         self.scooters()
+        self.key('deliveries')
         self.deliveries()
+        self.key('poles')
         self.poles()
+        self.key('cables')
         self.cables()

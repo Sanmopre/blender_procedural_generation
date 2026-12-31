@@ -19,6 +19,14 @@ Before anything is placed, `blender/collisions.py` compares the real shapes of a
 signs, tables, cars, trees. A piece that touches another one is moved a little, and left out if there is no free spot. The build
 then checks the result again and names whatever still overlaps.
 
+## Random choices hang on a place
+
+Every random choice is drawn from a key: the seed of the town, the kind of thing, and the place (a building's reference, a square,
+a street, a parked car's road). Nothing depends on how many choices were drawn before it, so one more bench in one square leaves the
+other squares, the cars and the people as they were, and a town planned again after a change differs only where the change is.
+A new kind of thing asks for its own key (`self.key('kind', x, y)` in `street_life.py` and `clutter.py`, `L.key(...)` in a
+layout); `tests/test_plans.py` checks that a feature which draws more often leaves the rest alone.
+
 ## Mistakes stop the build
 
 The files between the steps have fixed names and types (`scripts/plans.py`). Every step checks what it reads and what it writes, so a

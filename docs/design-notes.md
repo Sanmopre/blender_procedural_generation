@@ -2,7 +2,7 @@
 
 Progress log, approach, roadblocks and ideas. Newest notes are appended at the bottom.
 
-## Goal (from task.txt)
+## Goal
 Detailed Spanish-style buildings (windows, balconies, all kinds of detail) generated with
 **Blender Geometry Nodes** from Spanish Catastro INSPIRE building footprints, exported as glTF
 for a Godot project. Test region: a small part of Barajas (Madrid), ~10 buildings.
