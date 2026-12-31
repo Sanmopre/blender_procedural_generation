@@ -36,8 +36,8 @@ def traffic_light(mk: Mesh, M: dict, arm: float = 0) -> None:
     p = M['metal_trim']
     mk.lathe([(0.16, 0), (0.16, 0.05), (0.09, 0.10), (0.075, 3.4 if not arm else 5.7)], 0, 0, p, 12)
 
-    def head(x, y, z, ax, on, n=3):
-        """the lights, one of them on"""
+    def head(x, y, z, ax, n=3):
+        """the lights of the drivers, or the two of those on foot"""
         t = type(mk)(mk.lod)
         h = 0.30 * n
         t.box(-0.15, 0.15, -0.10, 0.08, 0, h + 0.04, M['plastic_dark'], 0.02)
@@ -47,7 +47,7 @@ def traffic_light(mk: Mesh, M: dict, arm: float = 0) -> None:
                 [(0.10, 0.08), (0.105, 0.095)],
                 0,
                 0,
-                M['signal'][(0, 1, 2)[i] if n == 3 else (0, 2)[i]] if i == on else M['cont_hole'],
+                M['signal_lamp'][i if n == 3 else 3 + i],
                 14,
                 z=q,
                 axis='y',
@@ -65,11 +65,11 @@ def traffic_light(mk: Mesh, M: dict, arm: float = 0) -> None:
                 )
         mk.merge(t, (x, y, z), ax)
 
-    head(0, 0.20, 2.45, 0, 0)
-    head(-0.20, 0, 2.1, math.pi / 2, 1, 2)
+    head(0, 0.20, 2.45, 0)
+    head(-0.20, 0, 2.1, math.pi / 2, 2)
     if arm:
         mk.tube([(0, 0, 5.4), (arm, 0, 5.75)], 0.055, p, 8)
-        head(arm - 0.2, 0.16, 4.85, 0, 0)
+        head(arm - 0.2, 0.16, 4.85, 0)
     mk.box(-0.06, 0.06, 0.075, 0.13, 1.0, 1.2, M['machine_yellow'], 0.01)
 
 
@@ -1086,6 +1086,7 @@ def chimney_stack(mk: Mesh, M: dict, h: float = 24.0) -> None:
         b,
         n,
     )
+    mk.lathe([(0.72, h + 0.01), (0, h + 0.012)], 0, 0, M['flue'], 8)
     for z in (h * 0.3, h * 0.5, h * 0.7, h * 0.88):
         r = 1.55 + (0.95 - 1.55) * (z - 1.9) / (h - 3.3) + 0.015
         mk.lathe([(r + 0.015, z), (r + 0.02, z + 0.10)], 0, 0, M['iron'], n)

@@ -7,6 +7,7 @@ Faces without explicit UVs get box-projected ones at the metre scale of their ma
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import math, os
@@ -107,6 +108,9 @@ class Mesh:
         """lod: 0 close, 1 lighter, 2 flat shapes. mid: of the flat ones, the richer set that stands on the wall in front of the pane"""
         self.lod, self.mid = lod, mid
         self.turned = False
+        # how far a point swings when what it hangs on moves: function of (x, y, z) -> (metres below the line it hangs from, its
+        # own moment 0..1), for materials with the motion "hang" (materials.py, MOTION). They go where a picture's coordinates would
+        self.swing: Callable[..., tuple[float, float]] | None = None
         self.nr = 0  # turned: boards run sideways, not up (the picture lies on its side)
         self.v, self.f, self.m, self.uv, self.s, self.n = (
             [],
@@ -156,6 +160,8 @@ class Mesh:
                     fs = once + [tuple(n + i for i in f) for f in again]
                     uvs = uvs and list(uvs) * 2
                     normals = normals and list(normals) + [tuple(-c for c in q) for q in normals]
+        if self.swing and mat is not None and mat.get('motion') == 'hang':
+            uvs = [(d, 1 - moment) for d, moment in (self.swing(*p) for p in vs)]  # (the exporter turns v over)
         b = len(self.v)
         self.v += vs
         for f in fs:

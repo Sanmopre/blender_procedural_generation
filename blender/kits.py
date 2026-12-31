@@ -37,6 +37,7 @@ def kit_chimney(name: str, M: dict, wall: bpy.types.Material) -> Any:
         t.box(-0.36, 0.36, -0.36, 0.36, 1.1, 1.18, M['stone']),
         t.box(-0.1, 0.1, -0.1, 0.1, 1.18, 1.4, M['roof_flat']),
         t.box(-0.25, 0.25, -0.25, 0.25, 1.4, 1.45, M['roof_tile']),
+        t.box(-0.08, 0.08, -0.08, 0.08, 1.45, 1.455, M['flue_home']),
     ]
     t.out(Geometry=t.join(*parts))
     return t.tree
