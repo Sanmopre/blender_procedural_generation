@@ -186,6 +186,7 @@ def tree_grid(
     if area.is_empty:
         return
     x0, y0, x1, y1 = area.bounds
+    L.key('trees', x0, y0)
     rnd = L.rnd
     nx, ny = max(1, round((x1 - x0) / step)), max(1, round((y1 - y0) / step))
     for j in range(ny):
@@ -235,6 +236,7 @@ def house(
 ):
     """family house. F: middle of the house; the street edge of the lot is `setback` m in front of the facade.
     k: plan (0 front gable, 1 gable to the street, 2 garage in front and a sun room)"""
+    L.key('house', float(F.x), float(F.y))
     rnd = L.rnd
     lot_w, lot_d = lot
     ax = F.front + math.pi / 2  # ridge parallel to the street
@@ -361,6 +363,7 @@ def house(
 # ======================================================================== village
 def cottage(L, F, w=9.0, d=6.0, setback=1.4, k=0, side=1, back=9.0, **style):
     """stone cottage with a lean-to, a flower strip in front and a walled garden behind. F: middle of the house"""
+    L.key('cottage', float(F.x), float(F.y))
     rnd = L.rnd
     ax = F.front + math.pi / 2
     pitch = style.pop('pitch', 46)

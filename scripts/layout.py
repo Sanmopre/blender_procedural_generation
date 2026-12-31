@@ -58,7 +58,8 @@ class Layout:
     def __init__(self, style: dict, seed: Any = None) -> None:
         self.style = style
         self.p = style['layout']
-        self.rnd = random.Random(seed if seed is not None else style.get('seed', 1))
+        self.seed0 = seed if seed is not None else style.get('seed', 1)
+        self.rnd = random.Random(self.seed0)
         w, h = self.p['size']
         self.box = (-w / 2, -h / 2, w / 2, h / 2)
         self.buildings, self.ways, self.nodes = [], [], []
@@ -68,6 +69,11 @@ class Layout:
         self.ground = None  # class of the ground outside the streets
 
     # ------------------------------------------------------------ writers
+    def key(self, *parts) -> None:
+        """the random choices that follow depend on this key alone (kind and place, with the seed), not on how many were drawn
+        before: one more bench in one square leaves every other square, street and feature as it was"""
+        self.rnd.seed(' '.join(f'{p:.1f}' if isinstance(p, float) else str(p) for p in (self.seed0, *parts)))
+
     def road(self, pts: list[tuple[float, float]], hw: str = 'residential', name: str = '', **tags) -> None:
         """nodes at equal positions are shared, so crossing streets make a junction"""
         ids = []

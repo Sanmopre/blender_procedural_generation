@@ -590,3 +590,47 @@ def test_no_wear_leaves_the_ground_as_new(tmp_path):
     assert abs(new.road(x, y)).max() == 0 and abs(new.walk(x, y)).max() == 0
     z = old.road(x, y)
     assert z.max() - z.min() > 0.02 and abs(z).max() <= wear.LANE
+
+
+def test_one_more_draw_in_one_place_leaves_the_rest_of_the_town(tmp_path, monkeypatch):
+    """random choices hang on a key (kind and place), not on what was drawn before: a feature that draws more often, as
+    after a change to it, leaves all the others as they were"""
+    import prep_site, street_life
+
+    name = 'andalusian'
+    b, s, i = (tmp_path / f for f in ('buildings.json', 'streets.json', 'town.json'))
+    run('scripts/layout.py', name, b, s)
+    run('scripts/prep.py', b, 1e6, i, '--osm', s, '--ring', 0, '--style', name)
+
+    def street(out):
+        monkeypatch.setattr(sys, 'argv', ['prep_site.py', str(i), str(b), str(s), '-', str(tmp_path / out)])
+        prep_site.main()
+        return sorted(json.dumps(p, sort_keys=True) for p in load(tmp_path / out)['street'])
+
+    def kinds(rows):
+        return {json.loads(p)['k'].split('|')[0] for p in rows}
+
+    was = street('a.json')
+    assert len(was) > 150
+    wall_side = street_life.StreetLife.wall_side
+
+    def more(self):
+        for _ in range(7):  # (what a new kind of thing along the walls would draw first)
+            self.rnd.random()
+        wall_side(self)
+
+    monkeypatch.setattr(street_life.StreetLife, 'wall_side', more)
+    assert street('b.json') == was
+
+    def other(self):  # everything along the walls is drawn anew ...
+        seed, self.seed0 = self.seed0, f'{self.seed0} other'
+        wall_side(self)
+        self.seed0 = seed
+
+    monkeypatch.setattr(street_life.StreetLife, 'wall_side', other)
+    new = street('c.json')
+    gone, come = set(was) - set(new), set(new) - set(was)
+    assert gone and come
+    # ... and nothing else moves but what steps aside for it: no terrace, sail or parked car
+    assert not kinds(gone | come) & {'terrace_set', 'sail', 'car', 'awning', 'garland'}, kinds(gone | come)
+    assert len(gone) < 0.3 * len(was), (len(gone), len(was), kinds(gone | come))

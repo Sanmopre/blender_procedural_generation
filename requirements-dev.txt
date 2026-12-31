@@ -1,6 +1,6 @@
 # for python tests/check.py and python -m pytest tests; exact versions, so that everybody gets the same answer
 -r requirements.txt
-pytest
-pytest-xdist
+pytest==9.2.0
+pytest-xdist==3.9.0
 ruff==0.17.8
 mypy==2.5.0
