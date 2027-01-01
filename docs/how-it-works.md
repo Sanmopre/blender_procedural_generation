@@ -53,7 +53,8 @@ screen. `blender/build.py` does it by default (`--one-file` keeps a model in a s
 Layouts can also come from maps. With Spanish cadastre and OpenStreetMap extracts the same rules rebuild an existing town, on its
 real terrain. The Huelva data in `data/` is an example, and `run.ps1` shows the steps.
 
-What the map knows is used: heights, roof shapes and colours, courtyards, and what a building is. Churches get naves, towers and
+What the map knows is used: heights, roof shapes and colours, courtyards, and what a building is. A roof seen from above (`roof_cover` and `roof_rgb` of a
+part: tiles, slate, metal, gravel, concrete... and its colour) is built with that material in that colour. Churches get naves, towers and
 domes, markets a high hall with a lantern, town halls and palaces a centre with columns or a balcony, always on the real outline.
 They are buildings of the right kind, not copies of the real ones.
 

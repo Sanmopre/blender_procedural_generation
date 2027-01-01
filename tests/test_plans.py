@@ -129,6 +129,28 @@ def test_the_same_input_gives_the_same_plan(tmp_path):
     assert plan('andalusian', a) == plan('andalusian', b)
 
 
+def test_roofs_seen_from_above_keep_their_cover_and_colour(tmp_path):
+    import district, layout, prep
+
+    with open(hill.write(tmp_path), encoding='utf-8') as f:
+        q = json.load(f)
+    seen = [('clay_tile', '#a0654a'), ('slate', '#505458'), ('clay_tile', '#a2674c'), ('gravel', '#b0aca4')]
+    for i, b in enumerate(q['buildings']):
+        for p in b['parts']:
+            p['roof_cover'], p['roof_rgb'] = seen[i % len(seen)]
+    district.convert(q, tmp_path, layout.load_style(q['style']))
+    out = tmp_path / 'plan.json'
+    run('scripts/prep.py', tmp_path / 'buildings.json', q['radius'], out, '--osm', tmp_path / 'streets.json')
+    town = load(out)
+    paints = town['roof_paint']
+    assert sorted(p[0] for p in paints) == ['clay_tile', 'gravel', 'slate']  # (two close reds are one paint)
+    assert all(0 <= p['top'] - prep.PAINTED < len(paints) for p in town['parts'])
+    assert town['roofs'] and all(r['mat'] >= prep.PAINTED for r in town['roofs'])
+    cover = {b['ref']: b['parts'][0]['roof_cover'] for b in q['buildings']}
+    ref = {b['bid']: b['ref'] for b in town['buildings']}
+    assert all(paints[p['top'] - prep.PAINTED][0] == cover[ref[p['bid']]] for p in town['parts'])
+
+
 # everyday clutter: its outline in its own axes (from x, to x, from y, to y); a function where the size is in its arguments
 OUTLINE = {
     'bicycle': (-0.88, 0.88, -0.30, 0.30),
