@@ -46,6 +46,8 @@ The package folder gets
   blocks/*_states.glb  the buildings of the block after an explosion, to show in their place: nodes B_<ref>_damaged and B_<ref>_collapsed
                   (extras state), with the same levels of detail as children (scripts/damage.py)
   blocks/textures/  the pictures of all blocks
+  tree_views/     pictures of the trees from all sides, for programs that draw one that is far away as a card turned to the camera
+                  (scripts/tree_views.py): views.json {grid, trees [{name, at, centre, radius}]}, <name>_{colour,cover,normal,height}.jpg
   work/           the plan, the logs, and what is needed to go on after a stop: the same request again builds only the blocks that are
                   missing or have changed
 """
@@ -87,6 +89,7 @@ TEXTURE_SOURCES = (
     'scripts/make_trees.py',
     'scripts/tree_pictures.py',
     'scripts/tree_table.py',
+    'scripts/tree_views.py',
     'scripts/world_textures.py',
     'scripts/wear_textures.py',
     'scripts/shop_textures.py',
@@ -404,7 +407,7 @@ def main():
     textures(sys.executable)
     work, models = folders(out)
     i = plan(q, lambda p: os.path.join(os.path.dirname(request), p), work)
-    import blocks, share_textures
+    import blocks, share_textures, tree_views
 
     cs = blocks.write(i, os.path.join(work, 'blocks'))
     if a.plan_only:
@@ -415,6 +418,7 @@ def main():
     if states:
         ruins(cs, work, models)
     share_textures.prune(models)
+    tree_views.put(out)
     package = describe(q, work, models, cs)
     write_json(os.path.join(out, 'district.json'), package, ensure_ascii=False, indent=1)
     print(
