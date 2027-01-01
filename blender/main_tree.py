@@ -122,6 +122,9 @@ def build(
 
     for i, m in enumerate(M['top']):  # flat roof chosen by the style
         mass = t.store(mass, 'mid', MID[m.name], 'FLOAT', 'FACE', sel=is_top & A('top').eq(float(i)))
+    painted = list(enumerate(M['roof_paint'], 100))  # seen from above (scripts/prep.py, PAINTED)
+    for i, m in painted:
+        mass = t.store(mass, 'mid', MID[m.name], 'FLOAT', 'FACE', sel=is_top & A('top').eq(float(i)))
 
     unit = t.n('GeometryNodeMeshCube', {'Size': (1, 1, 1)})[0]
 
@@ -165,9 +168,9 @@ def build(
     tilevar = A('tilevar').gt(0.5)
     roofs = t.setmat(roofs, M['roof_tile'], sel=nz.gt(0.3) & (~tilevar))
     roofs = t.setmat(roofs, M['roof_tile2'], sel=nz.gt(0.3) & tilevar)
-    for i, m in enumerate(M['tile']):
+    for i, m in [*enumerate(M['tile']), *painted]:
         roofs = t.setmat(roofs, m, sel=nz.gt(0.3) & A('roofmat').eq(float(i)))
-    roofs = t.setmat(roofs, M['roof_flat'], sel=nz.gt(0.9995))
+    roofs = t.setmat(roofs, M['roof_flat'], sel=nz.gt(0.9995) & A('roofmat').lt(99.5))
     roofs = t.setmat(roofs, M['soffit'], sel=nz.lt(-0.3))
 
     # ridge / hip caps (cumbreras): convex edges between two sloped tile faces
@@ -181,7 +184,7 @@ def build(
     prof = t.n('GeometryNodeCurvePrimitiveCircle', {'Resolution': 10, 'Radius': 0.11})[0]
     ridges = t.n('GeometryNodeCurveToMesh', {'Curve': ridge_c, 'Profile Curve': prof, 'Fill Caps': True})[0]
     ridges = t.setmat(ridges, M['roof_tile2'])
-    for i, m in enumerate(M['tile']):
+    for i, m in [*enumerate(M['tile']), *painted]:
         ridges = t.setmat(ridges, m, sel=A('roofmat').gt(i - 0.5) & A('roofmat').lt(i + 0.5))
 
     # chimneys on tiled roofs
@@ -250,7 +253,9 @@ def build(
     # the boolean scrambles material slots -> re-assign from the 'mid' face attribute (-1 = reveal of an opening,
     # takes the wall material of the building)
     bwall = t.sample_index(fp, A('wallmat'), 0, 'FLOAT', 'FACE')
-    others = M['top'] + [M['medianera']] + [m for m in TRIM_MATS if m not in walls and m not in M['top']]
+    others = (
+        M['top'] + M['roof_paint'] + [M['medianera']] + [m for m in TRIM_MATS if m not in walls and m not in M['top']]
+    )
 
     def by_mid(g):
         for w, m in enumerate(walls):

@@ -17,7 +17,7 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
   zones       GeoJSON with styles by area (prep.py --zones); optional
   years       [[from, to, weight], ...] for the buildings without a year; optional
   buildings   [{ref, use, year (or null), dwellings, units, parts: [{floors_above, polys: [{exterior, holes}], and what the map
-                knows: height, roof_height (metres), roof_shape, roof_colour, roof_material, colour, material}],
+                knows: height, roof_height (metres), roof_shape, roof_colour, roof_material, colour, material; seen from above: roof_cover, roof_rgb}],
                 kind (church, market, townhall, palace, theatre...: scripts/landmarks.py), name,
                 style (what is already decided about it, such as {"family": "civic"}); all but ref and parts are optional}]
   ways        [{id, pts, nodes (one id per point: ways that share one meet there), tags (OpenStreetMap; stairs are
@@ -52,7 +52,7 @@ The package folder gets
 
 import argparse, concurrent.futures, glob, os, random, re, subprocess, sys, time
 
-CONTRACT = 2
+CONTRACT = 3
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 sys.path.insert(0, os.path.join(ROOT, 'blender'))
@@ -63,7 +63,17 @@ from stamps import drop_broken, says, source_hash
 YEARS = [[1880, 1935, 0.6], [1945, 1961, 0.12], [1962, 1990, 0.2], [1993, 2015, 0.08]]
 
 
-MAPPED = ('height', 'roof_height', 'roof_shape', 'roof_colour', 'roof_material', 'colour', 'material')
+MAPPED = (
+    'height',
+    'roof_height',
+    'roof_shape',
+    'roof_colour',
+    'roof_material',
+    'colour',
+    'material',
+    'roof_cover',
+    'roof_rgb',
+)
 
 
 def run(*a):

@@ -16,9 +16,14 @@ def names():
     """the materials that the Blender scripts make, by their names in the code"""
     for f in glob.glob(os.path.join(ROOT, 'blender', '*.py')):
         with open(f, encoding='utf-8') as code:
-            for n in re.findall(r"\b(?:pbr|flat|cutout|decal|picture)\(\s*f?'([^']+)'", code.read()):
-                if n != 'Ground_{k.capitalize()}':  # the grounds: named by their kind, below
+            text = code.read()
+            for n in re.findall(r"\b(?:pbr|flat|cutout|decal|picture)\(\s*f?'([^']+)'", text):
+                if n not in (
+                    'Ground_{k.capitalize()}',
+                    '{name}_{colour[1:]}',
+                ):  # grounds: named by their kind; roofs: next line
                     yield n
+            yield from re.findall(r"'(Roof_\w+_Seen)'", text)
 
 
 def test_every_material_has_a_rule():
@@ -51,5 +56,9 @@ def test_names_that_look_alike():
         'Road_Gutter': 'concrete',
         'Ground_Wetsand': 'sand',
         'Fountain_Water': 'water',
+        'Roof_Tiles_Seen_906b4d': 'roof_tile',
+        'Roof_Metal_Seen_a0a0a0': 'metal_sheet',
+        'Roof_Gravel_Seen_a0a0a0': 'gravel',
+        'Roof_Flat_Seen_a0a0a0': 'concrete',
     }.items():
         assert surfaces.of(name) == what, name

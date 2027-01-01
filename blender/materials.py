@@ -126,8 +126,10 @@ def pbr(
     uv: float = 2.0,
     rough: float | None = None,
     metal: float = 0.0,
+    pale: tuple[float, ...] | None = None,
 ) -> bpy.types.Material:
-    """a material from the pictures of a scan: colour, bumps and roughness; uv: metres that the picture covers"""
+    """a material from the pictures of a scan: colour, bumps and roughness; uv: metres that the picture covers; pale: the picture
+    is multiplied by this first, as a file that many tints share"""
     if f'aged_{tex}' in AGED:  # walls: a 3 x 3 picture of the scan with stains, repairs and cracks
         tex, uv = f'aged_{tex}', uv * 3
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -140,6 +142,8 @@ def pbr(
     bs.location = (300, 0)
     nt.links.new(bs.outputs[0], out.inputs[0])
     path = _tex(tex, 'diff')
+    if pale:
+        path = _brightened(path, pale)
     if tint and max(tint) > 1:
         path, tint = _brightened(path, tint), None
     d = nt.nodes.new('ShaderNodeTexImage')
@@ -175,6 +179,40 @@ def pbr(
     bs.inputs['Metallic'].default_value = metal
     UV_SCALE[name] = uv
     return m
+
+
+# roofs seen from above: picture, metres it covers, name (blender/surfaces.py goes by it), metal
+ROOF_COVERS = {
+    'clay_tile': ('clay_roof_tiles_02', 2.0, 'Roof_Tiles_Seen', 0.0),
+    'slate': ('slate_clean', 2.4, 'Roof_Slate_Seen', 0.0),
+    'metal_sheet': ('corrugated_iron_02', 2.2, 'Roof_Metal_Seen', 0.3),
+    'gravel': ('gravel_floor_02', 2.4, 'Roof_Gravel_Seen', 0.0),
+    'red_terrace': ('terracotta_floor_tiles', 1.6, 'Roof_Terrace_Seen', 0.0),
+    'concrete': ('concrete_floor_02', 3.0, 'Roof_Flat_Seen', 0.0),  # and everything else
+}
+
+PALE = 0.5  # how bright their pictures are on the whole, before the colour of the roof
+
+
+def painted_roofs(rows: list[list[str]]) -> list[bpy.types.Material]:
+    """[cover, #rrggbb] -> a material each whose picture has that colour on the whole"""
+    out, means = [], {}
+
+    def linear(c):
+        return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+    for cover, colour in rows:
+        tex, uv, name, metal = ROOF_COVERS.get(cover, ROOF_COVERS['concrete'])
+        if tex not in means:
+            im = _img(_tex(tex, 'diff'))
+            px = np.empty(len(im.pixels), np.float32)
+            im.pixels.foreach_get(px)
+            means[tex] = linear(px.reshape(-1, 4)[::7, :3].astype(float)).mean(0)
+        want = linear(np.array([int(colour[k : k + 2], 16) for k in (1, 3, 5)]) / 255)
+        pale = tuple(round(float(PALE / max(v, 0.01)), 2) for v in means[tex])
+        tint = tuple(round(min(float(v) / PALE, 1.0), 3) for v in want)
+        out.append(pbr(f'{name}_{colour[1:]}', tex, tint=tint, uv=uv, metal=metal, pale=pale))
+    return out
 
 
 def cutout(
