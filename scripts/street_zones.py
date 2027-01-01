@@ -104,7 +104,7 @@ class Patches:
                 for s, g in cells.items()
             }
             done = None  # no overlaps: they would show as two surfaces in one place
-            for s in sorted(self.area):
+            for s in sorted(self.area, key=lambda s: s or ''):  # (None: the ground outside the drawn zones)
                 g = self.area[s] if done is None else self.area[s].difference(done)
                 done = g if done is None else done.union(g)
                 self.area[s] = g
@@ -148,7 +148,7 @@ class Patches:
         """fences between yard and street, trees and shrubs: (fences, rows) in the form of scripts/layout.py"""
         fences, rows = [], []
         far = build.buffer(3.0)
-        for s, g in sorted(self.area.items()):
+        for s, g in sorted(self.area.items(), key=lambda a: a[0] or ''):
             y = self.style(s).get('street', {}).get('yard')
             if not y:
                 continue

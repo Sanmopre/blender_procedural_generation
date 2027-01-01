@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
+from shapely.validation import make_valid
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blocks, clutter, facade, ground, landmarks, layout, near, plans, roofs, style_map
@@ -188,6 +189,15 @@ class TownPlanner:
         self.pieces, self.piece_grid = [], near.Grid(12.0)  # the parts of all buildings as the map has them
         self.chosen, self.styles, self.by_building = {}, {}, {}
         self.site_box, self.site_cells = None, None
+        self.place = None  # the polygons that were asked for instead of a circle
+        if source.get('area'):
+
+            def here(ring):
+                return [(x - self.cx, y - self.cy) for x, y in ring]
+
+            self.place = unary_union(
+                [Polygon(here(q['exterior']), [here(h) for h in q.get('holes', [])]).buffer(0) for q in source['area']]
+            )
         self.ground = None  # (x, y) -> height, with a height model
         self.base = {}  # number of a building -> the height it stands at
         self.bids = {}  # number of a building in the source -> its number in the plan
@@ -300,12 +310,19 @@ class TownPlanner:
                 return True
         return False
 
+    def outside(self, b: dict) -> float:
+        """metres from the centre of a building to the place that was asked for, 0 in it: a circle, or the polygons of source['area']"""
+        x, y = self.bld_centroid(b)
+        if self.place is not None:
+            return self.place.distance(Point(x, y))
+        return max(0.0, math.hypot(x, y) - self.o.radius)
+
     def read_parts(self) -> None:
         """every part of every building as rings, those near the centre cleaned and designed"""
         self.core = {
             bi
             for bi, b in enumerate(self.source['buildings'])
-            if math.hypot(*self.bld_centroid(b)) < self.o.radius + 60 + self.o.middle + 2 * self.o.block
+            if self.outside(b) < 60 + self.o.middle + 2 * self.o.block
         }
         designed = {
             bi: landmarks.design(
@@ -368,14 +385,14 @@ class TownPlanner:
     def choose(self):
         """the buildings of the place, and the ground it covers"""
         for bi, b in enumerate(self.source['buildings']):
-            cx, cy = self.bld_centroid(b)
-            if math.hypot(cx, cy) > self.o.radius:
+            if self.outside(b) > 0:
                 continue
             if not any(p['floors_above'] > 0 for p in b['parts']):
                 continue
             self.chosen[bi] = b
         if not self.chosen:
-            sys.exit(f'no building with floors within {self.o.radius:g} m of {self.cx:.0f}, {self.cy:.0f}')
+            where = 'in the area' if self.place is not None else f'within {self.o.radius:g} m'
+            sys.exit(f'no building with floors {where} around {self.cx:.0f}, {self.cy:.0f}')
         _core = (
             []
             if 'site_box' in self.source
@@ -741,9 +758,11 @@ class TownPlanner:
         G = unary_union([Polygon(self.pieces[i]['poly']).buffer(0.03, join_style='mitre') for i in group]).buffer(
             -0.03, join_style='mitre'
         )
+        if not G.is_valid:  # two points a rounding step apart, crossed
+            G = make_valid(G)
         rows = []
         for g in getattr(G, 'geoms', [G]):
-            if g.area < 9:
+            if g.geom_type != 'Polygon' or g.area < 9:
                 continue
             rings = [clean(list(r.coords)[:-1]) for r in [g.exterior, *g.interiors]]
             rings = [r if (area(r) > 0) == (i == 0) else r[::-1] for i, r in enumerate(rings) if len(r) > 2]

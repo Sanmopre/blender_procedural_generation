@@ -10,6 +10,8 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
   crs         "EPSG:25830"
   center      [E, N]; radius: the buildings whose centre is this near are built, and every one that reaches into the
               streets around them (ring, default 25 m)
+  area        [{exterior, holes}]: polygons that the place has instead of a circle: the buildings whose centre lies in one of them;
+              optional. center is then its middle and radius reaches its farthest corner
   middle      metres around that where everything is built without the closest level of detail; optional, default 0
   block       size of the blocks in metres; optional, default 100. The place is planned once and built block by block (blocks.py)
   dem         orthometric heights, GeoTIFF in crs
@@ -24,6 +26,8 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
                 highway=steps, bridges bridge=yes)}]
   nodes       [{id, xy, tags}]; a natural=tree with height and diameter_crown (metres) is drawn that high and wide
   trees       "surveyed": the trees of "nodes" are all there are, none is made up in streets, squares and yards; optional
+  landmarks   [{exterior, holes}] the ground of models that the program that asks puts there itself (monuments, towers, chimneys):
+              it counts as built, so nothing is placed, parked or planted on it, and no building is made there; optional
   roads       the streets as a curated network, the same that traffic simulations use; optional. Then the roadway, its kerbs, junctions
               and paint come from here, and the car streets of "ways" are only used for bridges and names:
                 streets [{id, pts (the middle between the kerbs), highway, oneway, lanes, lane_width, width (kerb to kerb), park [left, right],
@@ -181,6 +185,8 @@ def convert(q, folder, style):
     }
     if q.get('trees'):
         osm['trees'] = q['trees']
+    if q.get('landmarks'):
+        osm['landmarks'] = [[local(r) for r in (p['exterior'], *p.get('holes', []))] for p in q['landmarks']]
     if q.get('roads'):
         n = q['roads']
         osm['roads'] = {
@@ -191,7 +197,8 @@ def convert(q, folder, style):
             'marks': [{**r, 'pts': local(r['pts'])} for r in n['marks'] if len(r['pts']) > 1],
             'islands': [{**r, 'rings': [local(p) for p in r['rings']]} for r in n['islands']],
         }
-    for name, d in (('buildings', {'crs': q['crs'], 'center': [cx, cy], 'buildings': cat}), ('streets', osm)):
+    places = {'area': q['area']} if q.get('area') else {}
+    for name, d in (('buildings', {'crs': q['crs'], 'center': [cx, cy], **places, 'buildings': cat}), ('streets', osm)):
         write_json(os.path.join(folder, f'{name}.json'), d)
 
 

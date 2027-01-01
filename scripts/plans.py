@@ -554,6 +554,8 @@ class Request(TypedDict):
     buildings: list[RequestBuilding]
     ways: list[Way]
     nodes: list[Node]
+    area: NotRequired[list[RequestPolygon]]
+    landmarks: NotRequired[list[RequestPolygon]]
     ring: NotRequired[float]
     middle: NotRequired[float]
     block: NotRequired[float]
