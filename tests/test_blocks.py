@@ -150,3 +150,35 @@ def test_a_drawn_area_decides_which_buildings_are_built(tmp_path):
     chosen = built(area=[{'exterior': list(west.exterior.coords)[:-1]}])
     everything = built()
     assert inside & everything <= chosen < everything
+
+
+def test_nothing_is_put_on_the_ground_of_a_landmark(tmp_path):
+    """request "landmarks": built ground without a building of ours"""
+    import prep_site
+
+    q = hill.request()
+    cx, cy = q['center']
+    hill.write(tmp_path)
+    square = [[cx - 30, cy - 30], [cx + 30, cy - 30], [cx + 30, cy + 30], [cx - 30, cy + 30]]
+    place = {**q, 'landmarks': [{'exterior': square}], 'buildings': q['buildings'][:1]}
+    os.makedirs(tmp_path / 'in', exist_ok=True)
+    district.convert(place, str(tmp_path / 'in'), {})
+    osm, known = files.read_json(tmp_path / 'in' / 'streets.json'), files.read_json(tmp_path / 'in' / 'buildings.json')
+    assert osm['landmarks'] == [[[[-30, -30], [30, -30], [30, 30], [-30, 30]]]]
+    planner = prep_site.SitePlanner.__new__(prep_site.SitePlanner)
+    planner.__dict__.update(
+        source={**known, 'buildings': []},
+        osm=osm,
+        cx=cx,
+        cy=cy,
+        dx=0,
+        dy=0,
+        refs={},
+        shapes={},
+        context=[],
+        zones=None,
+        around=box(-100, -100, 100, 100),
+        site=box(-50, -50, 50, 50),
+    )
+    planner.read_buildings()
+    assert abs(planner.built.area - 3600) < 1 and planner.context == []

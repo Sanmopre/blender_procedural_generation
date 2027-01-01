@@ -26,6 +26,8 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
                 highway=steps, bridges bridge=yes)}]
   nodes       [{id, xy, tags}]; a natural=tree with height and diameter_crown (metres) is drawn that high and wide
   trees       "surveyed": the trees of "nodes" are all there are, none is made up in streets, squares and yards; optional
+  landmarks   [{exterior, holes}] the ground of models that the program that asks puts there itself (monuments, towers, chimneys):
+              it counts as built, so nothing is placed, parked or planted on it, and no building is made there; optional
   roads       the streets as a curated network, the same that traffic simulations use; optional. Then the roadway, its kerbs, junctions
               and paint come from here, and the car streets of "ways" are only used for bridges and names:
                 streets [{id, pts (the middle between the kerbs), highway, oneway, lanes, lane_width, width (kerb to kerb), park [left, right],
@@ -173,6 +175,8 @@ def convert(q, folder, style):
     }
     if q.get('trees'):
         osm['trees'] = q['trees']
+    if q.get('landmarks'):
+        osm['landmarks'] = [[local(r) for r in (p['exterior'], *p.get('holes', []))] for p in q['landmarks']]
     if q.get('roads'):
         n = q['roads']
         osm['roads'] = {

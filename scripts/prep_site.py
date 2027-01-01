@@ -270,6 +270,12 @@ class SitePlanner:
                                     'year': int(b['year']) if str(b.get('year', '')).isdigit() else 1960,
                                 }
                             )
+        for outer, *holes in self.osm.get(
+            'landmarks', []
+        ):  # models of somebody else: built ground, but nothing to draw
+            P = Polygon(self.oloc(outer), [self.oloc(h) for h in holes]).buffer(0)
+            if P.intersects(self.around):
+                bld_polys.append(P)
         self.built = unary_union(bld_polys)
         self.zoned = None  # streets and yards by zone
         if self.zones:
