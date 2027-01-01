@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.prepared import prep
+from shapely.validation import make_valid
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import blocks, clutter, facade, ground, landmarks, layout, near, plans, roofs, style_map
@@ -730,9 +731,11 @@ class TownPlanner:
         G = unary_union([Polygon(self.pieces[i]['poly']).buffer(0.03, join_style='mitre') for i in group]).buffer(
             -0.03, join_style='mitre'
         )
+        if not G.is_valid:  # two points a rounding step apart, crossed
+            G = make_valid(G)
         rows = []
         for g in getattr(G, 'geoms', [G]):
-            if g.area < 9:
+            if g.geom_type != 'Polygon' or g.area < 9:
                 continue
             rings = [clean(list(r.coords)[:-1]) for r in [g.exterior, *g.interiors]]
             rings = [r if (area(r) > 0) == (i == 0) else r[::-1] for i, r in enumerate(rings) if len(r) > 2]

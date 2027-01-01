@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-30",
+ "generated": "2027-01-01",
  "assets": [
   {
    "id": "beige_wall_001",
@@ -20,7 +20,7 @@
     "textures/beige_wall_001_nor.jpg",
     "textures/beige_wall_001_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "plastered_wall_02",
@@ -40,7 +40,7 @@
     "textures/plastered_wall_02_nor.jpg",
     "textures/plastered_wall_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "large_red_bricks",
@@ -60,7 +60,7 @@
     "textures/large_red_bricks_nor.jpg",
     "textures/large_red_bricks_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brick_wall_02",
@@ -80,7 +80,7 @@
     "textures/brick_wall_02_nor.jpg",
     "textures/brick_wall_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "granite_wall",
@@ -100,7 +100,7 @@
     "textures/granite_wall_nor.jpg",
     "textures/granite_wall_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "large_sandstone_blocks",
@@ -120,7 +120,7 @@
     "textures/large_sandstone_blocks_nor.jpg",
     "textures/large_sandstone_blocks_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "clay_roof_tiles",
@@ -140,7 +140,7 @@
     "textures/clay_roof_tiles_nor.jpg",
     "textures/clay_roof_tiles_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "clay_roof_tiles_02",
@@ -160,7 +160,7 @@
     "textures/clay_roof_tiles_02_nor.jpg",
     "textures/clay_roof_tiles_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "terracotta_floor_tiles",
@@ -180,7 +180,7 @@
     "textures/terracotta_floor_tiles_nor.jpg",
     "textures/terracotta_floor_tiles_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "concrete_floor_02",
@@ -200,7 +200,7 @@
     "textures/concrete_floor_02_nor.jpg",
     "textures/concrete_floor_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "granite_tile",
@@ -220,7 +220,7 @@
     "textures/granite_tile_nor.jpg",
     "textures/granite_tile_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "asphalt_02",
@@ -240,7 +240,7 @@
     "textures/asphalt_02_nor.jpg",
     "textures/asphalt_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "asphalt_04",
@@ -261,7 +261,7 @@
     "textures/asphalt_04_nor.jpg",
     "textures/asphalt_04_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "worn_asphalt",
@@ -281,7 +281,7 @@
     "textures/worn_asphalt_nor.jpg",
     "textures/worn_asphalt_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "concrete_tiles",
@@ -301,7 +301,7 @@
     "textures/concrete_tiles_nor.jpg",
     "textures/concrete_tiles_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "square_cobblestone",
@@ -321,7 +321,7 @@
     "textures/square_cobblestone_nor.jpg",
     "textures/square_cobblestone_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "leafy_grass",
@@ -341,7 +341,7 @@
     "textures/leafy_grass_nor.jpg",
     "textures/leafy_grass_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "park_dirt",
@@ -361,7 +361,7 @@
     "textures/park_dirt_nor.jpg",
     "textures/park_dirt_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "painted_metal_shutter",
@@ -383,7 +383,7 @@
     "textures/painted_metal_shutter_nor.jpg",
     "textures/painted_metal_shutter_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brown_planks_03",
@@ -403,7 +403,7 @@
     "textures/brown_planks_03_nor.jpg",
     "textures/brown_planks_03_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "bark_platanus",
@@ -423,7 +423,7 @@
     "textures/bark_platanus_nor.jpg",
     "textures/bark_platanus_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "tree_bark_03",
@@ -443,7 +443,7 @@
     "textures/tree_bark_03_nor.jpg",
     "textures/tree_bark_03_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "chinese_hackberry_bark",
@@ -463,7 +463,7 @@
     "textures/chinese_hackberry_bark_nor.jpg",
     "textures/chinese_hackberry_bark_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "painted_plaster_wall",
@@ -483,7 +483,7 @@
     "textures/painted_plaster_wall_nor.jpg",
     "textures/painted_plaster_wall_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "red_plaster_weathered",
@@ -503,7 +503,7 @@
     "textures/red_plaster_weathered_nor.jpg",
     "textures/red_plaster_weathered_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "grey_plaster_02",
@@ -523,7 +523,7 @@
     "textures/grey_plaster_02_nor.jpg",
     "textures/grey_plaster_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "red_brick_03",
@@ -543,7 +543,7 @@
     "textures/red_brick_03_nor.jpg",
     "textures/red_brick_03_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "square_tiled_wall",
@@ -563,7 +563,7 @@
     "textures/square_tiled_wall_nor.jpg",
     "textures/square_tiled_wall_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "marble_01",
@@ -583,7 +583,7 @@
     "textures/marble_01_nor.jpg",
     "textures/marble_01_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "granite_tile_03",
@@ -603,7 +603,7 @@
     "textures/granite_tile_03_nor.jpg",
     "textures/granite_tile_03_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "patterned_terracotta_tiling",
@@ -623,7 +623,7 @@
     "textures/patterned_terracotta_tiling_nor.jpg",
     "textures/patterned_terracotta_tiling_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "clay_roof_tiles_03",
@@ -643,7 +643,7 @@
     "textures/clay_roof_tiles_03_nor.jpg",
     "textures/clay_roof_tiles_03_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "fine_grained_wood",
@@ -663,7 +663,7 @@
     "textures/fine_grained_wood_nor.jpg",
     "textures/fine_grained_wood_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wood_table_001",
@@ -684,7 +684,7 @@
     "textures/wood_table_001_nor.jpg",
     "textures/wood_table_001_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "exterior_wall_cladding_03",
@@ -704,7 +704,7 @@
     "textures/exterior_wall_cladding_03_nor.jpg",
     "textures/exterior_wall_cladding_03_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "yellow_stone_wall",
@@ -724,7 +724,7 @@
     "textures/yellow_stone_wall_nor.jpg",
     "textures/yellow_stone_wall_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "rustic_stone_wall",
@@ -744,7 +744,7 @@
     "textures/rustic_stone_wall_nor.jpg",
     "textures/rustic_stone_wall_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "old_stone_wall",
@@ -764,7 +764,7 @@
     "textures/old_stone_wall_nor.jpg",
     "textures/old_stone_wall_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "plaster_stone_wall_01",
@@ -784,7 +784,7 @@
     "textures/plaster_stone_wall_01_nor.jpg",
     "textures/plaster_stone_wall_01_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "dark_planks",
@@ -804,7 +804,7 @@
     "textures/dark_planks_nor.jpg",
     "textures/dark_planks_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "corrugated_iron_03",
@@ -824,7 +824,7 @@
     "textures/corrugated_iron_03_nor.jpg",
     "textures/corrugated_iron_03_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "whitewashed_brick",
@@ -844,7 +844,7 @@
     "textures/whitewashed_brick_nor.jpg",
     "textures/whitewashed_brick_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "factory_brick",
@@ -864,7 +864,7 @@
     "textures/factory_brick_nor.jpg",
     "textures/factory_brick_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brick_wall_10",
@@ -884,7 +884,7 @@
     "textures/brick_wall_10_nor.jpg",
     "textures/brick_wall_10_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "mixed_brick_wall",
@@ -904,7 +904,7 @@
     "textures/mixed_brick_wall_nor.jpg",
     "textures/mixed_brick_wall_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brushed_concrete",
@@ -925,7 +925,7 @@
     "textures/brushed_concrete_nor.jpg",
     "textures/brushed_concrete_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "white_stucco",
@@ -945,7 +945,7 @@
     "textures/white_stucco_nor.jpg",
     "textures/white_stucco_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "concrete_tile_facade",
@@ -965,7 +965,7 @@
     "textures/concrete_tile_facade_nor.jpg",
     "textures/concrete_tile_facade_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "roof_slates_03",
@@ -985,7 +985,7 @@
     "textures/roof_slates_03_nor.jpg",
     "textures/roof_slates_03_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "grey_roof_tiles_02",
@@ -1005,7 +1005,7 @@
     "textures/grey_roof_tiles_02_nor.jpg",
     "textures/grey_roof_tiles_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "roof_slates_02",
@@ -1025,7 +1025,7 @@
     "textures/roof_slates_02_nor.jpg",
     "textures/roof_slates_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "thatch_roof_angled",
@@ -1046,7 +1046,7 @@
     "textures/thatch_roof_angled_nor.jpg",
     "textures/thatch_roof_angled_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "bitumen",
@@ -1066,7 +1066,7 @@
     "textures/bitumen_nor.jpg",
     "textures/bitumen_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "gravel_floor_02",
@@ -1087,7 +1087,7 @@
     "textures/gravel_floor_02_nor.jpg",
     "textures/gravel_floor_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "cobblestone_large_01",
@@ -1107,7 +1107,7 @@
     "textures/cobblestone_large_01_nor.jpg",
     "textures/cobblestone_large_01_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "cobblestone_floor_08",
@@ -1127,7 +1127,7 @@
     "textures/cobblestone_floor_08_nor.jpg",
     "textures/cobblestone_floor_08_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "stone_pathway",
@@ -1147,7 +1147,7 @@
     "textures/stone_pathway_nor.jpg",
     "textures/stone_pathway_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "concrete_pavement",
@@ -1167,7 +1167,7 @@
     "textures/concrete_pavement_nor.jpg",
     "textures/concrete_pavement_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "dense_sand",
@@ -1187,7 +1187,7 @@
     "textures/dense_sand_nor.jpg",
     "textures/dense_sand_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "damp_beach_sand",
@@ -1207,7 +1207,7 @@
     "textures/damp_beach_sand_nor.jpg",
     "textures/damp_beach_sand_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "large_grey_tiles",
@@ -1227,7 +1227,7 @@
     "textures/large_grey_tiles_nor.jpg",
     "textures/large_grey_tiles_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "weathered_brown_planks",
@@ -1248,7 +1248,7 @@
     "textures/weathered_brown_planks_nor.jpg",
     "textures/weathered_brown_planks_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "container_side",
@@ -1268,7 +1268,7 @@
     "textures/container_side_nor.jpg",
     "textures/container_side_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "palm_tree_bark",
@@ -1289,7 +1289,7 @@
     "textures/palm_tree_bark_nor.jpg",
     "textures/palm_tree_bark_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "pine_bark",
@@ -1309,7 +1309,7 @@
     "textures/pine_bark_nor.jpg",
     "textures/pine_bark_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "farm_soil",
@@ -1329,7 +1329,7 @@
     "textures/farm_soil_nor.jpg",
     "textures/farm_soil_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "corrugated_iron_02",
@@ -1350,7 +1350,7 @@
     "textures/corrugated_iron_02_nor.jpg",
     "textures/corrugated_iron_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "grass_ground",
@@ -1370,7 +1370,7 @@
     "textures/grass_ground_nor.jpg",
     "textures/grass_ground_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "medieval_wood",
@@ -1390,7 +1390,7 @@
     "textures/medieval_wood_nor.jpg",
     "textures/medieval_wood_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "japanese_zelkova_bark",
@@ -1410,7 +1410,7 @@
     "textures/japanese_zelkova_bark_nor.jpg",
     "textures/japanese_zelkova_bark_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "sakura_bark",
@@ -1430,7 +1430,7 @@
     "textures/sakura_bark_nor.jpg",
     "textures/sakura_bark_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "jolcham_oak_bark_01",
@@ -1450,7 +1450,7 @@
     "textures/jolcham_oak_bark_01_nor.jpg",
     "textures/jolcham_oak_bark_01_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "bark_willow_02",
@@ -1470,7 +1470,7 @@
     "textures/bark_willow_02_nor.jpg",
     "textures/bark_willow_02_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "japanese_cedar_bark",
@@ -1490,7 +1490,7 @@
     "textures/japanese_cedar_bark_nor.jpg",
     "textures/japanese_cedar_bark_rough.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "street_lamp_01",
@@ -1512,7 +1512,7 @@
     "models/street_lamp_01/textures/street_lamp_01_diff_1k.jpg",
     "models/street_lamp_01/textures/street_lamp_01_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "street_lamp_02",
@@ -1534,7 +1534,7 @@
     "models/street_lamp_02/textures/street_lamp_02_diff_1k.jpg",
     "models/street_lamp_02/textures/street_lamp_02_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "water_manhole_cover",
@@ -1556,7 +1556,7 @@
     "models/water_manhole_cover/water_manhole_cover.bin",
     "models/water_manhole_cover/water_manhole_cover.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "planter_box_01",
@@ -1578,7 +1578,7 @@
     "models/planter_box_01/textures/planter_box_01_diff_1k.jpg",
     "models/planter_box_01/textures/planter_box_01_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "planter_box_02",
@@ -1600,7 +1600,7 @@
     "models/planter_box_02/textures/planter_box_02_diff_1k.jpg",
     "models/planter_box_02/textures/planter_box_02_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "potted_plant_04",
@@ -1622,7 +1622,7 @@
     "models/potted_plant_04/textures/potted_plant_04_diff_1k.jpg",
     "models/potted_plant_04/textures/potted_plant_04_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "exterior_aircon_unit",
@@ -1653,7 +1653,7 @@
     "models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_nor_gl_1k.jpg",
     "models/exterior_aircon_unit/textures/exterior_aircon_unit_rusted_02_opacity_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "lion_head",
@@ -1675,7 +1675,7 @@
     "models/lion_head/textures/lion_head_diff_1k.jpg",
     "models/lion_head/textures/lion_head_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "security_camera_01",
@@ -1698,7 +1698,7 @@
     "models/security_camera_01/textures/security_camera_01_diff_1k.jpg",
     "models/security_camera_01/textures/security_camera_01_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "industrial_wall_lamp",
@@ -1724,7 +1724,7 @@
     "models/industrial_wall_lamp/textures/industrial_wall_lamp_glass_nor_gl_1k.jpg",
     "models/industrial_wall_lamp/textures/industrial_wall_lamp_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "propane_tank",
@@ -1746,7 +1746,7 @@
     "models/propane_tank/textures/propane_tank_diff_1k.jpg",
     "models/propane_tank/textures/propane_tank_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "planter_pot_clay",
@@ -1768,7 +1768,7 @@
     "models/planter_pot_clay/textures/planter_pot_clay_diff_1k.jpg",
     "models/planter_pot_clay/textures/planter_pot_clay_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "potted_plant_01",
@@ -1793,7 +1793,7 @@
     "models/potted_plant_01/textures/potted_plant_01_pot_nor_gl_1k.jpg",
     "models/potted_plant_01/textures/potted_plant_01_pot_rough_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "potted_plant_02",
@@ -1818,7 +1818,7 @@
     "models/potted_plant_02/textures/potted_plant_02_pot_nor_gl_1k.jpg",
     "models/potted_plant_02/textures/potted_plant_02_pot_rough_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "outdoor_table_chair_set_01",
@@ -1843,7 +1843,7 @@
     "models/outdoor_table_chair_set_01/textures/outdoor_table_chair_set_01_table_diff_1k.jpg",
     "models/outdoor_table_chair_set_01/textures/outdoor_table_chair_set_01_table_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wine_barrel_01",
@@ -1865,7 +1865,7 @@
     "models/wine_barrel_01/wine_barrel_01.bin",
     "models/wine_barrel_01/wine_barrel_01.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "standing_chalkboard_01",
@@ -1890,7 +1890,7 @@
     "models/standing_chalkboard_01/textures/standing_chalkboard_01_frame_diff_1k.jpg",
     "models/standing_chalkboard_01/textures/standing_chalkboard_01_frame_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "utility_box_01",
@@ -1912,7 +1912,7 @@
     "models/utility_box_01/utility_box_01.bin",
     "models/utility_box_01/utility_box_01.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "utility_box_02",
@@ -1934,7 +1934,7 @@
     "models/utility_box_02/utility_box_02.bin",
     "models/utility_box_02/utility_box_02.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "trashbag",
@@ -1956,7 +1956,7 @@
     "models/trashbag/trashbag.bin",
     "models/trashbag/trashbag.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "covered_car",
@@ -1978,7 +1978,7 @@
     "models/covered_car/textures/covered_car_diff_1k.jpg",
     "models/covered_car/textures/covered_car_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "fire_hydrant",
@@ -2003,7 +2003,7 @@
     "models/fire_hydrant/textures/fire_hydrant_diff_1k.jpg",
     "models/fire_hydrant/textures/fire_hydrant_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_picnic_table",
@@ -2028,7 +2028,7 @@
     "models/wooden_picnic_table/wooden_picnic_table.bin",
     "models/wooden_picnic_table/wooden_picnic_table.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "boulder_01",
@@ -2050,7 +2050,7 @@
     "models/boulder_01/textures/boulder_01_diff_1k.jpg",
     "models/boulder_01/textures/boulder_01_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "tree_stump_01",
@@ -2072,7 +2072,7 @@
     "models/tree_stump_01/tree_stump_01.bin",
     "models/tree_stump_01/tree_stump_01.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "metal_trash_can",
@@ -2097,7 +2097,7 @@
     "models/metal_trash_can/textures/metal_trash_can_rust_diff_1k.jpg",
     "models/metal_trash_can/textures/metal_trash_can_rust_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_barrels_01",
@@ -2125,7 +2125,7 @@
     "models/wooden_barrels_01/wooden_barrels_01.bin",
     "models/wooden_barrels_01/wooden_barrels_01.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "garden_gnome",
@@ -2147,7 +2147,7 @@
     "models/garden_gnome/textures/garden_gnome_diff_1k.jpg",
     "models/garden_gnome/textures/garden_gnome_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "concrete_road_barrier",
@@ -2169,7 +2169,7 @@
     "models/concrete_road_barrier/textures/concrete_road_barrier_diff_1k.jpg",
     "models/concrete_road_barrier/textures/concrete_road_barrier_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "lifebuoy",
@@ -2191,7 +2191,7 @@
     "models/lifebuoy/textures/lifebuoy_diff_1k.jpg",
     "models/lifebuoy/textures/lifebuoy_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_crate_01",
@@ -2213,7 +2213,7 @@
     "models/wooden_crate_01/wooden_crate_01.bin",
     "models/wooden_crate_01/wooden_crate_01.gltf"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "stone_fire_pit",
@@ -2235,7 +2235,7 @@
     "models/stone_fire_pit/textures/stone_fire_pit_diff_1k.jpg",
     "models/stone_fire_pit/textures/stone_fire_pit_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "hand_truck",
@@ -2257,7 +2257,7 @@
     "models/hand_truck/textures/hand_truck_diff_1k.jpg",
     "models/hand_truck/textures/hand_truck_nor_gl_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "portable_generator",
@@ -2280,7 +2280,7 @@
     "models/portable_generator/textures/portable_generator_nor_gl_1k.jpg",
     "models/portable_generator/textures/portable_generator_spec_1k.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "jacaranda_tree",
@@ -2300,7 +2300,7 @@
     "textures/source/jacaranda_tree_leaves_diff.jpg",
     "textures/source/jacaranda_tree_leaves_alpha.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "island_tree_02",
@@ -2320,7 +2320,7 @@
     "textures/source/island_tree_02_leaves_diff.jpg",
     "textures/source/island_tree_02_leaves_alpha.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "fir_tree_01",
@@ -2340,7 +2340,7 @@
     "textures/source/fir_tree_01_twig_diff.jpg",
     "textures/source/fir_tree_01_twig_alpha.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "BarberShopChair_01",
@@ -2359,7 +2359,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "CoffeeCart_01",
@@ -2378,7 +2378,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "modern_arm_chair_01",
@@ -2397,7 +2397,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "ArmChair_01",
@@ -2416,7 +2416,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "mid_century_lounge_chair",
@@ -2435,7 +2435,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "sofa_02",
@@ -2454,7 +2454,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "vintage_grandfather_clock_01",
@@ -2474,7 +2474,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "chinese_commode",
@@ -2493,7 +2493,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "bananas",
@@ -2512,7 +2512,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "croissant",
@@ -2532,7 +2532,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "carrot_cake",
@@ -2552,7 +2552,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "strawberry_chocolate_cake",
@@ -2571,7 +2571,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wicker_basket_01",
@@ -2590,7 +2590,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wicker_basket_02",
@@ -2609,7 +2609,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_crate_02",
@@ -2629,7 +2629,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "plastic_crate_02",
@@ -2648,7 +2648,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_bowl_01",
@@ -2667,7 +2667,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "jug_01",
@@ -2686,7 +2686,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brass_pot_01",
@@ -2705,7 +2705,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "pot_enamel_01",
@@ -2724,7 +2724,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "ceramic_vase_01",
@@ -2743,7 +2743,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "ceramic_vase_02",
@@ -2762,7 +2762,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "ceramic_vase_03",
@@ -2781,7 +2781,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "ceramic_vase_04",
@@ -2800,7 +2800,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "antique_ceramic_vase_01",
@@ -2819,7 +2819,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brass_vase_01",
@@ -2838,7 +2838,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "CashRegister_01",
@@ -2857,7 +2857,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "bar_chair_round_01",
@@ -2876,7 +2876,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "metal_stool_01",
@@ -2895,7 +2895,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_stool_01",
@@ -2914,7 +2914,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "round_wooden_table_01",
@@ -2933,7 +2933,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "gallinera_chair",
@@ -2952,7 +2952,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "dining_chair_02",
@@ -2971,7 +2971,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "painted_wooden_chair_01",
@@ -2990,7 +2990,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "plastic_monobloc_chair_01",
@@ -3009,7 +3009,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "book_encyclopedia_set_01",
@@ -3028,7 +3028,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "Ottoman_01",
@@ -3047,7 +3047,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "side_table_tall_01",
@@ -3066,7 +3066,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "throw_pillows_01",
@@ -3085,7 +3085,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "ornate_mirror_01",
@@ -3104,7 +3104,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "Television_01",
@@ -3123,7 +3123,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "boombox",
@@ -3142,7 +3142,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "vintage_suitcase",
@@ -3161,7 +3161,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "Ukulele_01",
@@ -3180,7 +3180,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "horse_statue_01",
@@ -3199,7 +3199,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "marble_bust_01",
@@ -3218,7 +3218,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "mantel_clock_01",
@@ -3238,7 +3238,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "ClassicConsole_01",
@@ -3257,7 +3257,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "fancy_picture_frame_01",
@@ -3277,7 +3277,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "classic_laptop",
@@ -3296,7 +3296,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "Drill_01",
@@ -3315,7 +3315,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "metal_toolbox",
@@ -3334,7 +3334,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_ladder_02",
@@ -3353,7 +3353,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "plastic_broom",
@@ -3372,7 +3372,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_bucket_02",
@@ -3391,7 +3391,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "garden_hose_wall_mounted_01",
@@ -3410,7 +3410,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "watering_can_metal_01",
@@ -3429,7 +3429,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "football",
@@ -3448,7 +3448,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "rubber_boots",
@@ -3467,7 +3467,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "lantern_chandelier_01",
@@ -3486,7 +3486,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "Chandelier_03",
@@ -3505,7 +3505,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "vintage_microwave",
@@ -3524,7 +3524,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "cardboard_box_01",
@@ -3543,7 +3543,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "modern_coffee_table_01",
@@ -3562,7 +3562,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "food_apple_01",
@@ -3581,7 +3581,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "food_avocado_01",
@@ -3600,7 +3600,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "food_ginger_01",
@@ -3619,7 +3619,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "food_kiwi_01",
@@ -3638,7 +3638,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "food_lime_01",
@@ -3657,7 +3657,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "food_lychee_01",
@@ -3676,7 +3676,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "food_pears_asian_01",
@@ -3695,7 +3695,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "food_pomegranate_01",
@@ -3714,7 +3714,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "lemon",
@@ -3733,7 +3733,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "sweet_potato",
@@ -3752,7 +3752,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "yellow_onion",
@@ -3771,7 +3771,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "hamburger_buns",
@@ -3790,7 +3790,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "CheeseBox_01",
@@ -3809,7 +3809,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "long_life_food",
@@ -3828,7 +3828,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_bowl_02",
@@ -3847,7 +3847,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brass_pan_01",
@@ -3866,7 +3866,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brass_vase_03",
@@ -3885,7 +3885,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "brass_goblets",
@@ -3904,7 +3904,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "tea_set_01",
@@ -3925,7 +3925,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wine_bottles_01",
@@ -3945,7 +3945,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "desk_lamp_arm_01",
@@ -3965,7 +3965,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "carved_wooden_elephant",
@@ -3984,7 +3984,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "Camera_01",
@@ -4003,7 +4003,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "chess_set",
@@ -4022,7 +4022,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "alarm_clock_01",
@@ -4042,7 +4042,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "cassette_player",
@@ -4061,7 +4061,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "wooden_hammer_01",
@@ -4080,7 +4080,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "cross_pein_hammer",
@@ -4099,7 +4099,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "handsaw_wood",
@@ -4118,7 +4118,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "spray_paint_bottles",
@@ -4137,7 +4137,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "garden_gloves_01",
@@ -4156,7 +4156,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "lightbulb_01",
@@ -4175,7 +4175,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "combination_wrench",
@@ -4194,7 +4194,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "trowel_01",
@@ -4213,7 +4213,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "measuring_tape_01",
@@ -4232,7 +4232,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "screwdrivers_02",
@@ -4251,7 +4251,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "pliers",
@@ -4270,7 +4270,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "hatchet",
@@ -4290,7 +4290,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "all_purpose_cleaner",
@@ -4309,7 +4309,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "bleach_bottle",
@@ -4328,7 +4328,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "multi_cleaner_bottle",
@@ -4347,7 +4347,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "american_football",
@@ -4366,7 +4366,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "rubber_duck_toy",
@@ -4385,7 +4385,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "baseball_bat",
@@ -4404,7 +4404,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "gamepad",
@@ -4423,7 +4423,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "fishermans_hat",
@@ -4442,7 +4442,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "modern_ceiling_lamp_01",
@@ -4461,7 +4461,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "hanging_industrial_lamp",
@@ -4480,7 +4480,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "vintage_electric_kettle",
@@ -4499,7 +4499,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "lambis_shell",
@@ -4518,7 +4518,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   },
   {
    "id": "carved_wooden_plate",
@@ -4537,7 +4537,7 @@
     "assets/shops/goods.npz",
     "assets/shops/goods.jpg"
    ],
-   "retrieved": "2026-12-30"
+   "retrieved": "2027-01-01"
   }
  ]
 }
