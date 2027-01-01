@@ -10,6 +10,8 @@ request.json, coordinates in metres in the projected system "crs" (absolute, not
   crs         "EPSG:25830"
   center      [E, N]; radius: the buildings whose centre is this near are built, and every one that reaches into the
               streets around them (ring, default 25 m)
+  area        [{exterior, holes}]: polygons that the place has instead of a circle: the buildings whose centre lies in one of them;
+              optional. center is then its middle and radius reaches its farthest corner
   middle      metres around that where everything is built without the closest level of detail; optional, default 0
   block       size of the blocks in metres; optional, default 100. The place is planned once and built block by block (blocks.py)
   dem         orthometric heights, GeoTIFF in crs
@@ -181,7 +183,8 @@ def convert(q, folder, style):
             'marks': [{**r, 'pts': local(r['pts'])} for r in n['marks'] if len(r['pts']) > 1],
             'islands': [{**r, 'rings': [local(p) for p in r['rings']]} for r in n['islands']],
         }
-    for name, d in (('buildings', {'crs': q['crs'], 'center': [cx, cy], 'buildings': cat}), ('streets', osm)):
+    places = {'area': q['area']} if q.get('area') else {}
+    for name, d in (('buildings', {'crs': q['crs'], 'center': [cx, cy], **places, 'buildings': cat}), ('streets', osm)):
         write_json(os.path.join(folder, f'{name}.json'), d)
 
 

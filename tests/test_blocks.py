@@ -131,3 +131,22 @@ def test_the_plans_of_the_blocks_are_what_blender_reads(tmp_path):
     for c in cs:
         for kind, name in ((plans.TownPlan, f'{c["id"]}.json'), (plans.SitePlan, f'site_{c["id"]}.json')):
             plans.check(files.read_json(os.path.join(tmp_path, 'blocks', name)), kind, name)
+
+
+def test_a_drawn_area_decides_which_buildings_are_built(tmp_path):
+    """request "area": the buildings with their centre in the polygons, and only what stands in their streets besides"""
+    q = hill.request()
+    cx, cy = q['center']
+    centres = {b['ref']: Polygon(b['parts'][0]['polys'][0]['exterior']).centroid for b in q['buildings']}
+    x = sorted(p.x for p in centres.values())[len(centres) // 2] + 0.5
+    west = box(cx - 500, cy - 500, x, cy + 500)
+    hill.write(tmp_path)
+
+    def built(**more):
+        i = district.plan({**q, 'ring': 1, 'block': 0, **more}, lambda p: os.path.join(tmp_path, p), str(tmp_path))
+        return {b['ref'] for b in files.read_json(i)['buildings']}
+
+    inside = {r for r, p in centres.items() if west.contains(p)}
+    chosen = built(area=[{'exterior': list(west.exterior.coords)[:-1]}])
+    everything = built()
+    assert inside & everything <= chosen < everything
