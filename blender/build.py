@@ -150,7 +150,7 @@ class TownBuilder:
             ('found', st.get('found', 1.2)),
             ('party', int(st.get('zone', 'andalusian') == 'andalusian' and st['family'] not in ('iglesia', 'mercado'))),
             ('roofmat', -1 if old else st['roof_mat']),
-            ('top', st.get('top', -1)),
+            ('top', p.get('top', st.get('top', -1))),
             (
                 'chimney',
                 1 if old or (st['family'] in ('house', 'cottage', 'timber') and p.get('role', 'main') == 'main') else 0,
@@ -259,6 +259,7 @@ class TownBuilder:
     def make_materials(self) -> None:
         """every material, and the node group that lays them on the walls"""
         self.M = materials.build()
+        self.M['roof_paint'] = materials.painted_roofs(self.data.get('roof_paint', []))
         facade_kits.WORDS.update(
             facade_kits.LANGUAGES.get(self.data.get('style', {}).get('buildings', {}).get('lang'), {})
         )
@@ -273,9 +274,11 @@ class TownBuilder:
                 self.materials[v.name] = v
         UVS = {name: materials.UV_SCALE.get(name, 1.0) for name in self.materials}
         # (the kits bring their UVs along; the trees below make these surfaces)
-        surfaces = {m.name for k in ('wall', 'tile', 'top', 'dado', 'frame', 'sign', 'cont_lid') for m in self.M[k]} | {
-            v.name for k, v in self.M.items() if not isinstance(v, (list, dict))
-        }
+        surfaces = {
+            m.name
+            for k in ('wall', 'tile', 'top', 'roof_paint', 'dado', 'frame', 'sign', 'cont_lid')
+            for m in self.M[k]
+        } | {v.name for k, v in self.M.items() if not isinstance(v, (list, dict))}
         self.uv_tree = main_tree.uv_group(
             self.materials, {k: v for k, v in UVS.items() if k in surfaces or k in materials.CLASSIC}
         )

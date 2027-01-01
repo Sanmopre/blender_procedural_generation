@@ -285,6 +285,7 @@ class Part(TypedDict):
     eave: list[int]
     bare: list[float]
     planned: NotRequired[int]
+    top: NotRequired[int]  # its own flat roof, instead of the one of the building
     roof_poly: NotRequired[Ring]
     roof_eave: NotRequired[list[int]]
 
@@ -392,6 +393,7 @@ class TownPlan(TypedDict):
     buildings: list[Building]
     parts: list[Part]
     roofs: list[Roof]
+    roof_paint: NotRequired[list[list[str]]]  # [cover, #rrggbb]: materials 100 and up of "mat" and "top"
     segments: list[Segment]
     openings: list[Opening]
     trims: list[Trim]
@@ -500,6 +502,10 @@ class RequestPart(TypedDict):
     roof_material: NotRequired[str | None]
     colour: NotRequired[str | None]
     material: NotRequired[str | None]
+    roof_cover: NotRequired[
+        str | None
+    ]  # seen from above: clay_tile, slate, metal_sheet, concrete, gravel, red_terrace, white, green
+    roof_rgb: NotRequired[str | None]  # and its colour, #rrggbb
 
 
 class RequestBuilding(TypedDict):

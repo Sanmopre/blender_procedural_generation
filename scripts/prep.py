@@ -62,6 +62,7 @@ COVERS = {
     'wood': 4,
     'thatch': 5,
 }
+PAINTED = 100  # numbers of roofs from here on: the list "roof_paint" of the plan
 NAMED = {
     'grey': '#808080',
     'gray': '#808080',
@@ -131,6 +132,8 @@ def plot_of(b: dict) -> dict[str, float]:
 def roof_cover(P):
     """the tiles of a part: what the map says about the material, or slates when it says grey; None = as the style wants"""
     m = P['map']
+    if P.get('paint') is not None:
+        return P['paint']
     c = (m.get('roof_colour') or '').lower()
     c = NAMED.get(c, c)
     k = COVERS.get((m.get('roof_material') or '').lower())
@@ -199,6 +202,7 @@ class TownPlanner:
         self.base = {}  # number of a building -> the height it stands at
         self.bids = {}  # number of a building in the source -> its number in the plan
         self.parts, self.segments, self.roofs = [], [], []
+        self.roof_paint = []
         self.end_grid, self.part_grid = near.Grid(4.0), near.Grid(12.0)
         self.facades = facade.Facades()
         self.style_of, self.base_of, self.pavement_of = {}, {}, {}
@@ -491,8 +495,30 @@ class TownPlanner:
             return P['map']['wall']
         return st['ground_h'] + (P['floors'] - 1) * st['upper_h'] if st else GROUND_H_RES + (P['floors'] - 1) * UPPER_H
 
+    def paint_roofs(self) -> list[list[str]]:
+        """roofs whose cover and colour were seen from above: as few paints as look right, [cover, colour] each; every part gets the number
+        of its own"""
+        seen: dict[tuple[str, tuple[int, ...]], float] = {}
+        mine = {}
+        for i, P in enumerate(self.pieces):
+            kind, c = P['map'].get('roof_cover'), P['map'].get('roof_rgb') or ''
+            if kind and re.fullmatch('#[0-9a-f]{6}', c):
+                mine[i] = kind, tuple(int(c[k : k + 2], 16) for k in (1, 3, 5))
+                seen[mine[i]] = seen.get(mine[i], 0) + Polygon(P['poly']).area
+        paints: list[tuple[str, tuple[int, ...]]] = []
+        for q in sorted(
+            seen, key=lambda q: (-seen[q], q)
+        ):  # the large roofs first; what is close to one of them takes its paint
+            if not any(p[0] == q[0] and math.dist(p[1], q[1]) < 24 for p in paints):
+                paints.append(q)
+        for i, q in mine.items():
+            k = min((k for k, p in enumerate(paints) if p[0] == q[0]), key=lambda k: (math.dist(paints[k][1], q[1]), k))
+            self.pieces[i]['paint'] = PAINTED + k
+        return [[kind, '#{:02x}{:02x}{:02x}'.format(*c)] for kind, c in paints]
+
     def set_heights(self) -> None:
-        """how high the walls of every part are"""
+        """how high the walls of every part are, and what their roofs are painted with"""
+        self.roof_paint = self.paint_roofs()
         for P in self.pieces:
             P['H'] = self.part_height(P)
         self.by_building = {}
@@ -690,6 +716,7 @@ class TownPlanner:
                     'pitch': st.get('pitch', 24),
                     'cap': st.get('cap', 2.6),
                     'over': st.get('over', 0.45),
+                    **({'top': P['paint']} if P.get('paint') is not None else {}),
                     **more,
                 }
             )
@@ -814,7 +841,7 @@ class TownPlanner:
         groups = {}
         for i, P in enumerate(self.pieces):
             if 'out' in P and self.tiled(P):
-                groups.setdefault((P['b'], round(P['H'], 1), self.tiled(P), P['role']), []).append(i)
+                groups.setdefault((P['b'], round(P['H'], 1), self.tiled(P), P['role'], P.get('paint')), []).append(i)
         for key, group in groups.items():
             rows = self.cover(group, key[2])
             self.roofs += rows
@@ -1045,6 +1072,7 @@ class TownPlanner:
             'style': self.preset,
             'parts': self.parts,
             'roofs': self.roofs,
+            'roof_paint': self.roof_paint,
             'segments': self.segments,
             'buildings': self.buildings(),
             'openings': self.facades.openings,
