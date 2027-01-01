@@ -237,7 +237,7 @@ if __name__ == '__main__':
         make_awnings()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import decor_textures, paving_textures
-    import world_textures, detail_textures, foliage, make_trees, tree_pictures, shop_textures
+    import world_textures, detail_textures, foliage, make_trees, tree_pictures, tree_views, shop_textures
 
     if FORCE or not os.path.exists(os.path.join(GEN, 'pane_7_lit.jpg')):
         decor_textures.make_all(ROOT)
@@ -248,6 +248,7 @@ if __name__ == '__main__':
     foliage.make(ROOT, FORCE)
     make_trees.make(FORCE)
     tree_pictures.make(FORCE)
+    tree_views.make(FORCE)
     import wear_textures
 
     done = os.path.join(GEN, 'wear_drift.png')

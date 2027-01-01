@@ -390,6 +390,48 @@ def test_trees_far_away_are_pictures_on_cards():
     assert np.allclose(normals[h // 8, w // 4], [0, 1, 0])  # up in the world is up in the picture
 
 
+def test_trees_far_away_are_seen_from_all_sides():
+    """a pole with a red leaf to the east and a blue one to the south: each picture has them where its eye sees them"""
+    import numpy as np
+    import tree_views as W
+
+    def leaf(x, y, z):  # both sides of an upright and of a flat square, 0.8 m wide (x east, y north, z up)
+        flat = np.array([[-0.4, -0.4, 0], [0.4, -0.4, 0], [0.4, 0.4, 0], [-0.4, 0.4, 0]])
+        turned = [flat, flat[:, [0, 2, 1]], flat[:, [2, 0, 1]]]
+        return [q[::s] + [x, y, z] for q in turned for s in (1, -1)]
+
+    quads = np.array([*leaf(2, 0, 3), *leaf(0, -2, 3), *leaf(0, 0, 6)], np.float32)
+    n = np.cross(quads[:, 1] - quads[:, 0], quads[:, 2] - quads[:, 0])
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    D = dict(
+        v=quads.reshape(-1, 3),
+        q=np.arange(len(quads) * 4).reshape(-1, 4),
+        mat=np.repeat([0, 1, 2], 6),
+        uv=np.tile(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), (len(quads), 1, 1)),
+        no=np.repeat(n[:, None], 4, 1).astype(np.float32),
+    )
+    paint = [np.float32([[[*c, 1]]]) for c in ((0.8, 0, 0), (0, 0, 0.8), (0, 0.8, 0))]
+    a = W.atlases(D, paint, grid=5, px=32)
+    c, r = a['centre'], a['radius']
+    places = np.array([[2, 3, 0], [0, 3, 2]]) - c  # y up, z south
+    for i, j in ((0, 0), (4, 4), (4, 1), (2, 2), (1, 3)):
+        d = W.direction(i, j, 5)
+        right, up, eye = W.axes(d)
+        assert np.allclose(np.cross(right, up), eye) and abs(np.linalg.norm(d) - 1) < 1e-9 and d[1] >= 0
+        cell = np.s_[j * 32 : j * 32 + 32, i * 32 : i * 32 + 32]
+        seen, nor = a['colour'][cell], a['normal'][cell]
+        for p, channel in zip(places, (0, 2), strict=True):
+            x, y = (p @ right / r + 1) * 16, (1 - p @ up / r) * 16
+            on = (seen[..., 3] > 200) & (seen[..., channel] > 100)
+            if min(abs(p @ right - q @ right) + abs(p @ up - q @ up) for q in places if q is not p) < 1.5:
+                continue  # one before the other
+            v, u = np.nonzero(on)
+            assert abs(u.mean() + 0.5 - x) < 1.2 and abs(v.mean() + 0.5 - y) < 1.2
+            high = nor[on][:, 3] / 255 * 2 - 1
+            assert abs(high.mean() - p @ eye / r) < 0.1  # how far it stands out towards the eye
+            assert ((nor[on][:, :3] / 255 * 2 - 1) @ eye).min() > -0.1  # what is seen faces the eye
+
+
 def test_what_blender_reads_needs_only_numpy():
     """the Python inside Blender has neither PIL nor scipy, unlike the bpy module"""
     code = "import sys; sys.path.insert(0, 'scripts'); sys.modules.update(PIL=None, scipy=None); import tree_pictures, tree_table"

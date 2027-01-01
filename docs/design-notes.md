@@ -651,6 +651,10 @@ The trees had 4,500 triangles, three species in the streets and one spray of lea
   that cross and one that lies where the crown is widest, ten triangles. All 48 trees share one colour picture and one picture of normals,
   2048 x 1536, so all far trees of a tile are one draw call. The normals make sun and shade fall as on the real crown. The
   pictures hold the shade between the leaves, which the flat cards cannot cast. Trees are drawn up to 12 km away.
+* **Trees from all sides** (`scripts/tree_views.py`): the cards show what they are as soon as the camera moves, and a wood of them looks
+  like rows of the same ball. So each tree also gets 64 pictures, from all over the upper half of the sky (hemi-octahedral: a square that
+  folds up to a half sphere), with colour, cover, normals and how far each point stands out. A district's package carries them
+  (`tree_views/`); Iris draws one card that turns to the camera and blends the three nearest. Programs that do not know them show the cards.
 * **Shadows**: the tiler puts the 45 m level next to the closest one, for the shadow maps only (`extras.shadow_only`); Iris draws
   every tree up to four more times for them.
 * The normals of the leaves lie between the ones of the crown, of the bough and of the leaf itself. Only the crown: a smooth

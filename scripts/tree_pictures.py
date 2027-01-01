@@ -117,13 +117,10 @@ def paints(sp):
     ]
 
 
-def take(D, P, view):
-    """one view of the quads of a tree -> premultiplied colour, cover and normals, a FINE x FINE raster per pixel"""
-    A = VIEWS[view]
-    u0, w0, u1, w1 = extent(D['v_0'], view)
-    w, h = UPRIGHT if view < 2 else FLAT
-    W, H = (w - 2 * MARGIN) * FINE, (h - 2 * MARGIN) * FINE
-    q = D['v_0'][D['q_0']] @ A.T
+def raster(q, uv, no, mat, P, rect, W, H):
+    """draws quads from the side they are turned to. q: their corners, right, up and towards the eye (n x 4 x 3); uv, no per corner; mat per
+    quad; rect: what the picture shows -> colour (less light deep in the crown), cover, normals and distance per pixel of H x W"""
+    u0, w0, u1, w1 = rect
     X = (q[..., 0] - u0) / (u1 - u0) * W
     Y = (w1 - q[..., 1]) / (w1 - w0) * H
     Z = q[..., 2]
@@ -135,7 +132,7 @@ def take(D, P, view):
     depth = np.full(W * H, -1e9, np.float32)
     col = np.zeros((W * H, 3), np.float32)
     nor = np.zeros((W * H, 3), np.float32)
-    N = D['no_0'] @ A.T
+    N = no
     for k in np.unique(n):
         t = (np.arange(k) + 0.5) / k
         s, r = (a.ravel() for a in np.meshgrid(t, t))
@@ -146,12 +143,12 @@ def take(D, P, view):
             x = (X[part] @ B.T).ravel().astype(int)
             y = (Y[part] @ B.T).ravel().astype(int)
             z = (Z[part] @ B.T).ravel()
-            mat = np.repeat(D['mat_0'][part], k * k)
-            u = (D['uv_0'][part, :, 0] @ B.T).ravel()
-            v = (D['uv_0'][part, :, 1] @ B.T).ravel()
+            kind = np.repeat(mat[part], k * k)
+            u = (uv[part, :, 0] @ B.T).ravel()
+            v = (uv[part, :, 1] @ B.T).ravel()
             c = np.empty((len(x), 4), np.float32)
             for m, pic in enumerate(P):
-                on = mat == m
+                on = kind == m
                 if on.any():
                     c[on] = pic[
                         ((1 - v[on]) % 1 * pic.shape[0]).astype(int) % pic.shape[0],
@@ -182,11 +179,21 @@ def take(D, P, view):
     front = gaussian_filter(front, r) / np.maximum(gaussian_filter(m, r), 1e-3)
     shade = 1 - SHADE * np.clip((front - depth) / 1.6, 0, 1)
     col = col.reshape(H, W, 3) * (shade * cover)[..., None]
+    return col, cover, nor.reshape(H, W, 3), depth
+
+
+def take(D, P, view):
+    """one view of the quads of a tree -> premultiplied colour, cover and normals, a FINE x FINE raster per pixel"""
+    A = VIEWS[view]
+    w, h = UPRIGHT if view < 2 else FLAT
+    W, H = (w - 2 * MARGIN) * FINE, (h - 2 * MARGIN) * FINE
+    q = D['v_0'][D['q_0']] @ A.T
+    col, cover, nor, _ = raster(q, D['uv_0'], D['no_0'] @ A.T, D['mat_0'], P, extent(D['v_0'], view), W, H)
 
     def pool(a):
         return a.reshape(H // FINE, FINE, W // FINE, FINE, -1).mean((1, 3))
 
-    return pool(col), pool(cover.astype(np.float32)[..., None])[..., 0], pool(nor.reshape(H, W, 3))
+    return pool(col), pool(cover.astype(np.float32)[..., None])[..., 0], pool(nor)
 
 
 def one(i):
