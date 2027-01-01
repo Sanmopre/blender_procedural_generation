@@ -182,3 +182,14 @@ def test_nothing_is_put_on_the_ground_of_a_landmark(tmp_path):
     )
     planner.read_buildings()
     assert abs(planner.built.area - 3600) < 1 and planner.context == []
+
+
+def test_ground_outside_the_drawn_zones_may_have_no_style():
+    from shapely.geometry import box
+
+    import street_zones
+
+    owner = {(x, y): 'urban' if x > 0 else None for x in (-15, -5, 5, 15) for y in (-10, 0, 10)}
+    p = street_zones.Patches(owner, box(-20, -20, 20, 20), {'urban': {'street': {'yard': None}}}, None)
+    assert set(p.area) == {None, 'urban'} and abs(sum(g.area for g in p.area.values()) - 1600) < 2
+    assert p.garden(box(-20, -20, 20, 20), box(0, 0, 1, 1), box(2, 2, 3, 3), 1) == ([], [])
