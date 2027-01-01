@@ -1,0 +1,59 @@
+{
+ "business": {
+  "triangles, level 0": 1947104,
+  "triangles, level 1": 551733,
+  "triangles, level 2": 215688,
+  "seconds": 167
+ },
+ "andalusian": {
+  "triangles, level 0": 1348536,
+  "triangles, level 1": 326811,
+  "triangles, level 2": 88853,
+  "seconds": 259
+ },
+ "industrial": {
+  "triangles, level 0": 896985,
+  "triangles, level 1": 340326,
+  "triangles, level 2": 162302,
+  "seconds": 179
+ },
+ "medieval": {
+  "triangles, level 0": 868830,
+  "triangles, level 1": 243957,
+  "triangles, level 2": 107119,
+  "seconds": 250
+ },
+ "seaside": {
+  "triangles, level 0": 1401552,
+  "triangles, level 1": 293149,
+  "triangles, level 2": 98875,
+  "seconds": 216
+ },
+ "suburb": {
+  "triangles, level 0": 639473,
+  "triangles, level 1": 211123,
+  "triangles, level 2": 84560,
+  "seconds": 148
+ },
+ "village": {
+  "triangles, level 0": 984832,
+  "triangles, level 1": 208902,
+  "triangles, level 2": 74041,
+  "seconds": 166
+ },
+ "urban": {
+  "triangles, level 0": 1563719,
+  "triangles, level 1": 478488,
+  "triangles, level 2": 152059,
+  "seconds": 289
+ },
+ "airport": {
+  "seconds": 116
+ },
+ "hill": {
+  "triangles, level 0": 1805479,
+  "triangles, level 1": 427068,
+  "triangles, level 2": 114008,
+  "seconds": 375
+ }
+}
