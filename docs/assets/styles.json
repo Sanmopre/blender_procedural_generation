@@ -51,8 +51,8 @@
    ]
   },
   "sun": -86,
-  "bytes": 38954864,
-  "triangles": 1373524
+  "bytes": 37483980,
+  "triangles": 1349055
  },
  {
   "facts": {
@@ -106,8 +106,8 @@
    ]
   },
   "sun": -85,
-  "bytes": 41701600,
-  "triangles": 1591579
+  "bytes": 41642924,
+  "triangles": 1602408
  },
  {
   "facts": {
@@ -160,8 +160,8 @@
     17
    ]
   },
-  "bytes": 28437104,
-  "triangles": 1984085,
+  "bytes": 31151560,
+  "triangles": 2006878,
   "sun": -77
  },
  {
@@ -215,8 +215,8 @@
     22
    ]
   },
-  "bytes": 23013060,
-  "triangles": 591692,
+  "bytes": 23200888,
+  "triangles": 659869,
   "sun": -75
  },
  {
@@ -224,7 +224,7 @@
    "buildings": 6,
    "openings": 78,
    "pieces": 533,
-   "kinds": 142
+   "kinds": 140
   },
   "name": "village",
   "title": "Village",
@@ -271,8 +271,8 @@
    ]
   },
   "sun": -29,
-  "bytes": 25392156,
-  "triangles": 1024002
+  "bytes": 24378200,
+  "triangles": 990466
  },
  {
   "facts": {
@@ -326,8 +326,8 @@
    ]
   },
   "sun": -82,
-  "bytes": 28870636,
-  "triangles": 930072
+  "bytes": 28075056,
+  "triangles": 872134
  },
  {
   "facts": {
@@ -381,8 +381,8 @@
    ]
   },
   "sun": -44,
-  "bytes": 23319416,
-  "triangles": 754246
+  "bytes": 29736828,
+  "triangles": 944305
  },
  {
   "facts": {
@@ -436,7 +436,7 @@
    ]
   },
   "sun": -83,
-  "bytes": 34824868,
-  "triangles": 1528642
+  "bytes": 35583160,
+  "triangles": 1401341
  }
 ]

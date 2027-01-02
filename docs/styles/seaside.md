@@ -26,8 +26,8 @@ A hotel and white houses with blue and green woodwork on a palm-lined promenade;
 | Windows, doors and shopfronts cut into the walls | 165 |
 | Pieces on the façades and roofs | 962 |
 | Different kinds of piece | 217 |
-| Triangles in the web model | 1,528,642 |
-| Download size of the web model | 34.8 MB |
+| Triangles in the web model | 1,401,341 |
+| Download size of the web model | 35.6 MB |
 
 ## Build it
 
